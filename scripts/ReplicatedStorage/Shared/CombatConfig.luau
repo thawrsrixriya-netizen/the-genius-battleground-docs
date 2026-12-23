@@ -48,13 +48,19 @@ return {
 		PoseMaxAge = 0.15, -- seconds before a report is too old to use
 		PoseMaxError = 20, -- studs a report may differ from what the server sees
 
+		-- The forward dash locks on to a target in front: it brakes next to it, turns to face it and punches
+		CatchDistance = 9, -- studs ahead at which braking starts
+		CatchSide = 3, -- studs to the side of the path; a target farther out is passed without a stop or hit
+		StopDistance = 3, -- studs from the target's centre at which the attacker stops
+		FaceHoldTime = 0.1, -- seconds the attacker keeps facing the target after stopping
+
 		ForwardDamage = 3, -- the punch at the end of the forward dash
 		ForwardHitDelay = 0.15, -- seconds from the start of the dash before it can hit
 		ForwardHitStun = 0.6, -- seconds the target is stunned
 		ForwardHitGrace = 0.1, -- seconds the server keeps checking after Duration, for network delay
 		-- Narrower than a punch, so a forward dash can pass beside a target and turn in from behind
-		HitboxSize = Vector3.new(2, 5, 5), -- studs: width, height, depth
-		HitboxDistance = 3.5, -- studs from the attacker's centre to the centre of the hitbox
+		HitboxSize = Vector3.new(2, 5, 4), -- studs: width, height, depth
+		HitboxDistance = 2, -- studs from the attacker's centre to the centre of the hitbox
 	},
 
 	HitboxDebug = {

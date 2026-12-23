@@ -18,7 +18,8 @@ local animations = ReplicatedStorage:WaitForChild("Animations"):WaitForChild("Da
 local player = Players.LocalPlayer :: Player
 
 local POSE_INTERVAL = 1 / 60 -- seconds between position reports
-local STOP_MARGIN = 1 -- studs; the lunge stops this much deeper than the hitbox reaches, so the server also sees a hit
+local CATCH_HEIGHT = 5 -- studs; a target farther above or below is ignored
+local MIN_BRAKE_SPEED = 8 -- studs per second, so braking always ends
 
 type Direction = "Forward" | "Back" | "Left" | "Right"
 
@@ -78,21 +79,85 @@ local function playAnimation(character: Model, name: string, looped: boolean): A
 	return track
 end
 
--- True when someone who can be hit is close enough in front to end the lunge. Only stops the movement.
-local function isTouchingTarget(character: Model, root: BasePart): boolean
-	local size = config.HitboxSize - Vector3.new(0, 0, STOP_MARGIN)
-	local cframe = root.CFrame * CFrame.new(0, 0, STOP_MARGIN / 2 - config.HitboxDistance)
+-- Finds the nearest target in front of the forward dash. Returns its root and how far to slide before stopping.
+-- Only moves this character: the server decides the hit.
+local function findTarget(character: Model, root: BasePart, facing: CFrame, remaining: number): (BasePart?, number)
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
-	for _, part in Workspace:GetPartBoundsInBox(cframe, size, params) do
+
+	local nearest: BasePart? = nil
+	local nearestAhead = config.CatchDistance
+	local slide = 0
+	-- The extra studs make sure the target's body is found when only its centre is in range
+	for _, part in Workspace:GetPartBoundsInRadius(root.Position, config.CatchDistance + CATCH_HEIGHT, params) do
 		local other = part:FindFirstAncestorOfClass("Model")
 		local humanoid = other and other:FindFirstChildOfClass("Humanoid")
-		if other and humanoid and humanoid.Health > 0 and other:GetAttribute("KnockedDown") ~= true then
-			return true
+		local otherRoot = other and other:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not other or not humanoid or not otherRoot then
+			continue
+		end
+		if humanoid.Health <= 0 or other:GetAttribute("KnockedDown") == true then
+			continue
+		end
+
+		local offset = facing:VectorToObjectSpace(otherRoot.Position - root.Position)
+		local ahead, side = -offset.Z, math.abs(offset.X)
+		if ahead < 0 or ahead > nearestAhead or side > config.CatchSide or math.abs(offset.Y) > CATCH_HEIGHT then
+			continue
+		end
+		-- Stop where the distance to the target is StopDistance. Passing at the side, that is right beside it.
+		local stopAhead = math.sqrt(math.max(config.StopDistance ^ 2 - side ^ 2, 0))
+		local needed = math.max(ahead - stopAhead, 0)
+		-- Out of reach: the dash would end before the target
+		if needed <= remaining then
+			nearest, nearestAhead, slide = otherRoot, ahead, needed
 		end
 	end
-	return false
+	return nearest, slide
+end
+
+-- Slows down along the dash path until the slide is covered, while the body turns to the target by itself.
+local function brake(
+	character: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	target: BasePart,
+	slide: number,
+	speed: number,
+	yaw: number,
+	startedAt: number,
+	push: LinearVelocity,
+	turn: AlignOrientation
+)
+	local heading = CFrame.fromOrientation(0, yaw, 0).LookVector
+	local turnRate = math.rad(config.Forward.TurnRate)
+	local remaining = slide
+	local holdUntil = math.huge
+
+	while os.clock() < holdUntil and canAct(character, humanoid) do
+		local dt = RunService.PreSimulation:Wait()
+
+		local toTarget = target.Position - root.Position
+		if Vector2.new(toTarget.X, toTarget.Z).Magnitude > 0.1 then
+			local wanted = math.atan2(-toTarget.X, -toTarget.Z)
+			local difference = (wanted - yaw + math.pi) % (2 * math.pi) - math.pi
+			yaw += math.clamp(difference, -turnRate * dt, turnRate * dt)
+			turn.CFrame = CFrame.fromOrientation(0, yaw, 0)
+		end
+
+		local step = 0
+		if remaining > 0 then
+			local current = math.max(speed * math.sqrt(remaining / slide), MIN_BRAKE_SPEED)
+			step = math.min(current * dt, remaining)
+			remaining -= step
+		elseif holdUntil == math.huge then
+			-- At point-blank range the punch only becomes active after ForwardHitDelay
+			holdUntil = math.max(os.clock(), startedAt + config.ForwardHitDelay) + config.FaceHoldTime
+		end
+		local velocity = heading * (step / dt)
+		push.PlaneVelocity = Vector2.new(velocity.X, velocity.Z)
+	end
 end
 
 -- Moves the character until the distance is covered. Turning the camera turns the character and bends the path.
@@ -101,6 +166,7 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 	local speed = settings.Distance / settings.Duration
 	local turnRate = math.rad(settings.TurnRate)
 	local remaining = settings.Distance
+	local startedAt = os.clock()
 	local yaw = getCameraYaw()
 
 	local attachment = Instance.new("Attachment")
@@ -126,12 +192,15 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 
 	humanoid.AutoRotate = false
 	local track = playAnimation(character, direction, true)
-	local touched = false
+	local target: BasePart? = nil
+	local slide = 0
 
 	while remaining > 0 and canAct(character, humanoid) do
-		if direction == "Forward" and isTouchingTarget(character, root) then
-			touched = true
-			break
+		if direction == "Forward" then
+			target, slide = findTarget(character, root, CFrame.fromOrientation(0, yaw, 0), remaining)
+			if target then
+				break
+			end
 		end
 		local difference = (getCameraYaw() - yaw + math.pi) % (2 * math.pi) - math.pi
 		local dt = RunService.PreSimulation:Wait()
@@ -144,8 +213,15 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 		turn.CFrame = facing
 		push.PlaneVelocity = Vector2.new(velocity.X, velocity.Z)
 	end
-	-- Let the last step be simulated before letting go
-	if remaining <= 0 then
+	if target then
+		if track then
+			track:Stop()
+			track = nil
+		end
+		playAnimation(character, "ForwardHit", false)
+		brake(character, humanoid, root, target, slide, speed, yaw, startedAt, push, turn)
+	elseif remaining <= 0 then
+		-- Let the last step be simulated before letting go
 		RunService.PostSimulation:Wait()
 	end
 
@@ -157,9 +233,6 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 	-- Do not touch the velocity after being hit: it would eat the knockback
 	if canAct(character, humanoid) then
 		root.AssemblyLinearVelocity *= Vector3.yAxis
-		if touched then
-			playAnimation(character, "ForwardHit", false)
-		end
 	end
 end
 

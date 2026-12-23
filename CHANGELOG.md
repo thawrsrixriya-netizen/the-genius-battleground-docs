@@ -9,6 +9,21 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version 18): Forward dash brakes next to a target and turns to face it
+- Requested by the owner. When a target is in front, the forward dash slows down, stops next to it, turns the body to face it
+  without moving the camera, and then the punch lands. Before this, it stopped at once and did not turn.
+- A target more than 3 studs to the side of the path is passed at full speed without a stop or a hit, so a player can still
+  dash past and turn back from behind.
+- The forward hitbox is now shorter (4 studs deep instead of 5, reaching 4 studs ahead instead of 6), so the punch lands at the end
+  of the braking.
+- **Scripts changed:** `ReplicatedStorage.Client.DashInput`, `ReplicatedStorage.Shared.CombatConfig`.
+  The previous versions are in `ServerStorage.Backups.Combat_v17`.
+- **Config keys added:** `Dash.CatchDistance`, `Dash.CatchSide`, `Dash.StopDistance`, `Dash.FaceHoldTime`.
+  **Config keys changed:** `Dash.HitboxSize` to 2, 5, 4 and `Dash.HitboxDistance` to 2. All are provisional.
+  **Remotes and attributes:** none.
+- **Tested:** only that both scripts compile. **Not tested in Play mode:** everything above. The owner is playtesting it.
+- **Impact:** the `ForwardHit` animation now starts when braking starts, so its contact should be about 0.1 seconds in.
+
 ## 2026-12-23 (place version 17): Hitboxes follow the attacker during a dash
 - The owner's playtest showed the red box staying away from the player while dashing around a target. A punch checked its box
   once, at the position the server saw, and the server sees a fast dash late.
