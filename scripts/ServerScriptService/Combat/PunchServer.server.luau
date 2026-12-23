@@ -1,7 +1,6 @@
 --!strict
 -- Runs the normal punch chain. Clients only send "I pressed punch"; timing, hits and damage are decided here.
 
-local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -10,6 +9,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local AttackPose = require(ServerScriptService.Combat.AttackPose)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
+local Knockback = require(ServerScriptService.Combat.Knockback)
 local MoveSpeed = require(ServerScriptService.Combat.MoveSpeed)
 local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 local Stun = require(ServerScriptService.Combat.Stun)
@@ -54,34 +54,6 @@ local function playAnimation(character: Model, step: number)
 		track:Destroy()
 	end)
 	track:Play()
-end
-
-local function knockBack(target: Model, direction: Vector3)
-	local root = target:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root then
-		return
-	end
-
-	local attachment = Instance.new("Attachment")
-	attachment.Name = "KnockbackAttachment"
-	attachment.Parent = root
-
-	-- A short constraint instead of a velocity change: it also works on players, who simulate their own body
-	local push = Instance.new("LinearVelocity")
-	push.Attachment0 = attachment
-	push.RelativeTo = Enum.ActuatorRelativeTo.World
-	push.MaxForce = math.huge
-	push.VectorVelocity = direction * config.KnockbackSpeed + Vector3.yAxis * config.KnockbackLift
-	push.Parent = attachment
-
-	-- Tips the body over, away from the attacker
-	local spin = Instance.new("AngularVelocity")
-	spin.Attachment0 = attachment
-	spin.RelativeTo = Enum.ActuatorRelativeTo.World
-	spin.MaxTorque = math.huge
-	spin.AngularVelocity = Vector3.yAxis:Cross(direction) * config.KnockbackSpin
-	spin.Parent = attachment
-	Debris:AddItem(attachment, config.KnockbackTime)
 end
 
 -- Every punch restarts the slow, so it lasts through the whole chain.
@@ -139,9 +111,7 @@ local function punch(player: Player, state: PunchState)
 		local dealt = HealthService.ApplyDamage(target, config.Damage[step])
 		if dealt > 0 and not Ragdoll.IsGettingUp(target) then
 			if step == lastStep then
-				Stun.Apply(target, config.KnockdownTime)
-				Ragdoll.Knockdown(target, config.KnockdownTime)
-				knockBack(target, look)
+				Knockback.Launch(target, look)
 			else
 				Stun.Apply(target, config.HitStun)
 			end

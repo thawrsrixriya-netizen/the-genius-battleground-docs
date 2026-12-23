@@ -34,10 +34,14 @@ return {
 
 	Dash = {
 		-- Distance: studs. Duration: seconds. TurnRate: degrees per second the camera can bend the path.
-		Forward = { Distance = 35, Duration = 0.59, TurnRate = 1080 },
+		Forward = { Distance = 35, Duration = 0.67, TurnRate = 1080 },
 		Back = { Distance = 25, Duration = 0.4, TurnRate = 1080 },
 		Left = { Distance = 18, Duration = 0.3, TurnRate = 720 },
 		Right = { Distance = 18, Duration = 0.3, TurnRate = 720 },
+
+		-- The forward dash is slower over its last studs. Duration above already includes this
+		SlowDistance = 14, -- studs before the end at which it starts to slow down
+		EndSpeed = 0.5, -- speed at the very end, as a share of the full speed
 
 		MainCooldown = 5, -- seconds, shared by forward and back, from the start of the dash
 		SideCooldown = 2, -- seconds, shared by left and right, from the start of the dash
@@ -48,14 +52,18 @@ return {
 		PoseMaxAge = 0.15, -- seconds before a report is too old to use
 		PoseMaxError = 20, -- studs a report may differ from what the server sees
 
-		-- The forward dash locks on to a target in front: it brakes next to it, turns to face it and punches
-		CatchDistance = 9, -- studs ahead at which braking starts
-		CatchSide = 3, -- studs to the side of the path; a target farther out is passed without a stop or hit
+		-- The forward dash locks on to a target whose body is in the way: it brakes, turns to face it and punches
+		CatchDistance = 12, -- studs ahead at which braking starts
+		CatchSide = 2, -- studs to the side of the path; a target farther out is passed without a stop or hit
 		StopDistance = 3, -- studs from the target's centre at which the attacker stops
 		FaceHoldTime = 0.1, -- seconds the attacker keeps facing the target after stopping
 
+		-- A target this close at the start does not cause braking. If its body blocks the way, it is launched instead
+		CloseDistance = 8, -- studs between the two centres when the dash starts
+		LaunchDelay = 0.4, -- seconds from the start of the dash to the punch that launches
+
 		ForwardDamage = 3, -- the punch at the end of the forward dash
-		ForwardHitDelay = 0.15, -- seconds from the start of the dash before it can hit
+		ForwardHitDelay = 0.3, -- seconds from the start of the dash before it can hit
 		ForwardHitStun = 0.6, -- seconds the target is stunned
 		ForwardMissStun = 0.8, -- seconds the attacker is stunned when the forward dash hits nobody
 		ForwardHitGrace = 0.1, -- seconds the server keeps checking after Duration, for network delay

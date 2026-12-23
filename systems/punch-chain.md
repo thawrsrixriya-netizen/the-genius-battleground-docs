@@ -40,6 +40,7 @@ Details:
 | `ServerScriptService.Combat.PunchServer` | Script | Chain, timing, damage, knockback |
 | `ServerScriptService.Combat.Hitbox` | ModuleScript | `Hitbox.GetTargets` |
 | `ServerScriptService.Combat.Stun` | ModuleScript | `Stun.Apply`, `Stun.IsStunned` |
+| `ServerScriptService.Combat.Knockback` | ModuleScript | `Knockback.Launch`, used by punch 4 and the forward dash |
 | `ServerScriptService.Combat.MoveSpeed` | ModuleScript | `MoveSpeed.Set`, the only place that changes `WalkSpeed` |
 | `ServerScriptService.Combat.Ragdoll` | ModuleScript | `Ragdoll.Knockdown`, see `player-spawning.md` |
 
@@ -107,6 +108,8 @@ end
 - `Hitbox.GetTargets(attacker, cframe, size)` returns each living character in the box once, never the attacker
   and never a character that is knocked down.
   It also draws the red box, unless the optional fourth argument is `true`. For attacks that check many times, see `dash.md`.
+- `Knockback.Launch(target, direction)` stuns the target, makes it limp and pushes it away, with the `Punch.Knock...` values.
+  `direction` is a horizontal unit vector. Check `Ragdoll.IsGettingUp(target)` first.
 - `MoveSpeed.Set(humanoid, "MyEffect", 0.5)` slows a character, and `MoveSpeed.Set(humanoid, "MyEffect", nil)` ends it.
   Several effects multiply together. `"Punch"` and `"Stun"` are already used as names. **Do not write `WalkSpeed` directly.**
 - `Stun.Apply(character, seconds)` sets walk speed and jump to 0, then restores the values from before the stun.

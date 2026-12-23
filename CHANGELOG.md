@@ -9,6 +9,25 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version 20): Point-blank forward dash and softer stops
+- Requested by the owner after playtesting. A forward dash that starts within 8 studs of a target no longer brakes for it.
+  Aimed slightly to the side, it runs past at full distance. If the target's body blocks the way, the attacker pushes up against it
+  and 0.4 seconds after the start the punch launches the target with the knockback and ragdoll of punch 4. Damage stays 3.
+- The forward dash slows to half speed over its last 14 studs. Before that it is as fast as in version 19, so a full dash
+  now takes 0.67 seconds instead of 0.59. Braking at a target starts earlier and is softer.
+- A forward dash cannot hit in its first 0.3 seconds. A target is now caught only within 2 studs of the path instead of 3.
+- **Script added:** `ServerScriptService.Combat.Knockback`. The knockback code moved there from `PunchServer`, unchanged.
+- **Scripts changed:** `ServerScriptService.Combat.DashServer`, `ServerScriptService.Combat.PunchServer`,
+  `ServerScriptService.Combat.Hitbox` (optional `accept` argument of `Follow`), `ReplicatedStorage.Client.DashInput`,
+  `ReplicatedStorage.Shared.CombatConfig`. The previous versions are in `ServerStorage.Backups.Combat_v19`.
+- **Config keys added:** `Dash.SlowDistance`, `Dash.EndSpeed`, `Dash.CloseDistance`, `Dash.LaunchDelay`.
+  **Config keys changed:** `Dash.Forward.Duration` = 0.67, `Dash.CatchDistance` = 12, `Dash.CatchSide` = 2,
+  `Dash.ForwardHitDelay` = 0.3. All are provisional. **Remotes and attributes:** none.
+- **Tested:** only that the scripts compile. **Not tested in Play mode:** everything above, including punch 4 after the move.
+  The owner is playtesting it.
+- **Impact:** new attacks that knock back should call `Knockback.Launch`. In the `ForwardHit` animation, contact is now usually
+  about 0.2 seconds in.
+
 ## 2026-12-23 (place version 19): Slower forward dash, stun after a miss
 - Requested by the owner after playtesting. The forward dash is 15% slower: the same 35 studs in 0.59 seconds instead of 0.5.
 - A forward dash that hits nobody now stuns the attacker for 0.8 seconds, so an opponent can dash in and start a combo.

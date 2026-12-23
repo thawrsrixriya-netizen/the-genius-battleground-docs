@@ -10,6 +10,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local AttackPose = require(ServerScriptService.Combat.AttackPose)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
+local Knockback = require(ServerScriptService.Combat.Knockback)
 local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 local Stun = require(ServerScriptService.Combat.Stun)
 
@@ -36,26 +37,69 @@ local function getActiveRoot(character: Model): BasePart?
 	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
-local function hit(target: Model)
-	local dealt = HealthService.ApplyDamage(target, config.ForwardDamage)
-	if dealt > 0 and not Ragdoll.IsGettingUp(target) then
-		Stun.Apply(target, config.ForwardHitStun)
-	end
+local function flatten(vector: Vector3): Vector3
+	return vector * Vector3.new(1, 0, 1)
 end
 
--- Keeps checking the box in front of the attacker until it touches someone or the dash is over.
+-- Remembers who stands close when the dash starts, and in which direction.
+local function getCloseTargets(character: Model): { [Model]: Vector3 }
+	local close: { [Model]: Vector3 } = {}
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	for _, part in workspace:GetPartBoundsInRadius(root.Position, config.CloseDistance, params) do
+		local other = part:FindFirstAncestorOfClass("Model")
+		local otherRoot = other and other:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if other and otherRoot and other:FindFirstChildOfClass("Humanoid") then
+			local offset = flatten(otherRoot.Position - root.Position)
+			if offset.Magnitude <= config.CloseDistance then
+				close[other] = offset
+			end
+		end
+	end
+	return close
+end
+
+-- Checks the box in front of the attacker from ForwardHitDelay until it touches someone or the dash is over.
 -- An attacker who touched nobody is stunned, so the opponent can punish the miss.
 local function runForwardPunch(character: Model, state: DashState, dashId: number, startedAt: number)
+	local close = getCloseTargets(character)
+
+	-- True for a target that was close at the start and that the attacker has not got past
+	local function isBlocking(target: Model, origin: CFrame): boolean
+		local startOffset = close[target]
+		local targetRoot = target:FindFirstChild("HumanoidRootPart") :: BasePart?
+		return startOffset ~= nil and targetRoot ~= nil and startOffset:Dot(targetRoot.Position - origin.Position) > 0
+	end
+
+	-- Only a target in the middle of the path counts, not one whose arm brushes the box
+	local function accept(target: Model, origin: CFrame): boolean
+		local targetRoot = target:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not targetRoot or math.abs(origin:PointToObjectSpace(targetRoot.Position).X) > config.CatchSide then
+			return false
+		end
+		return not isBlocking(target, origin) or os.clock() - startedAt >= config.LaunchDelay
+	end
+
 	task.wait(config.ForwardHitDelay)
 
 	local offset = CFrame.new(0, 0, -config.HitboxDistance)
 	local endsAt = startedAt + config.Forward.Duration + config.ForwardHitGrace
 	-- Being hit, dying or a newer dash cancels the punch
-	local targets = Hitbox.Follow(character, offset, config.HitboxSize, endsAt, function(attacker: Model): BasePart?
+	local targets, origin = Hitbox.Follow(character, offset, config.HitboxSize, endsAt, function(attacker: Model): BasePart?
 		return if state.dashId == dashId then getActiveRoot(attacker) else nil
-	end)
+	end, accept)
+
 	for _, target in targets do
-		hit(target)
+		local dealt = HealthService.ApplyDamage(target, config.ForwardDamage)
+		if dealt > 0 and origin and not Ragdoll.IsGettingUp(target) then
+			if isBlocking(target, origin) then
+				Knockback.Launch(target, flatten(origin.LookVector).Unit)
+			else
+				Stun.Apply(target, config.ForwardHitStun)
+			end
+		end
 	end
 	-- An attacker who was hit or killed during the dash did not miss: the dash was interrupted
 	if #targets == 0 and getActiveRoot(character) then

@@ -78,13 +78,15 @@ function Hitbox.GetTargets(attacker: Model, cframe: CFrame, size: Vector3, hideB
 end
 
 -- Keeps checking a box that moves and turns with the attacker, until it touches someone or endsAt (os.clock) is reached.
--- getRoot returns the attacker's root, or nil to cancel. Returns the targets and where the attacker was at that moment.
+-- getRoot returns the attacker's root, or nil to cancel. accept can leave out targets: it gets the target and where the
+-- attacker is, and returns false to ignore that target for now. Returns the targets and where the attacker was at that moment.
 function Hitbox.Follow(
 	attacker: Model,
 	offset: CFrame,
 	size: Vector3,
 	endsAt: number,
-	getRoot: (Model) -> BasePart?
+	getRoot: (Model) -> BasePart?,
+	accept: ((Model, CFrame) -> boolean)?
 ): ({ Model }, CFrame?)
 	local firstRoot = getRoot(attacker)
 	if not firstRoot then
@@ -100,7 +102,12 @@ function Hitbox.Follow(
 		end
 		local current = AttackPose.Get(attacker) or root.CFrame
 		origin = current
-		targets = Hitbox.GetTargets(attacker, current * offset, size, true)
+		targets = {}
+		for _, target in Hitbox.GetTargets(attacker, current * offset, size, true) do
+			if not accept or accept(target, current) then
+				table.insert(targets, target)
+			end
+		end
 		if #targets > 0 then
 			break
 		end

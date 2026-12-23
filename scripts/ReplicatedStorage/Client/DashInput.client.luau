@@ -118,6 +118,25 @@ local function findTarget(character: Model, root: BasePart, facing: CFrame, rema
 	return nearest, slide
 end
 
+-- Remembers who stands close when the dash starts.
+local function getCloseTargets(character: Model, root: BasePart): { [BasePart]: boolean }
+	local close: { [BasePart]: boolean } = {}
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	for _, part in Workspace:GetPartBoundsInRadius(root.Position, config.CloseDistance, params) do
+		local other = part:FindFirstAncestorOfClass("Model")
+		local otherRoot = other and other:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if other and otherRoot and other:FindFirstChildOfClass("Humanoid") then
+			local offset = (otherRoot.Position - root.Position) * Vector3.new(1, 0, 1)
+			if offset.Magnitude <= config.CloseDistance then
+				close[otherRoot] = true
+			end
+		end
+	end
+	return close
+end
+
 -- Slows down along the dash path until the slide is covered, while the body turns to the target by itself.
 local function brake(
 	character: Model,
@@ -127,7 +146,7 @@ local function brake(
 	slide: number,
 	speed: number,
 	yaw: number,
-	startedAt: number,
+	punchAt: number,
 	push: LinearVelocity,
 	turn: AlignOrientation
 )
@@ -153,8 +172,8 @@ local function brake(
 			step = math.min(current * dt, remaining)
 			remaining -= step
 		elseif holdUntil == math.huge then
-			-- At point-blank range the punch only becomes active after ForwardHitDelay
-			holdUntil = math.max(os.clock(), startedAt + config.ForwardHitDelay) + config.FaceHoldTime
+			-- From a short distance the attacker arrives before the punch is allowed, so it waits in front of the target
+			holdUntil = math.max(os.clock(), punchAt) + config.FaceHoldTime
 		end
 		local velocity = heading * (step / dt)
 		push.PlaneVelocity = Vector2.new(velocity.X, velocity.Z)
@@ -165,7 +184,11 @@ end
 -- Returns true when a forward dash stopped at a target.
 local function move(character: Model, humanoid: Humanoid, root: BasePart, direction: Direction): boolean
 	local settings = config[direction]
-	local speed = settings.Distance / settings.Duration
+	local isForward = direction == "Forward"
+	-- Full speed, chosen so that the dash takes Duration even though a forward dash slows down at the end
+	local slowDistance = if isForward then config.SlowDistance else 0
+	local fullSpeed = (settings.Distance - slowDistance + 2 * slowDistance / (1 + config.EndSpeed)) / settings.Duration
+	local speed = fullSpeed
 	local turnRate = math.rad(settings.TurnRate)
 	local remaining = settings.Distance
 	local startedAt = os.clock()
@@ -196,12 +219,22 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 	local track = playAnimation(character, direction, true)
 	local target: BasePart? = nil
 	local slide = 0
+	local close: { [BasePart]: boolean } = if isForward then getCloseTargets(character, root) else {}
 
 	while remaining > 0 and canAct(character, humanoid) do
-		if direction == "Forward" then
-			target, slide = findTarget(character, root, CFrame.fromOrientation(0, yaw, 0), remaining)
-			if target then
+		local maxStep = math.huge
+		if isForward then
+			local found, distance = findTarget(character, root, CFrame.fromOrientation(0, yaw, 0), remaining)
+			if found and close[found] and os.clock() - startedAt < config.ForwardHitDelay then
+				-- Too early to punch: its body only blocks the way, so the player can still turn and get past
+				maxStep = distance
+			elseif found then
+				target, slide = found, distance
 				break
+			end
+			if remaining < slowDistance then
+				local share = config.EndSpeed ^ 2 + (1 - config.EndSpeed ^ 2) * remaining / slowDistance
+				speed = fullSpeed * math.sqrt(share)
 			end
 		end
 		local difference = (getCameraYaw() - yaw + math.pi) % (2 * math.pi) - math.pi
@@ -210,7 +243,7 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 
 		local facing = CFrame.fromOrientation(0, yaw, 0)
 		local step = math.min(speed * dt, remaining)
-		local velocity = facing:VectorToWorldSpace(OFFSETS[direction]) * (step / dt)
+		local velocity = facing:VectorToWorldSpace(OFFSETS[direction]) * (math.min(step, maxStep) / dt)
 		remaining -= step
 		turn.CFrame = facing
 		push.PlaneVelocity = Vector2.new(velocity.X, velocity.Z)
@@ -221,7 +254,8 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 			track = nil
 		end
 		playAnimation(character, "ForwardHit", false)
-		brake(character, humanoid, root, target, slide, speed, yaw, startedAt, push, turn)
+		local punchAt = startedAt + (if close[target] then config.LaunchDelay else config.ForwardHitDelay)
+		brake(character, humanoid, root, target, slide, speed, yaw, punchAt, push, turn)
 	elseif remaining <= 0 then
 		-- Let the last step be simulated before letting go
 		RunService.PostSimulation:Wait()

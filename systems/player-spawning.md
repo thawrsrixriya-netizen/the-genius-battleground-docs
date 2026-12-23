@@ -24,7 +24,7 @@ There are no RemoteEvents, attributes or `CombatConfig` keys.
 - `Ragdoll.Apply(character)` (server only) swaps the R6 `Motor6D` joints, except `RootJoint`, for ball sockets and tips the
   body backwards. It cannot be undone, so use it only on dead characters. 
 - `Ragdoll.Knockdown(character, seconds)` (server only) makes a living R6 character limp, then stands it up again.
-  - It does not push the body or stop attacks. Push it yourself, as `knockBack` in `PunchServer` does, and call
+  - It does not push the body or stop attacks. For a full knockback use `Knockback.Launch` (see `punch-chain.md`). Otherwise push it yourself and call
     `Stun.Apply` for the same time. Without a push the body may stay upright.
   - A new knockdown can extend a running one but never shorten it. If the character dies while down, it stays limp.
   - `Ragdoll.IsDown(character)` and `Ragdoll.IsGettingUp(character)` tell which phase it is in. See `punch-chain.md`.
