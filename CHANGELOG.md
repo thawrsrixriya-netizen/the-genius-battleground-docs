@@ -9,6 +9,20 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version 7): Switched players and the dummy from R15 to R6
+- The owner chose R6 for all characters. The training dummy is now an R6 model, and every player spawns as R6 regardless of
+  their own avatar. The dummy's health, timings, health bar and position are unchanged.
+- R6 bodies stay standing when they die in this place, so a ragdoll was added. It is used by the dummy and by players.
+- **Scripts added:** `ServerScriptService.Players.PlayerSpawner`, `ServerScriptService.Combat.Ragdoll`.
+- **Scripts changed:** `ServerScriptService.Dummy.DummyServer` (R6 standing height, ragdoll on death).
+- **Instances and properties:** `ServerStorage.Templates.Dummy` replaced; the old one is `ServerStorage.Backups.Dummy_R15`.
+  `Players.CharacterAutoLoads` is now `false`.
+- **Config keys, remotes and attributes:** none.
+- **Tested in Play mode (one player):** players spawn as R6, and again after death and after falling into the void; decimal
+  damage on the dummy and on a player; ragdoll on both; dummy respawn, void respawn and 15-second reset.
+- **Not tested:** several players at once, a live (published) server, the retry when a character fails to load.
+- **Impact:** make all animations for R6. Do not call `Player:LoadCharacterAsync()`; see `systems/player-spawning.md`.
+
 ## 2026-12-23 (place version 6): Training dummy and decimal damage
 - Added one R15 training dummy in front of the spawn, as the first target for testing attacks. It has 100 health, a name
   and green health bar overhead, falls over at 0 health and respawns after 3 seconds. After 15 seconds without being hit

@@ -2,10 +2,12 @@
 -- Spawns one training dummy on every part in Workspace.DummySpawns and keeps it alive.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
+local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 
 local CHECK_INTERVAL = 0.1 -- seconds between idle checks
 local MOVE_TOLERANCE = 0.5 -- studs; smaller movement does not count as being moved
@@ -13,9 +15,11 @@ local MOVE_TOLERANCE = 0.5 -- studs; smaller movement does not count as being mo
 local template = ServerStorage.Templates.Dummy :: Model
 local dummies = Workspace.Dummies
 
-local function getStandCFrame(spawnPart: BasePart, humanoid: Humanoid, root: BasePart): CFrame
-	local floorOffset = spawnPart.Size.Y / 2
-	return spawnPart.CFrame * CFrame.new(0, floorOffset + humanoid.HipHeight + root.Size.Y / 2, 0)
+-- R6 rig: HipHeight is measured from the bottom of the legs, so the leg length is added.
+local function getStandCFrame(spawnPart: BasePart, dummy: Model, humanoid: Humanoid, root: BasePart): CFrame
+	local leg = dummy:FindFirstChild("Left Leg") :: BasePart
+	local height = leg.Size.Y + humanoid.HipHeight + root.Size.Y / 2
+	return spawnPart.CFrame * CFrame.new(0, spawnPart.Size.Y / 2 + height, 0)
 end
 
 -- Runs one life of the dummy. Returns when it died or was removed (for example, fell into the void).
@@ -29,7 +33,7 @@ local function runLife(spawnPart: BasePart)
 	humanoid.MaxHealth = CombatConfig.MaxHealth
 	humanoid.Health = CombatConfig.MaxHealth
 
-	local home = getStandCFrame(spawnPart, humanoid, root)
+	local home = getStandCFrame(spawnPart, dummy, humanoid, root)
 	dummy:PivotTo(home)
 	dummy.Parent = dummies
 	root:SetNetworkOwner(nil)
@@ -49,6 +53,10 @@ local function runLife(spawnPart: BasePart)
 		end
 		lastHealth = health
 		fill.Size = UDim2.fromScale(math.clamp(health / humanoid.MaxHealth, 0, 1), 1)
+	end)
+
+	humanoid.Died:Once(function()
+		Ragdoll.Apply(dummy)
 	end)
 
 	while humanoid.Health > 0 and root:IsDescendantOf(Workspace) do

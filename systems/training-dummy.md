@@ -5,9 +5,9 @@ A target for testing attacks. It stands still, never fights back, can be knocked
 This page also covers `HealthService`, the shared function for dealing damage to dummies and players.
 
 ## Behaviour
-- R15 body, 100 health, one dummy 20 studs in front of the spawn, facing it.
+- R6 body, 100 health, one dummy 20 studs in front of the spawn, facing it.
 - Overhead display: the name "Dummy" in white, with a thin green health bar under it. No health number is shown.
-- **Death:** at 0 health it falls over, then a new dummy appears at the spawn point after 3 seconds.
+- **Death:** at 0 health it falls over (`Ragdoll.Apply`, see `player-spawning.md`), then a new dummy appears at the spawn point after 3 seconds.
 - **Reset:** after 15 seconds without losing health or being moved, it heals to full and returns to its spawn point.
   Any new hit or movement restarts the 15 seconds. There is no gradual regeneration.
 - If it falls into the void, it respawns the same way as after death.
@@ -19,7 +19,8 @@ This page also covers `HealthService`, the shared function for dealing damage to
 | `ReplicatedStorage.Shared.CombatConfig` | ModuleScript | Shared combat numbers |
 | `ServerScriptService.Combat.HealthService` | ModuleScript | `ApplyDamage` |
 | `ServerScriptService.Dummy.DummyServer` | Script | Spawns, resets and respawns dummies |
-| `ServerStorage.Templates.Dummy` | Model | Template that is cloned; edit it to change the look |
+| `ServerStorage.Templates.Dummy` | Model (R6) | Template that is cloned; edit it to change the look |
+| `ServerStorage.Backups.Dummy_R15` | Model | Old R15 template, unused |
 | `ServerStorage.Templates.Dummy.Head.Overhead` | BillboardGui | `NameLabel`, and `Bar` containing `Fill` |
 | `Workspace.DummySpawns` | Folder | Each part in it spawns one dummy (now: `DummySpawn1`) |
 | `Workspace.Dummies` | Folder | Living dummies, filled at runtime |
