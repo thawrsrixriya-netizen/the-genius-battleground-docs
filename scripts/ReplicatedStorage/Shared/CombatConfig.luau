@@ -54,7 +54,7 @@ return {
 
 		-- The forward dash locks on to a target whose body is in the way: it brakes, turns to face it and punches
 		CatchDistance = 12, -- studs ahead at which braking starts
-		CatchSide = 2, -- studs to the side of the path; a target farther out is passed without a stop or hit
+		CatchSide = 1.5, -- studs to the side of the path; a target farther out is not in the way and is passed
 		StopDistance = 3, -- studs from the target's centre at which the attacker stops
 		FaceHoldTime = 0.1, -- seconds the attacker keeps facing the target after stopping
 

@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local CombatConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatConfig"))
+local PassThrough = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PassThrough"))
 
 local config = CombatConfig.Dash
 local dashAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("CombatContext"):WaitForChild("Dash") :: InputAction
@@ -220,6 +221,8 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 	local target: BasePart? = nil
 	local slide = 0
 	local close: { [BasePart]: boolean } = if isForward then getCloseTargets(character, root) else {}
+	-- Targets in the way are handled by findTarget, so nobody has to block the body itself
+	local endPassThrough = if isForward then PassThrough.Start(character, settings.Distance) else nil
 
 	while remaining > 0 and canAct(character, humanoid) do
 		local maxStep = math.huge
@@ -262,6 +265,9 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 	end
 
 	attachment:Destroy()
+	if endPassThrough then
+		endPassThrough()
+	end
 	humanoid.AutoRotate = true
 	if track then
 		track:Stop()

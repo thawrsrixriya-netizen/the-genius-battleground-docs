@@ -9,6 +9,18 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version 22): Forward dash locks on only when the target is in the way
+- Requested by the owner. The side margin for locking on went from 2 studs to 1.5, measured from the dash's current path, which
+  follows the camera. A target farther to the side is passed at any distance.
+- At 1.5 to 2 studs two bodies can still touch, so a forward dash no longer collides with other standing characters.
+  A target that is in the way still stops the dash, because the dash script stops it, not the body.
+- **Script added:** `ReplicatedStorage.Shared.PassThrough`.
+- **Scripts changed:** `ServerScriptService.Combat.DashServer`, `ReplicatedStorage.Client.DashInput`,
+  `ReplicatedStorage.Shared.CombatConfig`. The previous versions are in `ServerStorage.Backups.Combat_v21`.
+- **Config key changed:** `Dash.CatchSide` = 1.5 (approved by the owner). **Remotes and attributes:** none.
+- **Tested:** only that the scripts compile. **Not tested in Play mode.** The owner is playtesting it.
+- **Impact:** none.
+
 ## 2026-12-23 (place version 21): Forward dash is harder to lock on, shorter miss stun
 - Requested by the owner after playtesting. The forward dash locks on (brakes and turns to face the target) only when it starts
   more than 15 studs from the target, up from 8. Closer than that, it passes the target or launches it if its body is in the way.

@@ -35,6 +35,8 @@ Details:
   slows down, stops `StopDistance` from its centre and turns the body to face it. The camera does not move, and it cannot steer
   the dash any more. A target farther to the side is passed at full distance, with no stop and no hit. The dash never goes farther
   than its normal distance to reach someone. The client only moves its own character; the server still decides the hit.
+- **Passing bodies:** during a forward dash the attacker does not collide with other standing characters (`PassThrough`), so it does not get
+  caught on a target it only brushes. A target in the way stops the dash through the script, `StopDistance` from its centre.
 - **Point-blank:** a target within `CloseDistance` when the dash starts does not cause braking during the first `ForwardHitDelay` seconds.
   If its body is in the way, the attacker stops against it but can still turn the camera and get past. If the target is still in front
   and not passed at `LaunchDelay`, the punch launches it: knockback, ragdoll and stun as in punch 4, instead of the standing stun.
@@ -64,6 +66,7 @@ stop a cheating client from moving itself.
 | `ReplicatedStorage.Client.DashInput` | Script (RunContext Client) | Input, movement, animations, touch button |
 | `ServerScriptService.Combat.DashServer` | Script | Cooldowns, `Dashing`, forward punch |
 | `ServerScriptService.Combat.AttackPose` | ModuleScript | `AttackPose.Open`, `AttackPose.Get`: checked client position during a dash |
+| `ReplicatedStorage.Shared.PassThrough` | ModuleScript | `PassThrough.Start(character, radius)`: turns collisions with nearby characters off, returns a function that turns them on |
 | `ReplicatedStorage.Shared.CombatConfig` | ModuleScript | Numbers, under `Dash` |
 | `ReplicatedStorage.Inputs.CombatContext.Dash` | InputAction | Bindings `Keyboard` (Q) and `Touch` |
 | `ReplicatedStorage.Remotes.Dash` | RemoteEvent | Client to server, one string: the direction |
@@ -74,7 +77,7 @@ stop a cheating client from moving itself.
 **Attribute** `Dashing` on a character Model: the direction string while dashing, otherwise not set. Written only by `DashServer`.
 
 ## Config (`CombatConfig.Dash`)
-The distances, cooldowns, `ForwardDamage` and `ForwardMissStun` were chosen or approved by the owner. **Every other value is provisional.**
+The distances, cooldowns, `ForwardDamage`, `ForwardMissStun` and `CatchSide` were chosen or approved by the owner. **Every other value is provisional.**
 
 | Key | Value | Meaning |
 |---|---|---|
@@ -96,7 +99,7 @@ The distances, cooldowns, `ForwardDamage` and `ForwardMissStun` were chosen or a
 | `SlowDistance` | 14 | Studs before the end at which a forward dash starts to slow down |
 | `EndSpeed` | 0.5 | Speed at the very end, as a share of the full speed |
 | `CatchDistance` | 12 | Studs ahead at which a forward dash starts braking for a target |
-| `CatchSide` | 2 | Studs to the side of the path, measured to the target's centre. Farther out, the target is passed |
+| `CatchSide` | 1.5 | Studs to the side of the path, measured to the target's centre. Farther out, the target is passed |
 | `StopDistance` | 3 | Studs from the target's centre at which the attacker stops |
 | `FaceHoldTime` | 0.1 | Seconds the attacker keeps facing the target after stopping |
 | `CloseDistance` | 15 | Studs between the two centres at the start. Up to this distance the dash does not lock on |

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
+local PassThrough = require(ReplicatedStorage.Shared.PassThrough)
 local AttackPose = require(ServerScriptService.Combat.AttackPose)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
@@ -146,7 +147,9 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 	character:SetAttribute("Dashing", direction)
 	AttackPose.Open(player, (config :: any)[direction].Duration + config.PoseTail + config.CooldownGrace)
 	if direction == "Forward" then
+		local endPassThrough = PassThrough.Start(character, config.Forward.Distance)
 		runForwardPunch(character, state, dashId, now)
+		endPassThrough()
 	else
 		task.wait((config :: any)[direction].Duration)
 	end
