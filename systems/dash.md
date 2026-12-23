@@ -33,9 +33,11 @@ Details:
   slows down, stops `StopDistance` from its centre and turns the body to face it. The camera does not move, and it cannot steer
   the dash any more. A target farther to the side is passed at full distance, with no stop and no hit. The dash never goes farther
   than its normal distance to reach someone. The client only moves its own character; the server still decides the hit.
+- **Missing:** a forward dash that hits nobody stuns the attacker for `ForwardMissStun`. A punch pressed during that dash is dropped,
+  and no other dash can start before the stun. Being hit during the dash does not count as a miss.
 - **Punching while dashing:** normal punches work during back and side dashes. Thrown during or just after a
   dash, a punch keeps checking for `PunchActiveTime` and stops at the first contact; its box moves and turns with the attacker. A punch pressed during a forward dash is
-  kept and thrown when the dash ends, because the forward dash is already a punch. The forward dash is not a step of the punch chain.
+  kept and thrown when the dash ends with a hit, because the forward dash is already a punch. The forward dash is not a step of the punch chain.
 - A dash is not slowed by the 50% walk speed of the punch chain.
 - Being stunned, knocked down or killed ends the dash. A dash cannot be started while stunned or knocked down,
   so it does not break a combo. It is allowed while `GettingUp` is set.
@@ -70,7 +72,7 @@ The distances, cooldowns and `ForwardDamage` were chosen or approved by the owne
 
 | Key | Value | Meaning |
 |---|---|---|
-| `Forward` | Distance 35, Duration 0.5, TurnRate 1080 | Studs, seconds, degrees per second |
+| `Forward` | Distance 35, Duration 0.59, TurnRate 1080 | Studs, seconds, degrees per second |
 | `Back` | Distance 25, Duration 0.4, TurnRate 1080 | |
 | `Left`, `Right` | Distance 18, Duration 0.3, TurnRate 720 | |
 | `MainCooldown` | 5 | Seconds, shared by forward and back, from the start of the dash |
@@ -83,6 +85,7 @@ The distances, cooldowns and `ForwardDamage` were chosen or approved by the owne
 | `ForwardDamage` | 3 | Damage of the forward punch |
 | `ForwardHitDelay` | 0.15 | Seconds from the start of the dash before it can hit |
 | `ForwardHitStun` | 0.6 | Seconds the target is stunned |
+| `ForwardMissStun` | 0.8 | Seconds the attacker is stunned when the forward dash hits nobody |
 | `ForwardHitGrace` | 0.1 | Seconds the server keeps checking after `Duration` |
 | `CatchDistance` | 9 | Studs ahead at which a forward dash starts braking for a target |
 | `CatchSide` | 3 | Studs to the side of the path, measured to the target's centre. Farther out, the target is passed |

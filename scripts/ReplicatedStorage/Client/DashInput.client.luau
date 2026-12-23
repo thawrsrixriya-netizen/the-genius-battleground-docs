@@ -19,6 +19,7 @@ local player = Players.LocalPlayer :: Player
 
 local POSE_INTERVAL = 1 / 60 -- seconds between position reports
 local CATCH_HEIGHT = 5 -- studs; a target farther above or below is ignored
+local MISS_STUN_WAIT = 0.5 -- seconds to wait for the server's answer after a missed forward dash
 local MIN_BRAKE_SPEED = 8 -- studs per second, so braking always ends
 
 type Direction = "Forward" | "Back" | "Left" | "Right"
@@ -161,7 +162,8 @@ local function brake(
 end
 
 -- Moves the character until the distance is covered. Turning the camera turns the character and bends the path.
-local function move(character: Model, humanoid: Humanoid, root: BasePart, direction: Direction)
+-- Returns true when a forward dash stopped at a target.
+local function move(character: Model, humanoid: Humanoid, root: BasePart, direction: Direction): boolean
 	local settings = config[direction]
 	local speed = settings.Distance / settings.Duration
 	local turnRate = math.rad(settings.TurnRate)
@@ -234,6 +236,15 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 	if canAct(character, humanoid) then
 		root.AssemblyLinearVelocity *= Vector3.yAxis
 	end
+	return target ~= nil
+end
+
+-- After a miss the server stuns this player. Until that arrives, no other dash may start.
+local function waitForMissStun(character: Model, humanoid: Humanoid)
+	local giveUpAt = os.clock() + MISS_STUN_WAIT
+	while os.clock() < giveUpAt and canAct(character, humanoid) do
+		task.wait()
+	end
 end
 
 dashAction.Pressed:Connect(function()
@@ -261,7 +272,10 @@ dashAction.Pressed:Connect(function()
 	isDashing = true
 	dashRemote:FireServer(direction)
 	reportUntil = now + config[direction].Duration + config.PoseTail
-	move(character, humanoid, root, direction)
+	local caught = move(character, humanoid, root, direction)
+	if direction == "Forward" and not caught then
+		waitForMissStun(character, humanoid)
+	end
 	isDashing = false
 end)
 

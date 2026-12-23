@@ -44,6 +44,7 @@ local function hit(target: Model)
 end
 
 -- Keeps checking the box in front of the attacker until it touches someone or the dash is over.
+-- An attacker who touched nobody is stunned, so the opponent can punish the miss.
 local function runForwardPunch(character: Model, state: DashState, dashId: number, startedAt: number)
 	task.wait(config.ForwardHitDelay)
 
@@ -56,6 +57,10 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 	for _, target in targets do
 		hit(target)
 	end
+	-- An attacker who was hit or killed during the dash did not miss: the dash was interrupted
+	if #targets == 0 and getActiveRoot(character) then
+		Stun.Apply(character, config.ForwardMissStun)
+	end
 end
 
 dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
@@ -64,6 +69,10 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 	end
 	local character = player.Character
 	if not character or not getActiveRoot(character) then
+		return
+	end
+	-- A forward dash must end first, so another dash cannot be used to skip the stun of a miss
+	if character:GetAttribute("Dashing") == "Forward" then
 		return
 	end
 

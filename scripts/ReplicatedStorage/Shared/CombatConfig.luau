@@ -34,7 +34,7 @@ return {
 
 	Dash = {
 		-- Distance: studs. Duration: seconds. TurnRate: degrees per second the camera can bend the path.
-		Forward = { Distance = 35, Duration = 0.5, TurnRate = 1080 },
+		Forward = { Distance = 35, Duration = 0.59, TurnRate = 1080 },
 		Back = { Distance = 25, Duration = 0.4, TurnRate = 1080 },
 		Left = { Distance = 18, Duration = 0.3, TurnRate = 720 },
 		Right = { Distance = 18, Duration = 0.3, TurnRate = 720 },
@@ -57,6 +57,7 @@ return {
 		ForwardDamage = 3, -- the punch at the end of the forward dash
 		ForwardHitDelay = 0.15, -- seconds from the start of the dash before it can hit
 		ForwardHitStun = 0.6, -- seconds the target is stunned
+		ForwardMissStun = 0.8, -- seconds the attacker is stunned when the forward dash hits nobody
 		ForwardHitGrace = 0.1, -- seconds the server keeps checking after Duration, for network delay
 		-- Narrower than a punch, so a forward dash can pass beside a target and turn in from behind
 		HitboxSize = Vector3.new(2, 5, 4), -- studs: width, height, depth

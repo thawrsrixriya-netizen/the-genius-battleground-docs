@@ -9,6 +9,18 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version: not saved yet): Slower forward dash, stun after a miss
+- Requested by the owner after playtesting. The forward dash is 15% slower: the same 35 studs in 0.59 seconds instead of 0.5.
+- A forward dash that hits nobody now stuns the attacker for 0.8 seconds, so an opponent can dash in and start a combo.
+  This includes a punch pressed during the dash: it is dropped after a miss. A dash that turns back and hits is not a miss.
+  Being hit during the dash is not a miss either. Another dash cannot be used to skip the stun.
+- **Scripts changed:** `ServerScriptService.Combat.DashServer`, `ReplicatedStorage.Client.DashInput`,
+  `ReplicatedStorage.Shared.CombatConfig`. The previous versions are in `ServerStorage.Backups.Combat_v18`.
+- **Config key added:** `Dash.ForwardMissStun` = 0.8 (provisional). **Config key changed:** `Dash.Forward.Duration` = 0.59.
+  **Remotes and attributes:** none.
+- **Tested:** only that the scripts compile. **Not tested in Play mode:** everything above. The owner is playtesting it.
+- **Impact:** none.
+
 ## 2026-12-23 (place version 18): Forward dash brakes next to a target and turns to face it
 - Requested by the owner. When a target is in front, the forward dash slows down, stops next to it, turns the body to face it
   without moving the camera, and then the punch lands. Before this, it stopped at once and did not turn.
