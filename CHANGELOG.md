@@ -9,7 +9,7 @@ Entry format:
 
 ---
 
-## 2026-12-23 (place version: not saved yet): Slower forward dash, stun after a miss
+## 2026-12-23 (place version 19): Slower forward dash, stun after a miss
 - Requested by the owner after playtesting. The forward dash is 15% slower: the same 35 studs in 0.59 seconds instead of 0.5.
 - A forward dash that hits nobody now stuns the attacker for 0.8 seconds, so an opponent can dash in and start a combo.
   This includes a punch pressed during the dash: it is dropped after a miss. A dash that turns back and hits is not a miss.
