@@ -18,12 +18,17 @@ return {
 		ChainReset = 1.5, -- seconds without punching before the chain starts again at punch 1
 		BufferTime = 0.2, -- a press this many seconds too early is kept and used as soon as possible
 
+		WalkSpeedMultiplier = 0.5, -- the attacker's walk speed while punching (0.5 = 50%)
+		SlowTime = 0.5, -- seconds the attacker stays slowed after the start of each punch
+
 		HitboxSize = Vector3.new(5, 5, 5), -- studs: width, height, depth
 		HitboxDistance = 3.5, -- studs from the attacker's centre to the centre of the hitbox
 
-		KnockbackSpeed = 50, -- studs per second, away from the attacker
+		KnockbackSpeed = 25, -- studs per second, away from the attacker
 		KnockbackLift = 10, -- studs per second, upwards
 		KnockbackTime = 0.2, -- seconds the push lasts
+		KnockbackSpin = 2.5, -- radians per second, tips the target over during the push
+		KnockdownTime = 1.5, -- seconds the target lies limp before getting up
 	},
 
 	HitboxDebug = {

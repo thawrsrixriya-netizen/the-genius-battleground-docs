@@ -1,7 +1,8 @@
 # Punch chain, hitboxes and stun
 
 ## Purpose
-The normal attack: four punches in a row. The first three hold the target in place, the fourth knocks it back.
+The normal attack: four punches in a row. The first three hold the target in place, the fourth knocks it
+back limp (ragdoll) until it gets up. The attacker walks at 50% speed while punching.
 There are no animations yet. Each hitbox is drawn as a see-through red box so timing and reach can be checked.
 
 ## How it works
@@ -10,14 +11,17 @@ There are no animations yet. Each hitbox is drawn as a see-through red box so ti
 2. **Server:** `PunchServer` decides whether the punch is allowed and which punch of the chain it is. The client never
    sends a target, position or damage.
 3. After `HitDelay`, the server checks one box in front of the attacker, once. Every living character inside is hit one time.
-4. Each hit deals damage through `HealthService.ApplyDamage`, then stuns the target. Punch 4 also knocks it back.
+4. Each hit deals damage through `HealthService.ApplyDamage`, then stuns the target.
+   Punch 4 also pushes the target away and makes it limp for `KnockdownTime`. It is stunned for that whole time, then stands up.
 5. If no damage was dealt (for example, a ForceField), there is no stun and no knockback.
 
 Details:
 - A missed punch still counts as a step of the chain.
 - A press up to `BufferTime` too early is kept and used as soon as the next punch is allowed. Earlier presses are ignored.
 - Being stunned or dying during `HitDelay` cancels the punch.
-- The attacker can move freely while punching.
+- The attacker walks at `WalkSpeedMultiplier` of normal speed for `SlowTime` after the start of each punch, hit or miss.
+  Jumping is not affected.
+- A target that is lying down can still be hit. There is no protection while down or after getting up.
 - Walls do not block a hit: there is no line-of-sight check.
 
 ## Where things are
@@ -32,31 +36,38 @@ Details:
 | `ServerScriptService.Combat.PunchServer` | Script | Chain, timing, damage, knockback |
 | `ServerScriptService.Combat.Hitbox` | ModuleScript | `Hitbox.GetTargets` |
 | `ServerScriptService.Combat.Stun` | ModuleScript | `Stun.Apply`, `Stun.IsStunned` |
+| `ServerScriptService.Combat.MoveSpeed` | ModuleScript | `MoveSpeed.Set`, the only place that changes `WalkSpeed` |
+| `ServerScriptService.Combat.Ragdoll` | ModuleScript | `Ragdoll.Knockdown`, see `player-spawning.md` |
 
 **Attribute:** `Stunned` = `true` on a character Model while it is stunned, otherwise not set. Only `Stun` may write it.
 
 ## Config (`CombatConfig`)
-`Punch.Damage` was chosen by the owner. **Every other value is provisional** and may change after playtesting.
+`Punch.Damage` and `Punch.WalkSpeedMultiplier` were chosen by the owner. **Every other value is provisional** and may change after playtesting.
 
 | Key | Value | Meaning |
 |---|---|---|
 | `Punch.Damage` | 3, 3, 4, 4 | Damage of punches 1 to 4 (14 in total) |
 | `Punch.Interval` | 0.4 | Seconds from the start of one punch to the next |
 | `Punch.HitDelay` | 0.15 | Seconds from the start of a punch to its hitbox |
-| `Punch.HitStun` | 0.6 | Seconds the target is stunned after each hit |
+| `Punch.HitStun` | 0.6 | Seconds the target is stunned after punches 1 to 3 |
 | `Punch.FinisherRest` | 1.2 | Seconds from the start of punch 4 to the next punch 1 |
 | `Punch.ChainReset` | 1.5 | Seconds since the last punch started after which the chain restarts at punch 1 |
 | `Punch.BufferTime` | 0.2 | How early, in seconds, a press is still accepted |
+| `Punch.WalkSpeedMultiplier` | 0.5 | The attacker's walk speed while punching (0.5 = 50%) |
+| `Punch.SlowTime` | 0.5 | Seconds the attacker stays slowed after the start of each punch |
 | `Punch.HitboxSize` | 5, 5, 5 | Width, height and depth in studs |
 | `Punch.HitboxDistance` | 3.5 | Studs from the attacker's centre to the box centre (reaches 1 to 6 studs ahead) |
-| `Punch.KnockbackSpeed` | 50 | Studs per second away from the attacker |
+| `Punch.KnockbackSpeed` | 25 | Studs per second away from the attacker |
 | `Punch.KnockbackLift` | 10 | Studs per second upwards |
-| `Punch.KnockbackTime` | 0.2 | Seconds the push lasts. The dummy ends up about 17 studs away |
+| `Punch.KnockbackTime` | 0.2 | Seconds the push lasts. The target lands about 15 studs away |
+| `Punch.KnockbackSpin` | 2.5 | Radians per second, tips the target over during the push |
+| `Punch.KnockdownTime` | 1.5 | Seconds from the hit until the target stands up. It is stunned for the same time |
 | `HitboxDebug.Visible` | true | **Set to `false` to hide every red box.** Hits still work |
 | `HitboxDebug.ShowTime` | 0.15 | Seconds each red box stays visible |
 
 Real timings can be a frame or two later than these values. Changes apply the next time Play starts.
 Keep `HitStun` longer than `Interval`, or the target can escape between punches.
+Keep `SlowTime` longer than `Interval`, or the attacker speeds up briefly between punches.
 
 ## Adding the animations
 1. Make them for **R6**. The moment of contact should be 0.15 seconds in (`HitDelay`).
@@ -82,6 +93,8 @@ end
 ```
 - `Hitbox.GetTargets(attacker, cframe, size)` returns each living character in the box once, never the attacker.
   It also draws the red box.
+- `MoveSpeed.Set(humanoid, "MyEffect", 0.5)` slows a character, and `MoveSpeed.Set(humanoid, "MyEffect", nil)` ends it.
+  Several effects multiply together. `"Punch"` and `"Stun"` are already used as names. **Do not write `WalkSpeed` directly.**
 - `Stun.Apply(character, seconds)` sets walk speed and jump to 0, then restores the values from before the stun.
-  A new stun can extend a running one but never shorten it. Do not change `WalkSpeed` or jump values on a stunned
-  character, because the change is lost when the stun ends.
+  A new stun can extend a running one but never shorten it. Do not change jump values on a stunned character,
+  because the change is lost when the stun ends.

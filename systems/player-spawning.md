@@ -14,7 +14,7 @@ Every player plays as R6, whatever body type their own avatar uses. Dead charact
 | Path | Type | Role |
 |---|---|---|
 | `ServerScriptService.Players.PlayerSpawner` | Script | Spawns and respawns players as R6 |
-| `ServerScriptService.Combat.Ragdoll` | ModuleScript | `Ragdoll.Apply(character)` |
+| `ServerScriptService.Combat.Ragdoll` | ModuleScript | `Ragdoll.Apply(character)`, `Ragdoll.Knockdown(character, seconds)` |
 
 There are no RemoteEvents, attributes or `CombatConfig` keys.
 
@@ -22,5 +22,10 @@ There are no RemoteEvents, attributes or `CombatConfig` keys.
 - **Do not call `Player:LoadCharacterAsync()`.** It uses the experience's avatar type, so the player could become R15.
 - To react to a new character, use `Player.CharacterAdded` as usual.
 - `Ragdoll.Apply(character)` (server only) swaps the R6 `Motor6D` joints, except `RootJoint`, for ball sockets and tips the
-  body backwards. It cannot be undone, so use it only on dead characters. It is not suitable for a temporary knockdown.
+  body backwards. It cannot be undone, so use it only on dead characters. 
+- `Ragdoll.Knockdown(character, seconds)` (server only) makes a living R6 character limp, then stands it up again.
+  - It does not push the body or stop attacks. Push it yourself, as `knockBack` in `PunchServer` does, and call
+    `Stun.Apply` for the same time. Without a push the body may stay upright.
+  - A new knockdown can extend a running one but never shorten it. If the character dies while down, it stays limp.
+  - While limp, `Humanoid.PlatformStand` is `true` and the arms and legs contain invisible `RagdollCollider` parts.
 - R6 part names: `Head`, `Torso`, `Left Arm`, `Right Arm`, `Left Leg`, `Right Leg`, `HumanoidRootPart`.

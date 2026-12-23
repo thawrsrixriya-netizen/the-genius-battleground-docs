@@ -2,9 +2,12 @@
 -- Stops a character from moving, jumping and attacking for a short time. Server only.
 -- Attack scripts must check Stun.IsStunned before and during an attack.
 
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local MoveSpeed = require(ServerScriptService.Combat.MoveSpeed)
+
 type StunState = {
 	endsAt: number,
-	walkSpeed: number,
 	jumpPower: number,
 	jumpHeight: number,
 }
@@ -33,12 +36,11 @@ function Stun.Apply(character: Model, duration: number)
 
 	local state: StunState = {
 		endsAt = endsAt,
-		walkSpeed = humanoid.WalkSpeed,
 		jumpPower = humanoid.JumpPower,
 		jumpHeight = humanoid.JumpHeight,
 	}
 	states[humanoid] = state
-	humanoid.WalkSpeed = 0
+	MoveSpeed.Set(humanoid, "Stun", 0)
 	humanoid.JumpPower = 0
 	humanoid.JumpHeight = 0
 	character:SetAttribute("Stunned", true)
@@ -48,7 +50,7 @@ function Stun.Apply(character: Model, duration: number)
 			task.wait(state.endsAt - os.clock())
 		end
 		states[humanoid] = nil
-		humanoid.WalkSpeed = state.walkSpeed
+		MoveSpeed.Set(humanoid, "Stun", nil)
 		humanoid.JumpPower = state.jumpPower
 		humanoid.JumpHeight = state.jumpHeight
 		character:SetAttribute("Stunned", nil)

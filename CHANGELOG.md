@@ -9,6 +9,23 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version 13): Slower walk while punching, ragdoll on knockback
+- The attacker now walks at 50% speed while punching, as requested by the owner.
+- Punch 4 now knocks the target back as a ragdoll. It lies limp, then stands up 1.5 seconds after the hit and cannot act until then.
+- A limp body slides further, so `Punch.KnockbackSpeed` went from 50 to 25. The distance stays similar, about 15 studs.
+- **Scripts added:** `ServerScriptService.Combat.MoveSpeed`.
+- **Scripts changed:** `ServerScriptService.Combat.Ragdoll` (new `Ragdoll.Knockdown`), `ServerScriptService.Combat.Stun`
+  (uses `MoveSpeed`), `ServerScriptService.Combat.PunchServer`, `ReplicatedStorage.Shared.CombatConfig`.
+  The previous versions are in `ServerStorage.Backups.Combat_v11`.
+- **Config keys added:** `Punch.WalkSpeedMultiplier`, `Punch.SlowTime`, `Punch.KnockbackSpin`, `Punch.KnockdownTime`.
+  All except `WalkSpeedMultiplier` are provisional. **Remotes and attributes:** none.
+- **Tested in Play mode (one player, against the dummy):** walk speed 16 to 8 and back, slow and stun at the same time,
+  six knockdowns in a row landing flat and standing up cleanly, a kill with punch 4, death while lying down, and dummy
+  respawn. The knockdown was also run on a player's own character with test code.
+- **Not tested:** player against player, network delay, slopes and walls, a live (published) server.
+- **Known limit:** a target that is lying down can still be hit.
+- **Impact:** change walk speed only through `MoveSpeed.Set`, never by writing `WalkSpeed`. See `systems/punch-chain.md`.
+
 ## 2026-12-23 (place version 11): Four-hit punch chain with visible hitboxes
 - Added the normal attack: four punches dealing 3, 3, 4 and 4 damage. Each hit stuns the target and the fourth knocks it
   back. Left click on PC, on-screen `PUNCH` button on touch. Hits, timing and damage are decided on the server.

@@ -18,10 +18,10 @@ for any AI assistant or developer working on the game. It is separate from every
 - `.github/ISSUE_TEMPLATE/change-report.md`: template for reporting a big change made by someone else
 
 ## Current state
-- Latest documented place version: 11 (2026-12-23).
+- Latest documented place version: 13 (2026-12-23).
 - Genre: open-arena PvP battlegrounds, free-for-all, no rounds.
 - Body type: R6 for every character, both players and dummies. Make animations for R6.
 - Built so far: R6 player spawning (`systems/player-spawning.md`), one training dummy and a shared damage function that supports decimals (`systems/training-dummy.md`).
-- Normal attack: a four-hit punch chain with stun, knockback and visible red hitboxes (`systems/punch-chain.md`). It has no animations yet, and its timings are provisional.
+- Normal attack: a four-hit punch chain with stun, a 50% slow while punching, ragdoll knockback and visible red hitboxes (`systems/punch-chain.md`). It has no animations yet, and its timings are provisional.
 - Maximum health is 100 for now.
 - Not built yet: punch animations, dashes, block, skills, ultimates, playable characters, money, kills and emotes.

@@ -9,6 +9,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
+local MoveSpeed = require(ServerScriptService.Combat.MoveSpeed)
+local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 local Stun = require(ServerScriptService.Combat.Stun)
 
 local config = CombatConfig.Punch
@@ -70,7 +72,27 @@ local function knockBack(target: Model, direction: Vector3)
 	push.MaxForce = math.huge
 	push.VectorVelocity = direction * config.KnockbackSpeed + Vector3.yAxis * config.KnockbackLift
 	push.Parent = attachment
+
+	-- Tips the body over, away from the attacker
+	local spin = Instance.new("AngularVelocity")
+	spin.Attachment0 = attachment
+	spin.RelativeTo = Enum.ActuatorRelativeTo.World
+	spin.MaxTorque = math.huge
+	spin.AngularVelocity = Vector3.yAxis:Cross(direction) * config.KnockbackSpin
+	spin.Parent = attachment
 	Debris:AddItem(attachment, config.KnockbackTime)
+end
+
+-- Every punch restarts the slow, so it lasts through the whole chain.
+local function slowAttacker(character: Model, state: PunchState)
+	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local startedAt = state.startedAt
+	MoveSpeed.Set(humanoid, "Punch", config.WalkSpeedMultiplier)
+	task.delay(config.SlowTime, function()
+		if state.startedAt == startedAt then
+			MoveSpeed.Set(humanoid, "Punch", nil)
+		end
+	end)
 end
 
 local function punch(player: Player, state: PunchState)
@@ -88,6 +110,7 @@ local function punch(player: Player, state: PunchState)
 	state.startedAt = now
 	state.readyAt = now + (if step == lastStep then config.FinisherRest else config.Interval)
 
+	slowAttacker(character, state)
 	playAnimation(character, step)
 	task.wait(config.HitDelay)
 
@@ -101,9 +124,12 @@ local function punch(player: Player, state: PunchState)
 	local boxCFrame = root.CFrame * CFrame.new(0, 0, -config.HitboxDistance)
 	for _, target in Hitbox.GetTargets(character, boxCFrame, config.HitboxSize) do
 		if HealthService.ApplyDamage(target, config.Damage[step]) > 0 then
-			Stun.Apply(target, config.HitStun)
 			if step == lastStep then
+				Stun.Apply(target, config.KnockdownTime)
+				Ragdoll.Knockdown(target, config.KnockdownTime)
 				knockBack(target, look)
+			else
+				Stun.Apply(target, config.HitStun)
 			end
 		end
 	end
