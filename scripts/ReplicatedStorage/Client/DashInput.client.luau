@@ -13,9 +13,11 @@ local CombatConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 local config = CombatConfig.Dash
 local dashAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("CombatContext"):WaitForChild("Dash") :: InputAction
 local dashRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Dash") :: RemoteEvent
+local poseRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DashPose") :: UnreliableRemoteEvent
 local animations = ReplicatedStorage:WaitForChild("Animations"):WaitForChild("Dash")
 local player = Players.LocalPlayer :: Player
 
+local POSE_INTERVAL = 1 / 60 -- seconds between position reports
 local STOP_MARGIN = 1 -- studs; the lunge stops this much deeper than the hitbox reaches, so the server also sees a hit
 
 type Direction = "Forward" | "Back" | "Left" | "Right"
@@ -31,6 +33,8 @@ local OFFSETS: { [Direction]: Vector3 } = {
 local isDashing = false
 local mainReadyAt = 0
 local sideReadyAt = 0
+local reportUntil = 0
+local lastReportAt = 0
 
 local function getCameraYaw(): number
 	local _, yaw = (Workspace.CurrentCamera :: Camera).CFrame:ToOrientation()
@@ -183,8 +187,24 @@ dashAction.Pressed:Connect(function()
 
 	isDashing = true
 	dashRemote:FireServer(direction)
+	reportUntil = now + config[direction].Duration + config.PoseTail
 	move(character, humanoid, root, direction)
 	isDashing = false
+end)
+
+-- During and just after a dash, tells the server where this character really is, so hitboxes do not trail behind.
+-- The server only accepts a position close to the one it sees itself.
+RunService.PostSimulation:Connect(function()
+	local now = os.clock()
+	if now > reportUntil or now - lastReportAt < POSE_INTERVAL * 0.9 then
+		return
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		lastReportAt = now
+		poseRemote:FireServer(root.CFrame)
+	end
 end)
 
 local button = player:WaitForChild("PlayerGui"):WaitForChild("CombatGui"):WaitForChild("DashButton") :: TextButton

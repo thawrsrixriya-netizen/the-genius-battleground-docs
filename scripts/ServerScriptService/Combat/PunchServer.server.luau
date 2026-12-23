@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
+local AttackPose = require(ServerScriptService.Combat.AttackPose)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
 local MoveSpeed = require(ServerScriptService.Combat.MoveSpeed)
@@ -120,9 +121,21 @@ local function punch(player: Player, state: PunchState)
 		return
 	end
 
-	local look = root.CFrame.LookVector
-	local boxCFrame = root.CFrame * CFrame.new(0, 0, -config.HitboxDistance)
-	for _, target in Hitbox.GetTargets(character, boxCFrame, config.HitboxSize) do
+	local offset = CFrame.new(0, 0, -config.HitboxDistance)
+	local origin = root.CFrame
+	local targets: { Model }
+	if AttackPose.Get(character) then
+		-- During or just after a dash the box follows the attacker for a moment instead of checking once
+		local endsAt = os.clock() + CombatConfig.Dash.PunchActiveTime
+		local followed, movedTo = Hitbox.Follow(character, offset, config.HitboxSize, endsAt, getActiveRoot)
+		targets = followed
+		origin = movedTo or origin
+	else
+		targets = Hitbox.GetTargets(character, origin * offset, config.HitboxSize)
+	end
+
+	local look = origin.LookVector
+	for _, target in targets do
 		local dealt = HealthService.ApplyDamage(target, config.Damage[step])
 		if dealt > 0 and not Ragdoll.IsGettingUp(target) then
 			if step == lastStep then

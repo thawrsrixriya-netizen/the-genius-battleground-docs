@@ -24,6 +24,7 @@ Details:
 - **While down:** a target lying limp cannot be hit at all.
 - **While getting up:** for `GetUpTime` after standing up, a hit deals its damage but does not stun or knock back.
   This includes punch 4. The target can already walk, jump and punch back.
+- During or just after a dash the box follows the attacker for a short time instead of being checked once. See `dash.md`.
 - A press during a forward dash is kept and used when that dash ends. See `dash.md`.
 - Walls do not block a hit: there is no line-of-sight check.
 

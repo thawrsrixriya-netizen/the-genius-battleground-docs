@@ -4,10 +4,12 @@
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
+local AttackPose = require(ServerScriptService.Combat.AttackPose)
 local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 
 local Hitbox = {}
@@ -29,20 +31,22 @@ local function newBox(cframe: CFrame, size: Vector3): Part
 	return box
 end
 
--- Shows a red box that follows the root, for attacks that check many times. Returns a function that removes it.
+-- Shows a red box that follows the root, for attacks that check many times. Returns a function that ends it.
 function Hitbox.ShowAttached(root: BasePart, offset: CFrame, size: Vector3): () -> ()
 	if not CombatConfig.HitboxDebug.Visible then
 		return function() end
 	end
 	local box = newBox(root.CFrame * offset, size)
 	box.Massless = true
-	local weld = Instance.new("WeldConstraint")
+	-- A Weld with a fixed offset looks right on every screen, even when the server sees the attacker late
+	local weld = Instance.new("Weld")
 	weld.Part0 = root
 	weld.Part1 = box
+	weld.C0 = offset
 	weld.Parent = box
 	box.Anchored = false
 	return function()
-		box:Destroy()
+		Debris:AddItem(box, CombatConfig.HitboxDebug.ShowTime)
 	end
 end
 
@@ -71,6 +75,39 @@ function Hitbox.GetTargets(attacker: Model, cframe: CFrame, size: Vector3, hideB
 		end
 	end
 	return targets
+end
+
+-- Keeps checking a box that moves and turns with the attacker, until it touches someone or endsAt (os.clock) is reached.
+-- getRoot returns the attacker's root, or nil to cancel. Returns the targets and where the attacker was at that moment.
+function Hitbox.Follow(
+	attacker: Model,
+	offset: CFrame,
+	size: Vector3,
+	endsAt: number,
+	getRoot: (Model) -> BasePart?
+): ({ Model }, CFrame?)
+	local firstRoot = getRoot(attacker)
+	if not firstRoot then
+		return {}, nil
+	end
+	local hideBox = Hitbox.ShowAttached(firstRoot, offset, size)
+	local targets: { Model } = {}
+	local origin: CFrame? = nil
+	repeat
+		local root = getRoot(attacker)
+		if not root then
+			break
+		end
+		local current = AttackPose.Get(attacker) or root.CFrame
+		origin = current
+		targets = Hitbox.GetTargets(attacker, current * offset, size, true)
+		if #targets > 0 then
+			break
+		end
+		RunService.Heartbeat:Wait()
+	until os.clock() >= endsAt
+	hideBox()
+	return targets, origin
 end
 
 return Hitbox

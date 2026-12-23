@@ -24,10 +24,14 @@ Directions are relative to the camera.
 Details:
 - **Steering:** during every dash the character faces where the camera looks, and turning the camera bends the path
   by up to `TurnRate` degrees per second.
+- **Hitboxes during a dash:** the server sees a fast dash late, so a box placed there would trail behind the player. During a dash and
+  for `PoseTail` afterwards, the client reports its own position and facing. `AttackPose` accepts a report only if it is newer than
+  `PoseMaxAge` and within `PoseMaxError` studs of the position the server sees. Otherwise the server position is used.
 - **Forward punch:** from `ForwardHitDelay` until `Duration` + `ForwardHitGrace`, a red box moves with the attacker.
   Everyone in it at the first contact takes `ForwardDamage` and is stunned for `ForwardHitStun`, once. There is no knockback.
   The attacker stops in front of the target. The box is narrow, so the dash can pass beside a target.
-- **Punching while dashing:** normal punches work during back and side dashes. A punch pressed during a forward dash is
+- **Punching while dashing:** normal punches work during back and side dashes. Thrown during or just after a
+  dash, a punch keeps checking for `PunchActiveTime` and stops at the first contact; its box moves and turns with the attacker. A punch pressed during a forward dash is
   kept and thrown when the dash ends, because the forward dash is already a punch. The forward dash is not a step of the punch chain.
 - A dash is not slowed by the 50% walk speed of the punch chain.
 - Being stunned, knocked down or killed ends the dash. A dash cannot be started while stunned or knocked down,
@@ -48,9 +52,11 @@ stop a cheating client from moving itself.
 |---|---|---|
 | `ReplicatedStorage.Client.DashInput` | Script (RunContext Client) | Input, movement, animations, touch button |
 | `ServerScriptService.Combat.DashServer` | Script | Cooldowns, `Dashing`, forward punch |
+| `ServerScriptService.Combat.AttackPose` | ModuleScript | `AttackPose.Open`, `AttackPose.Get`: checked client position during a dash |
 | `ReplicatedStorage.Shared.CombatConfig` | ModuleScript | Numbers, under `Dash` |
 | `ReplicatedStorage.Inputs.CombatContext.Dash` | InputAction | Bindings `Keyboard` (Q) and `Touch` |
 | `ReplicatedStorage.Remotes.Dash` | RemoteEvent | Client to server, one string: the direction |
+| `ReplicatedStorage.Remotes.DashPose` | UnreliableRemoteEvent | Client to server, one CFrame, up to 60 times per second |
 | `ReplicatedStorage.Animations.Dash` | Folder | `Forward`, `ForwardHit`, `Back`, `Left`, `Right`, with empty ids |
 | `StarterGui.CombatGui.DashButton` | TextButton | Touch button |
 
@@ -67,6 +73,10 @@ The distances, cooldowns and `ForwardDamage` were chosen or approved by the owne
 | `MainCooldown` | 5 | Seconds, shared by forward and back, from the start of the dash |
 | `SideCooldown` | 2 | Seconds, shared by left and right, from the start of the dash |
 | `CooldownGrace` | 0.15 | Seconds the server accepts a dash early, for uneven network delay |
+| `PunchActiveTime` | 0.2 | Seconds a normal punch keeps checking when thrown during or just after a dash |
+| `PoseTail` | 0.3 | Seconds after a dash in which the client still reports its position |
+| `PoseMaxAge` | 0.15 | Seconds before a report is too old to use |
+| `PoseMaxError` | 20 | Studs a report may differ from what the server sees |
 | `ForwardDamage` | 3 | Damage of the forward punch |
 | `ForwardHitDelay` | 0.15 | Seconds from the start of the dash before it can hit |
 | `ForwardHitStun` | 0.6 | Seconds the target is stunned |
@@ -82,5 +92,6 @@ The distances, cooldowns and `ForwardDamage` were chosen or approved by the owne
 
 ## Using it from other scripts
 - Read `character:GetAttribute("Dashing")` to know if and where a character is dashing.
-- For attacks that check their box many times, call `Hitbox.ShowAttached(root, offset, size)` once, which returns a function
-  that removes the box, and pass `true` as the fourth argument of `Hitbox.GetTargets` to avoid drawing a box every frame.
+- For an attack whose box should move with the attacker, use `Hitbox.Follow(attacker, offset, size, endsAt, getRoot)`. It returns
+  the targets at the first contact and the attacker's CFrame at that moment. It waits until contact or `endsAt` (an `os.clock()` time).
+  `getRoot(attacker)` returns the root, or `nil` to cancel the attack. The box is drawn automatically.

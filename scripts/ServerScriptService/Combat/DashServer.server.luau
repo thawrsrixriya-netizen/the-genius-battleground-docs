@@ -4,10 +4,10 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
+local AttackPose = require(ServerScriptService.Combat.AttackPose)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
 local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
@@ -49,28 +49,13 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 
 	local offset = CFrame.new(0, 0, -config.HitboxDistance)
 	local endsAt = startedAt + config.Forward.Duration + config.ForwardHitGrace
-	local firstRoot = getActiveRoot(character)
-	if not firstRoot then
-		return
+	-- Being hit, dying or a newer dash cancels the punch
+	local targets = Hitbox.Follow(character, offset, config.HitboxSize, endsAt, function(attacker: Model): BasePart?
+		return if state.dashId == dashId then getActiveRoot(attacker) else nil
+	end)
+	for _, target in targets do
+		hit(target)
 	end
-	local hideBox = Hitbox.ShowAttached(firstRoot, offset, config.HitboxSize)
-
-	while os.clock() < endsAt and state.dashId == dashId do
-		-- Being hit or dying cancels the punch
-		local root = getActiveRoot(character)
-		if not root then
-			break
-		end
-		local targets = Hitbox.GetTargets(character, root.CFrame * offset, config.HitboxSize, true)
-		if #targets > 0 then
-			for _, target in targets do
-				hit(target)
-			end
-			break
-		end
-		RunService.Heartbeat:Wait()
-	end
-	hideBox()
 end
 
 dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
@@ -106,6 +91,7 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 	state.dashId += 1
 	local dashId = state.dashId
 	character:SetAttribute("Dashing", direction)
+	AttackPose.Open(player, (config :: any)[direction].Duration + config.PoseTail + config.CooldownGrace)
 	if direction == "Forward" then
 		runForwardPunch(character, state, dashId, now)
 	else

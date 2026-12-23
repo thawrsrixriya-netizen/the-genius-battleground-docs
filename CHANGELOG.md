@@ -9,7 +9,23 @@ Entry format:
 
 ---
 
-## 2026-12-23 (place version: not saved yet): Dash in four directions
+## 2026-12-23 (place version 17): Hitboxes follow the attacker during a dash
+- The owner's playtest showed the red box staying away from the player while dashing around a target. A punch checked its box
+  once, at the position the server saw, and the server sees a fast dash late.
+- During a dash, and for 0.3 seconds after it, the player's client now reports its own position and facing. The server uses the
+  report only if it is recent and close to what the server sees, and still decides every hit.
+- A normal punch thrown during or just after a dash now keeps checking for 0.2 seconds and stops at the first contact. Its box
+  moves and turns with the attacker. Punches without a dash are unchanged.
+- **Script added:** `ServerScriptService.Combat.AttackPose`.
+- **Scripts changed:** `ServerScriptService.Combat.Hitbox` (new `Follow`), `ServerScriptService.Combat.PunchServer`,
+  `ServerScriptService.Combat.DashServer`, `ReplicatedStorage.Client.DashInput`, `ReplicatedStorage.Shared.CombatConfig`.
+  The previous versions are in `ServerStorage.Backups.Combat_v16`.
+- **Config keys added:** `Dash.PunchActiveTime`, `Dash.PoseTail`, `Dash.PoseMaxAge`, `Dash.PoseMaxError`, all provisional.
+  **Remote added:** `ReplicatedStorage.Remotes.DashPose` (UnreliableRemoteEvent). **Attributes:** none.
+- **Tested:** only that every changed script compiles. **Not tested in Play mode:** everything above. The owner is playtesting it.
+- **Impact:** attacks that can happen during a dash should use `Hitbox.Follow`. See `systems/dash.md`.
+
+## 2026-12-23 (place version 16): Dash in four directions
 - Added dashing with `Q`: forward (35 studs), back (25), left and right (18). Forward and back share a 5-second cooldown,
   left and right share a 2-second one. The forward dash punches the first target in front of it for 3 damage.
 - Every dash can be bent by turning the camera, and normal punches work during back and side dashes, so a player can get

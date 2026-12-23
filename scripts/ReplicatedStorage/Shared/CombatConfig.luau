@@ -43,6 +43,11 @@ return {
 		SideCooldown = 2, -- seconds, shared by left and right, from the start of the dash
 		CooldownGrace = 0.15, -- seconds the server accepts a dash early, for uneven network delay
 
+		PunchActiveTime = 0.2, -- seconds a normal punch keeps hitting when thrown during or just after a dash
+		PoseTail = 0.3, -- seconds after a dash in which the client still reports its position
+		PoseMaxAge = 0.15, -- seconds before a report is too old to use
+		PoseMaxError = 20, -- studs a report may differ from what the server sees
+
 		ForwardDamage = 3, -- the punch at the end of the forward dash
 		ForwardHitDelay = 0.15, -- seconds from the start of the dash before it can hit
 		ForwardHitStun = 0.6, -- seconds the target is stunned
