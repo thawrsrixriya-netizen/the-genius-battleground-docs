@@ -21,7 +21,9 @@ Details:
 - Being stunned or dying during `HitDelay` cancels the punch.
 - The attacker walks at `WalkSpeedMultiplier` of normal speed for `SlowTime` after the start of each punch, hit or miss.
   Jumping is not affected.
-- A target that is lying down can still be hit. There is no protection while down or after getting up.
+- **While down:** a target lying limp cannot be hit at all.
+- **While getting up:** for `GetUpTime` after standing up, a hit deals its damage but does not stun or knock back.
+  This includes punch 4. The target can already walk, jump and punch back.
 - Walls do not block a hit: there is no line-of-sight check.
 
 ## Where things are
@@ -39,7 +41,12 @@ Details:
 | `ServerScriptService.Combat.MoveSpeed` | ModuleScript | `MoveSpeed.Set`, the only place that changes `WalkSpeed` |
 | `ServerScriptService.Combat.Ragdoll` | ModuleScript | `Ragdoll.Knockdown`, see `player-spawning.md` |
 
-**Attribute:** `Stunned` = `true` on a character Model while it is stunned, otherwise not set. Only `Stun` may write it.
+**Attributes** on a character Model. Each is `true` while active and otherwise not set. Clients may read them.
+| Attribute | Active | Written only by |
+|---|---|---|
+| `Stunned` | While stunned | `Stun` |
+| `KnockedDown` | While lying limp | `Ragdoll` |
+| `GettingUp` | For `GetUpTime` after standing up | `Ragdoll` |
 
 ## Config (`CombatConfig`)
 `Punch.Damage` and `Punch.WalkSpeedMultiplier` were chosen by the owner. **Every other value is provisional** and may change after playtesting.
@@ -61,7 +68,8 @@ Details:
 | `Punch.KnockbackLift` | 10 | Studs per second upwards |
 | `Punch.KnockbackTime` | 0.2 | Seconds the push lasts. The target lands about 15 studs away |
 | `Punch.KnockbackSpin` | 2.5 | Radians per second, tips the target over during the push |
-| `Punch.KnockdownTime` | 1.5 | Seconds from the hit until the target stands up. It is stunned for the same time |
+| `Punch.KnockdownTime` | 1.5 | Seconds from the hit until the target stands up. It is stunned for the same time and cannot be hit |
+| `Punch.GetUpTime` | 0.5 | Seconds after standing up in which hits deal damage but do not stun or knock back |
 | `HitboxDebug.Visible` | true | **Set to `false` to hide every red box.** Hits still work |
 | `HitboxDebug.ShowTime` | 0.15 | Seconds each red box stays visible |
 
@@ -82,16 +90,20 @@ The animation does not trigger the hit. If the contact moment differs, change `H
 ```lua
 local Combat = game:GetService("ServerScriptService").Combat
 local Hitbox = require(Combat.Hitbox)
+local HealthService = require(Combat.HealthService)
+local Ragdoll = require(Combat.Ragdoll)
 local Stun = require(Combat.Stun)
 
 if Stun.IsStunned(character) then return end
 for _, target in Hitbox.GetTargets(character, boxCFrame, Vector3.new(5, 5, 5)) do
-	if HealthService.ApplyDamage(target, 0.75) > 0 then
+	local dealt = HealthService.ApplyDamage(target, 0.75)
+	if dealt > 0 and not Ragdoll.IsGettingUp(target) then
 		Stun.Apply(target, 0.6)
 	end
 end
 ```
-- `Hitbox.GetTargets(attacker, cframe, size)` returns each living character in the box once, never the attacker.
+- `Hitbox.GetTargets(attacker, cframe, size)` returns each living character in the box once, never the attacker
+  and never a character that is knocked down.
   It also draws the red box.
 - `MoveSpeed.Set(humanoid, "MyEffect", 0.5)` slows a character, and `MoveSpeed.Set(humanoid, "MyEffect", nil)` ends it.
   Several effects multiply together. `"Punch"` and `"Stun"` are already used as names. **Do not write `WalkSpeed` directly.**

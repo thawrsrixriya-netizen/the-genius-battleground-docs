@@ -123,7 +123,8 @@ local function punch(player: Player, state: PunchState)
 	local look = root.CFrame.LookVector
 	local boxCFrame = root.CFrame * CFrame.new(0, 0, -config.HitboxDistance)
 	for _, target in Hitbox.GetTargets(character, boxCFrame, config.HitboxSize) do
-		if HealthService.ApplyDamage(target, config.Damage[step]) > 0 then
+		local dealt = HealthService.ApplyDamage(target, config.Damage[step])
+		if dealt > 0 and not Ragdoll.IsGettingUp(target) then
 			if step == lastStep then
 				Stun.Apply(target, config.KnockdownTime)
 				Ragdoll.Knockdown(target, config.KnockdownTime)

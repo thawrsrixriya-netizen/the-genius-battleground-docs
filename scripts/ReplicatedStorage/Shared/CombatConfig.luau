@@ -28,7 +28,8 @@ return {
 		KnockbackLift = 10, -- studs per second, upwards
 		KnockbackTime = 0.2, -- seconds the push lasts
 		KnockbackSpin = 2.5, -- radians per second, tips the target over during the push
-		KnockdownTime = 1.5, -- seconds the target lies limp before getting up
+		KnockdownTime = 1.5, -- seconds the target lies limp before getting up; it cannot be hit
+		GetUpTime = 0.5, -- seconds after that in which hits deal damage but do not stun or knock back
 	},
 
 	HitboxDebug = {

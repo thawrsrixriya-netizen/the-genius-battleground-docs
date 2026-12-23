@@ -2,6 +2,9 @@
 -- Makes an R6 character go limp: for good when it dies, or for a short time when it is knocked down. Server only.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 
 local SWING_LIMIT = 70 -- degrees each limb can swing
 local TOPPLE_SPEED = 3 -- radians per second, tips a dead body backwards
@@ -143,6 +146,16 @@ function Ragdoll.Apply(character: Model)
 	end
 end
 
+-- True while the character lies limp. Hitbox skips such characters, so no attack can hit them.
+function Ragdoll.IsDown(character: Model): boolean
+	return character:GetAttribute("KnockedDown") == true
+end
+
+-- True for a short time after a knockdown. Attacks may deal damage then, but must not stun or knock back.
+function Ragdoll.IsGettingUp(character: Model): boolean
+	return character:GetAttribute("GettingUp") == true
+end
+
 -- Makes a living character limp, then lets it get up again. Does not stop it from attacking: use Stun for that.
 -- A new knockdown never shortens one that is already running.
 function Ragdoll.Knockdown(character: Model, duration: number)
@@ -161,6 +174,7 @@ function Ragdoll.Knockdown(character: Model, duration: number)
 	local requiredNeck = humanoid.RequiresNeck
 	humanoid.RequiresNeck = false -- otherwise the loose neck kills the character
 	humanoid.PlatformStand = true
+	character:SetAttribute("KnockedDown", true)
 	local tighten = loosen(character)
 	keepOwner(character)
 
@@ -184,6 +198,10 @@ function Ragdoll.Knockdown(character: Model, duration: number)
 		-- Died while knocked down: stay limp
 		if humanoid.Health > 0 then
 			knockdown.restore()
+			character:SetAttribute("GettingUp", true)
+			character:SetAttribute("KnockedDown", nil)
+			task.wait(CombatConfig.Punch.GetUpTime)
+			character:SetAttribute("GettingUp", nil)
 		end
 	end)
 end

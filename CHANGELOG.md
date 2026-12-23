@@ -9,6 +9,22 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version 14): No hits on a knocked-down target
+- Rule from the owner: a target lying down cannot be hit. A hit while it is getting up deals damage but does not stun, so
+  it can punch back. This stops an attacker from keeping someone on the floor forever.
+- "Does not stun" is applied to knockback and ragdoll too, so punch 4 only deals damage in that window.
+- **Scripts changed:** `ServerScriptService.Combat.Ragdoll` (new `IsDown` and `IsGettingUp`),
+  `ServerScriptService.Combat.Hitbox` (skips knocked-down characters), `ServerScriptService.Combat.PunchServer`,
+  `ReplicatedStorage.Shared.CombatConfig`.
+- **Config key added:** `Punch.GetUpTime` = 0.5 seconds (provisional). **Remotes:** none.
+  **Attributes added:** `KnockedDown` and `GettingUp` on characters.
+- **Tested in Play mode (one player, against the dummy):** 9 seconds of non-stop punching at point-blank range through three
+  knockdowns, no damage while down, damage without stun while getting up, all four punches in that window, and normal
+  stun afterwards. A player's own character, knocked down by test code, could not punch while down and could punch while getting up.
+- **Not tested:** player against player, network delay, a live (published) server.
+- **Impact:** new attacks that use `Hitbox.GetTargets` skip knocked-down targets automatically, but must check
+  `Ragdoll.IsGettingUp(target)` before stunning or knocking back. A future dash should be allowed while `GettingUp` is set.
+
 ## 2026-12-23 (place version 13): Slower walk while punching, ragdoll on knockback
 - The attacker now walks at 50% speed while punching, as requested by the owner.
 - Punch 4 now knocks the target back as a ragdoll. It lies limp, then stands up 1.5 seconds after the hit and cannot act until then.

@@ -4,9 +4,11 @@
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
+local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 
 local Hitbox = {}
 
@@ -27,7 +29,8 @@ local function draw(cframe: CFrame, size: Vector3)
 	Debris:AddItem(box, CombatConfig.HitboxDebug.ShowTime)
 end
 
--- Checks the box once, at this moment. Returns each living character in it one time, without the attacker.
+-- Checks the box once, at this moment. Returns each living character in it one time, without the attacker
+-- and without characters that are knocked down.
 function Hitbox.GetTargets(attacker: Model, cframe: CFrame, size: Vector3): { Model }
 	if CombatConfig.HitboxDebug.Visible then
 		draw(cframe, size)
@@ -45,7 +48,7 @@ function Hitbox.GetTargets(attacker: Model, cframe: CFrame, size: Vector3): { Mo
 			continue
 		end
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		if humanoid and humanoid.Health > 0 then
+		if humanoid and humanoid.Health > 0 and not Ragdoll.IsDown(character) then
 			found[character] = true
 			table.insert(targets, character)
 		end

@@ -27,5 +27,6 @@ There are no RemoteEvents, attributes or `CombatConfig` keys.
   - It does not push the body or stop attacks. Push it yourself, as `knockBack` in `PunchServer` does, and call
     `Stun.Apply` for the same time. Without a push the body may stay upright.
   - A new knockdown can extend a running one but never shorten it. If the character dies while down, it stays limp.
+  - `Ragdoll.IsDown(character)` and `Ragdoll.IsGettingUp(character)` tell which phase it is in. See `punch-chain.md`.
   - While limp, `Humanoid.PlatformStand` is `true` and the arms and legs contain invisible `RagdollCollider` parts.
 - R6 part names: `Head`, `Torso`, `Left Arm`, `Right Arm`, `Left Leg`, `Right Leg`, `HumanoidRootPart`.
