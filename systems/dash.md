@@ -74,7 +74,7 @@ stop a cheating client from moving itself.
 **Attribute** `Dashing` on a character Model: the direction string while dashing, otherwise not set. Written only by `DashServer`.
 
 ## Config (`CombatConfig.Dash`)
-The distances, cooldowns and `ForwardDamage` were chosen or approved by the owner. **Every other value is provisional.**
+The distances, cooldowns, `ForwardDamage` and `ForwardMissStun` were chosen or approved by the owner. **Every other value is provisional.**
 
 | Key | Value | Meaning |
 |---|---|---|
@@ -91,7 +91,7 @@ The distances, cooldowns and `ForwardDamage` were chosen or approved by the owne
 | `ForwardDamage` | 3 | Damage of the forward punch |
 | `ForwardHitDelay` | 0.3 | Seconds from the start of the dash before it can hit |
 | `ForwardHitStun` | 0.6 | Seconds the target is stunned |
-| `ForwardMissStun` | 0.8 | Seconds the attacker is stunned when the forward dash hits nobody |
+| `ForwardMissStun` | 0.5 | Seconds the attacker is stunned when the forward dash hits nobody |
 | `ForwardHitGrace` | 0.1 | Seconds the server keeps checking after `Duration` |
 | `SlowDistance` | 14 | Studs before the end at which a forward dash starts to slow down |
 | `EndSpeed` | 0.5 | Speed at the very end, as a share of the full speed |
@@ -99,7 +99,7 @@ The distances, cooldowns and `ForwardDamage` were chosen or approved by the owne
 | `CatchSide` | 2 | Studs to the side of the path, measured to the target's centre. Farther out, the target is passed |
 | `StopDistance` | 3 | Studs from the target's centre at which the attacker stops |
 | `FaceHoldTime` | 0.1 | Seconds the attacker keeps facing the target after stopping |
-| `CloseDistance` | 8 | Studs between the two centres at the start that count as point-blank |
+| `CloseDistance` | 15 | Studs between the two centres at the start. Up to this distance the dash does not lock on |
 | `LaunchDelay` | 0.4 | Seconds from the start of the dash to the punch that launches |
 | `HitboxSize` | 2, 5, 4 | Width, height and depth in studs |
 | `HitboxDistance` | 2 | Studs from the attacker's centre to the box centre |

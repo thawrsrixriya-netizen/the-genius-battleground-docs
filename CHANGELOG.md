@@ -9,6 +9,15 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version 21): Forward dash is harder to lock on, shorter miss stun
+- Requested by the owner after playtesting. The forward dash locks on (brakes and turns to face the target) only when it starts
+  more than 15 studs from the target, up from 8. Closer than that, it passes the target or launches it if its body is in the way.
+- A missed forward dash now stuns the attacker for 0.5 seconds instead of 0.8.
+- **Config keys changed:** `Dash.CloseDistance` = 15 (provisional), `Dash.ForwardMissStun` = 0.5 (chosen by the owner).
+  **Scripts changed:** `ReplicatedStorage.Shared.CombatConfig`. **Remotes and attributes:** none.
+- **Tested:** only that the script compiles. **Not tested in Play mode.** The owner is playtesting it.
+- **Impact:** none.
+
 ## 2026-12-23 (place version 20): Point-blank forward dash and softer stops
 - Requested by the owner after playtesting. A forward dash that starts within 8 studs of a target no longer brakes for it.
   Aimed slightly to the side, it runs past at full distance. If the target's body blocks the way, the attacker pushes up against it

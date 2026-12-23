@@ -59,13 +59,13 @@ return {
 		FaceHoldTime = 0.1, -- seconds the attacker keeps facing the target after stopping
 
 		-- A target this close at the start does not cause braking. If its body blocks the way, it is launched instead
-		CloseDistance = 8, -- studs between the two centres when the dash starts
+		CloseDistance = 15, -- studs between the two centres when the dash starts
 		LaunchDelay = 0.4, -- seconds from the start of the dash to the punch that launches
 
 		ForwardDamage = 3, -- the punch at the end of the forward dash
 		ForwardHitDelay = 0.3, -- seconds from the start of the dash before it can hit
 		ForwardHitStun = 0.6, -- seconds the target is stunned
-		ForwardMissStun = 0.8, -- seconds the attacker is stunned when the forward dash hits nobody
+		ForwardMissStun = 0.5, -- seconds the attacker is stunned when the forward dash hits nobody
 		ForwardHitGrace = 0.1, -- seconds the server keeps checking after Duration, for network delay
 		-- Narrower than a punch, so a forward dash can pass beside a target and turn in from behind
 		HitboxSize = Vector3.new(2, 5, 4), -- studs: width, height, depth
