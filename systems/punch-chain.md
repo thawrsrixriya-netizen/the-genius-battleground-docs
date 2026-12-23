@@ -24,6 +24,7 @@ Details:
 - **While down:** a target lying limp cannot be hit at all.
 - **While getting up:** for `GetUpTime` after standing up, a hit deals its damage but does not stun or knock back.
   This includes punch 4. The target can already walk, jump and punch back.
+- A press during a forward dash is kept and used when that dash ends. See `dash.md`.
 - Walls do not block a hit: there is no line-of-sight check.
 
 ## Where things are
@@ -104,7 +105,7 @@ end
 ```
 - `Hitbox.GetTargets(attacker, cframe, size)` returns each living character in the box once, never the attacker
   and never a character that is knocked down.
-  It also draws the red box.
+  It also draws the red box, unless the optional fourth argument is `true`. For attacks that check many times, see `dash.md`.
 - `MoveSpeed.Set(humanoid, "MyEffect", 0.5)` slows a character, and `MoveSpeed.Set(humanoid, "MyEffect", nil)` ends it.
   Several effects multiply together. `"Punch"` and `"Stun"` are already used as names. **Do not write `WalkSpeed` directly.**
 - `Stun.Apply(character, seconds)` sets walk speed and jump to 0, then restores the values from before the stun.

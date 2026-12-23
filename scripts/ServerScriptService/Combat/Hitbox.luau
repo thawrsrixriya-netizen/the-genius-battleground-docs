@@ -12,7 +12,7 @@ local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 
 local Hitbox = {}
 
-local function draw(cframe: CFrame, size: Vector3)
+local function newBox(cframe: CFrame, size: Vector3): Part
 	local box = Instance.new("Part")
 	box.Name = "HitboxDebug"
 	box.Anchored = true
@@ -26,14 +26,31 @@ local function draw(cframe: CFrame, size: Vector3)
 	box.Size = size
 	box.CFrame = cframe
 	box.Parent = Workspace
-	Debris:AddItem(box, CombatConfig.HitboxDebug.ShowTime)
+	return box
+end
+
+-- Shows a red box that follows the root, for attacks that check many times. Returns a function that removes it.
+function Hitbox.ShowAttached(root: BasePart, offset: CFrame, size: Vector3): () -> ()
+	if not CombatConfig.HitboxDebug.Visible then
+		return function() end
+	end
+	local box = newBox(root.CFrame * offset, size)
+	box.Massless = true
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = box
+	weld.Parent = box
+	box.Anchored = false
+	return function()
+		box:Destroy()
+	end
 end
 
 -- Checks the box once, at this moment. Returns each living character in it one time, without the attacker
--- and without characters that are knocked down.
-function Hitbox.GetTargets(attacker: Model, cframe: CFrame, size: Vector3): { Model }
-	if CombatConfig.HitboxDebug.Visible then
-		draw(cframe, size)
+-- and without characters that are knocked down. Pass hideBox = true when ShowAttached already shows the box.
+function Hitbox.GetTargets(attacker: Model, cframe: CFrame, size: Vector3, hideBox: boolean?): { Model }
+	if CombatConfig.HitboxDebug.Visible and not hideBox then
+		Debris:AddItem(newBox(cframe, size), CombatConfig.HitboxDebug.ShowTime)
 	end
 
 	local params = OverlapParams.new()

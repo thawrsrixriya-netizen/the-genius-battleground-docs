@@ -136,6 +136,12 @@ local function punch(player: Player, state: PunchState)
 	end
 end
 
+-- The forward dash is a punch itself, so the normal chain waits for it to end.
+local function isLunging(player: Player): boolean
+	local character = player.Character
+	return character ~= nil and character:GetAttribute("Dashing") == "Forward"
+end
+
 punchRemote.OnServerEvent:Connect(function(player: Player)
 	local state = states[player]
 	if not state then
@@ -150,9 +156,14 @@ punchRemote.OnServerEvent:Connect(function(player: Player)
 	if early > config.BufferTime then
 		return
 	end
-	if early > 0 then
+	if early > 0 or isLunging(player) then
 		state.queued = true
-		task.wait(early)
+		if early > 0 then
+			task.wait(early)
+		end
+		while isLunging(player) do
+			task.wait()
+		end
 		state.queued = false
 	end
 	punch(player, state)

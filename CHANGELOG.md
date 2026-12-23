@@ -9,6 +9,29 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version: not saved yet): Dash in four directions
+- Added dashing with `Q`: forward (35 studs), back (25), left and right (18). Forward and back share a 5-second cooldown,
+  left and right share a 2-second one. The forward dash punches the first target in front of it for 3 damage.
+- Every dash can be bent by turning the camera, and normal punches work during back and side dashes, so a player can get
+  around an opponent. A punch pressed during a forward dash is thrown when that dash ends.
+- A dash cannot start while stunned or knocked down, but can while getting up.
+- **Scripts added:** `ServerScriptService.Combat.DashServer`, `ReplicatedStorage.Client.DashInput`.
+- **Scripts changed:** `ServerScriptService.Combat.Hitbox` (new `ShowAttached`, optional fourth argument of `GetTargets`),
+  `ServerScriptService.Combat.PunchServer` (waits for a forward dash to end), `ReplicatedStorage.Shared.CombatConfig`.
+  The previous versions are in `ServerStorage.Backups.Combat_v14`.
+- **Instances added:** `ReplicatedStorage.Inputs.CombatContext.Dash`, `ReplicatedStorage.Animations.Dash`,
+  `StarterGui.CombatGui.DashButton`.
+- **Config keys added:** everything under `Dash`. Durations, turn rates, stun, hit timing and hitbox are provisional.
+  **Remote added:** `ReplicatedStorage.Remotes.Dash`. **Attribute added:** `Dashing` on characters.
+- **Tested in Play mode (one player, against the dummy):** distance and direction of all four dashes, a second press during
+  the cooldown, the forward punch from 20 studs and at point-blank range (3 damage, stun, one hit), and a side dash bent
+  around the dummy with a punch during it.
+- **Not tested:** turning a forward dash back onto a target from behind (one try passed the dummy but missed), a punch pressed
+  during a forward dash, dashing while stunned, knocked down or getting up, being hit during a dash, the touch button,
+  animations, slopes and walls, player against player, network delay, a live (published) server.
+- **Impact:** R6 dash animations go in `ReplicatedStorage.Animations.Dash`. New attacks can read `Dashing`.
+  Existing calls to `Hitbox.GetTargets` work unchanged. See `systems/dash.md`.
+
 ## 2026-12-23 (place version 14): No hits on a knocked-down target
 - Rule from the owner: a target lying down cannot be hit. A hit while it is getting up deals damage but does not stun, so
   it can punch back. This stops an attacker from keeping someone on the floor forever.

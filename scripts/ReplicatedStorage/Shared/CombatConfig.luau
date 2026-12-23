@@ -32,6 +32,26 @@ return {
 		GetUpTime = 0.5, -- seconds after that in which hits deal damage but do not stun or knock back
 	},
 
+	Dash = {
+		-- Distance: studs. Duration: seconds. TurnRate: degrees per second the camera can bend the path.
+		Forward = { Distance = 35, Duration = 0.5, TurnRate = 1080 },
+		Back = { Distance = 25, Duration = 0.4, TurnRate = 1080 },
+		Left = { Distance = 18, Duration = 0.3, TurnRate = 720 },
+		Right = { Distance = 18, Duration = 0.3, TurnRate = 720 },
+
+		MainCooldown = 5, -- seconds, shared by forward and back, from the start of the dash
+		SideCooldown = 2, -- seconds, shared by left and right, from the start of the dash
+		CooldownGrace = 0.15, -- seconds the server accepts a dash early, for uneven network delay
+
+		ForwardDamage = 3, -- the punch at the end of the forward dash
+		ForwardHitDelay = 0.15, -- seconds from the start of the dash before it can hit
+		ForwardHitStun = 0.6, -- seconds the target is stunned
+		ForwardHitGrace = 0.1, -- seconds the server keeps checking after Duration, for network delay
+		-- Narrower than a punch, so a forward dash can pass beside a target and turn in from behind
+		HitboxSize = Vector3.new(2, 5, 5), -- studs: width, height, depth
+		HitboxDistance = 3.5, -- studs from the attacker's centre to the centre of the hitbox
+	},
+
 	HitboxDebug = {
 		Visible = true, -- false hides every red hitbox
 		ShowTime = 0.15, -- seconds each red box stays on screen

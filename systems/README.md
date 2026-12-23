@@ -3,4 +3,5 @@
 One page per game system: purpose, how it works, scripts, config values, and how other scripts use it.
 - [Training dummy and health](training-dummy.md)
 - [Punch chain, hitboxes and stun](punch-chain.md)
+- [Dash](dash.md)
 - [Player spawning and ragdoll](player-spawning.md)
