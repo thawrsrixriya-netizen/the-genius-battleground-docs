@@ -9,6 +9,27 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version 11): Four-hit punch chain with visible hitboxes
+- Added the normal attack: four punches dealing 3, 3, 4 and 4 damage. Each hit stuns the target and the fourth knocks it
+  back. Left click on PC, on-screen `PUNCH` button on touch. Hits, timing and damage are decided on the server.
+- There are no animations yet. Each hitbox is drawn as a see-through red box. Set `HitboxDebug.Visible` to `false` to hide them.
+- The damage values were chosen by the owner. All timings, the hitbox size and the knockback are provisional.
+- **Scripts added:** `ServerScriptService.Combat.PunchServer`, `ServerScriptService.Combat.Hitbox`,
+  `ServerScriptService.Combat.Stun`, `ReplicatedStorage.Client.PunchInput`.
+- **Scripts changed:** `ReplicatedStorage.Shared.CombatConfig` (new keys only).
+- **Instances added:** `ReplicatedStorage.Inputs.CombatContext`, `ReplicatedStorage.Animations.Punch`, `StarterGui.CombatGui`.
+- **Config keys added:** everything under `Punch` and `HitboxDebug`. **Remote added:** `ReplicatedStorage.Remotes.Punch`.
+  **Attribute added:** `Stunned` on characters.
+- This version also contains a `Christmas tree` model in Workspace that is not part of this change. Its one script only
+  changes the colour and transparency of its lights.
+- **Tested in Play mode (one player, against the dummy):** damage and order of all four punches, rest after punch 4, chain
+  reset, early presses, remote spam, stun, knockback, no punching while stunned, killing the dummy, punching after respawn,
+  the touch button on a simulated phone, hiding the boxes, and the animation slot with a temporary animation.
+- **Not tested:** player against player, network delay, a real phone, a live (published) server. Knockback and stun were
+  tried on a player's character only through test code, not through a real punch.
+- **Impact:** new attacks should reuse `Hitbox` and `Stun`, and must check `Stun.IsStunned`. R6 punch animations go in
+  `ReplicatedStorage.Animations.Punch`, with contact at 0.15 seconds. See `systems/punch-chain.md`.
+
 ## 2026-12-23 (place version 7): Switched players and the dummy from R15 to R6
 - The owner chose R6 for all characters. The training dummy is now an R6 model, and every player spawns as R6 regardless of
   their own avatar. The dummy's health, timings, health bar and position are unchanged.

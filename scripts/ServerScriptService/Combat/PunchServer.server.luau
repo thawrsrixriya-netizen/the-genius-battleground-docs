@@ -1,0 +1,136 @@
+--!strict
+-- Runs the normal punch chain. Clients only send "I pressed punch"; timing, hits and damage are decided here.
+
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
+local HealthService = require(ServerScriptService.Combat.HealthService)
+local Hitbox = require(ServerScriptService.Combat.Hitbox)
+local Stun = require(ServerScriptService.Combat.Stun)
+
+local config = CombatConfig.Punch
+local lastStep = #config.Damage
+local animations = ReplicatedStorage.Animations.Punch
+local punchRemote = ReplicatedStorage.Remotes.Punch :: RemoteEvent
+
+type PunchState = {
+	step: number, -- last punch thrown, 0 before the first
+	startedAt: number, -- when that punch started
+	readyAt: number, -- when the next punch may start
+	queued: boolean, -- an early press is waiting for readyAt
+}
+
+local states: { [Player]: PunchState } = {}
+
+-- Returns the character's root only while it is alive and not stunned.
+local function getActiveRoot(character: Model?): BasePart?
+	if not character or not character:IsDescendantOf(workspace) or Stun.IsStunned(character) then
+		return nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- Plays ReplicatedStorage.Animations.Punch.Punch<step>. Does nothing while its AnimationId is empty.
+local function playAnimation(character: Model, step: number)
+	local animation = animations:FindFirstChild("Punch" .. step) :: Animation?
+	local animator = character:FindFirstChild("Animator", true) :: Animator?
+	if not animation or animation.AnimationId == "" or not animator then
+		return
+	end
+	local track = animator:LoadAnimation(animation)
+	track.Priority = Enum.AnimationPriority.Action
+	track.Looped = false
+	track.Ended:Once(function()
+		track:Destroy()
+	end)
+	track:Play()
+end
+
+local function knockBack(target: Model, direction: Vector3)
+	local root = target:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "KnockbackAttachment"
+	attachment.Parent = root
+
+	-- A short constraint instead of a velocity change: it also works on players, who simulate their own body
+	local push = Instance.new("LinearVelocity")
+	push.Attachment0 = attachment
+	push.RelativeTo = Enum.ActuatorRelativeTo.World
+	push.MaxForce = math.huge
+	push.VectorVelocity = direction * config.KnockbackSpeed + Vector3.yAxis * config.KnockbackLift
+	push.Parent = attachment
+	Debris:AddItem(attachment, config.KnockbackTime)
+end
+
+local function punch(player: Player, state: PunchState)
+	local character = player.Character
+	if not character or not getActiveRoot(character) then
+		return
+	end
+
+	local now = os.clock()
+	if now - state.startedAt > config.ChainReset then
+		state.step = 0
+	end
+	local step = state.step % lastStep + 1
+	state.step = step
+	state.startedAt = now
+	state.readyAt = now + (if step == lastStep then config.FinisherRest else config.Interval)
+
+	playAnimation(character, step)
+	task.wait(config.HitDelay)
+
+	-- Being hit or dying during the wind-up cancels the punch
+	local root = getActiveRoot(character)
+	if not root then
+		return
+	end
+
+	local look = root.CFrame.LookVector
+	local boxCFrame = root.CFrame * CFrame.new(0, 0, -config.HitboxDistance)
+	for _, target in Hitbox.GetTargets(character, boxCFrame, config.HitboxSize) do
+		if HealthService.ApplyDamage(target, config.Damage[step]) > 0 then
+			Stun.Apply(target, config.HitStun)
+			if step == lastStep then
+				knockBack(target, look)
+			end
+		end
+	end
+end
+
+punchRemote.OnServerEvent:Connect(function(player: Player)
+	local state = states[player]
+	if not state then
+		state = { step = 0, startedAt = 0, readyAt = 0, queued = false }
+		states[player] = state
+	end
+	if state.queued then
+		return
+	end
+
+	local early = state.readyAt - os.clock()
+	if early > config.BufferTime then
+		return
+	end
+	if early > 0 then
+		state.queued = true
+		task.wait(early)
+		state.queued = false
+	end
+	punch(player, state)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	states[player] = nil
+end)
