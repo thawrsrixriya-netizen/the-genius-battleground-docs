@@ -1,6 +1,6 @@
-# The Genius Battleground (TGB): project docs (read this first)
+# The Genius Battlegrounds (TGB): project docs (read this first)
 
-Documentation for the Roblox game **The Genius Battleground** (short name: **TGB**). It is the single source of truth
+Documentation for the Roblox game **The Genius Battlegrounds** (short name: **TGB**). It is the single source of truth
 for any AI assistant or developer working on the game. It is separate from every other game's docs.
 
 ## Before working on the game
@@ -18,4 +18,8 @@ for any AI assistant or developer working on the game. It is separate from every
 - `.github/ISSUE_TEMPLATE/change-report.md`: template for reporting a big change made by someone else
 
 ## Current state
-- New project. The game design, place and systems are not documented yet.
+- Latest documented place version: 6 (2026-12-23).
+- Genre: open-arena PvP battlegrounds, free-for-all, no rounds.
+- Built so far: one R15 training dummy and a shared damage function that supports decimals. See `systems/training-dummy.md`.
+- Maximum health is 100 for now.
+- Not built yet: attacks, dashes, block, skills, ultimates, playable characters, money, kills and emotes.

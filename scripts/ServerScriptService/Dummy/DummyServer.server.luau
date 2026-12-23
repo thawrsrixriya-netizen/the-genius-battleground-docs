@@ -1,0 +1,86 @@
+--!strict
+-- Spawns one training dummy on every part in Workspace.DummySpawns and keeps it alive.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local Workspace = game:GetService("Workspace")
+
+local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
+
+local CHECK_INTERVAL = 0.1 -- seconds between idle checks
+local MOVE_TOLERANCE = 0.5 -- studs; smaller movement does not count as being moved
+
+local template = ServerStorage.Templates.Dummy :: Model
+local dummies = Workspace.Dummies
+
+local function getStandCFrame(spawnPart: BasePart, humanoid: Humanoid, root: BasePart): CFrame
+	local floorOffset = spawnPart.Size.Y / 2
+	return spawnPart.CFrame * CFrame.new(0, floorOffset + humanoid.HipHeight + root.Size.Y / 2, 0)
+end
+
+-- Runs one life of the dummy. Returns when it died or was removed (for example, fell into the void).
+local function runLife(spawnPart: BasePart)
+	local dummy = template:Clone()
+	local humanoid = dummy:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local root = dummy:FindFirstChild("HumanoidRootPart") :: BasePart
+	local overhead = (dummy:FindFirstChild("Head") :: Instance):FindFirstChild("Overhead") :: any
+	local fill = overhead.Bar.Fill :: Frame
+
+	humanoid.MaxHealth = CombatConfig.MaxHealth
+	humanoid.Health = CombatConfig.MaxHealth
+
+	local home = getStandCFrame(spawnPart, humanoid, root)
+	dummy:PivotTo(home)
+	dummy.Parent = dummies
+	root:SetNetworkOwner(nil)
+
+	local animator = humanoid:FindFirstChildOfClass("Animator") :: Animator
+	local idle = animator:LoadAnimation(dummy:FindFirstChild("IdleAnimation") :: Animation)
+	idle.Looped = true
+	idle:Play()
+
+	local lastDisturbed = os.clock()
+	local lastHealth = humanoid.Health
+	local lastPosition = root.Position
+
+	humanoid.HealthChanged:Connect(function(health: number)
+		if health < lastHealth then
+			lastDisturbed = os.clock()
+		end
+		lastHealth = health
+		fill.Size = UDim2.fromScale(math.clamp(health / humanoid.MaxHealth, 0, 1), 1)
+	end)
+
+	while humanoid.Health > 0 and root:IsDescendantOf(Workspace) do
+		if (root.Position - lastPosition).Magnitude > MOVE_TOLERANCE then
+			lastPosition = root.Position
+			lastDisturbed = os.clock()
+		end
+
+		if os.clock() - lastDisturbed >= CombatConfig.Dummy.ResetDelay then
+			humanoid.Health = humanoid.MaxHealth
+			if (root.Position - home.Position).Magnitude > MOVE_TOLERANCE then
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+				dummy:PivotTo(home)
+				lastPosition = root.Position
+			end
+			lastDisturbed = os.clock()
+		end
+
+		task.wait(CHECK_INTERVAL)
+	end
+
+	task.wait(CombatConfig.Dummy.RespawnTime)
+	dummy:Destroy()
+end
+
+for _, spawnPart in Workspace.DummySpawns:GetChildren() do
+	if spawnPart:IsA("BasePart") then
+		task.spawn(function()
+			while true do
+				runLife(spawnPart)
+			end
+		end)
+	end
+end
