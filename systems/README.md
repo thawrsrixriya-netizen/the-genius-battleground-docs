@@ -1,0 +1,4 @@
+# Systems
+
+One page per game system: purpose, how it works, scripts, config values, and how other scripts use it.
+No systems are documented yet.
