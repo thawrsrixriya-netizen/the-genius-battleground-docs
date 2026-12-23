@@ -13,6 +13,7 @@ local PassThrough = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 
 local config = CombatConfig.Dash
 local dashAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("CombatContext"):WaitForChild("Dash") :: InputAction
+local blockAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("CombatContext"):WaitForChild("Block") :: InputAction
 local dashRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Dash") :: RemoteEvent
 local poseRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DashPose") :: UnreliableRemoteEvent
 local animations = ReplicatedStorage:WaitForChild("Animations"):WaitForChild("Dash")
@@ -308,6 +309,11 @@ dashAction.Pressed:Connect(function()
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if isDashing or not character or not humanoid or not root or not canAct(character, humanoid) then
+		return
+	end
+
+	-- The block button must be released first. The server refuses a dash from a blocking player
+	if blockAction:GetState() == true then
 		return
 	end
 

@@ -9,6 +9,28 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version 25): Block and two blocking dummies
+- Requested by the owner. Holding `F` blocks attacks from the front: no damage, stun or knockback. A punch into a block stuns the attacker
+  for 0.5 seconds. A forward dash into a block counts as a missed dash and gives the miss stun. Hits from behind land normally.
+- A blocking player walks at 50% speed and must release the button to punch or dash.
+- Two new dummies next to the plain one: `Block Dummy` only blocks, `Counter Dummy` blocks and punches back once when attacked.
+- **Scripts added:** `ReplicatedStorage.Client.BlockInput`, `ServerScriptService.Combat.Block`, `ServerScriptService.Combat.BlockServer`,
+  `ServerScriptService.Combat.PunchHit` (hit and animation code moved out of `PunchServer`), `ServerScriptService.Dummy.BlockingDummy`.
+- **Scripts changed:** `ServerScriptService.Combat.PunchServer`, `ServerScriptService.Combat.DashServer`, `ServerScriptService.Dummy.DummyServer`,
+  `ReplicatedStorage.Client.DashInput`, `ReplicatedStorage.Shared.CombatConfig`. The previous versions are in `ServerStorage.Backups.Combat_v23`.
+- **Instances added:** `ReplicatedStorage.Inputs.CombatContext.Block`, `ReplicatedStorage.Animations.Block.Hold`,
+  `StarterGui.CombatGui.BlockButton`, `Workspace.DummySpawns.DummySpawn2` and `DummySpawn3`.
+- **Config keys added:** everything under `Block`, and `Dummy.CounterDelay`, all provisional. **Remote added:** `ReplicatedStorage.Remotes.Block`.
+  **Attributes added:** `Blocking` and `Punching` on characters, `DummyType` on dummy spawn parts.
+- **Tested in Play mode (one player, against the dummies):** punches into a block from the front and side, punches from behind including
+  the full chain, forward dashes into a block from 25 and 5 studs and from behind, the counter punch and blocking it, no punch or dash while
+  blocking, a dash right after releasing `F`, holding `F` through a punch, a stun, a knockdown and a respawn, death and respawn of the
+  Counter Dummy, and the normal chain on the plain dummy.
+- **Not tested:** player against player, network delay, the touch button, dashing around a blocker with the camera, animations,
+  a live (published) server.
+- **Impact:** every new attack must call `Block.Check` before damage (see `systems/block.md`). The R6 block animation goes in
+  `ReplicatedStorage.Animations.Block.Hold`.
+
 ## 2026-12-23 (place version 23): No lock-on in the knockback range
 - Requested by the owner. A forward dash that starts within `CloseDistance` of a target never locks on to it: no braking and no
   automatic turn, for the whole dash. The player steers alone, and the punch hits only if the red box touches the target.

@@ -44,6 +44,8 @@ Details:
 - The dash ends as soon as the forward punch hits.
 - **Missing:** a forward dash that hits nobody stuns the attacker for `ForwardMissStun`. A punch pressed during that dash is dropped,
   and no other dash can start before the stun. Being hit during the dash does not count as a miss.
+- **Hitting a block:** a forward dash into the front of a blocker counts as a miss: no damage, and the attacker is stunned for
+  `ForwardMissStun` at once. A dash cannot start while the block button is held. See `block.md`.
 - **Punching while dashing:** normal punches work during back and side dashes. Thrown during or just after a
   dash, a punch keeps checking for `PunchActiveTime` and stops at the first contact; its box moves and turns with the attacker. A punch pressed during a forward dash is
   kept and thrown when the dash ends with a hit, because the forward dash is already a punch. The forward dash is not a step of the punch chain.

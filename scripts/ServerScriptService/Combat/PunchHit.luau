@@ -1,0 +1,58 @@
+--!strict
+-- What a normal punch does when it lands. Server only. Shared by players (PunchServer) and the counter dummy.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
+local Block = require(ServerScriptService.Combat.Block)
+local HealthService = require(ServerScriptService.Combat.HealthService)
+local Knockback = require(ServerScriptService.Combat.Knockback)
+local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
+local Stun = require(ServerScriptService.Combat.Stun)
+
+local config = CombatConfig.Punch
+local lastStep = #config.Damage
+local animations = ReplicatedStorage.Animations.Punch
+
+local PunchHit = {}
+
+-- Plays ReplicatedStorage.Animations.Punch.Punch<step>. Does nothing while its AnimationId is empty.
+function PunchHit.PlayAnimation(character: Model, step: number)
+	local animation = animations:FindFirstChild("Punch" .. step) :: Animation?
+	local animator = character:FindFirstChild("Animator", true) :: Animator?
+	if not animation or animation.AnimationId == "" or not animator then
+		return
+	end
+	local track = animator:LoadAnimation(animation)
+	track.Priority = Enum.AnimationPriority.Action
+	track.Looped = false
+	track.Ended:Once(function()
+		track:Destroy()
+	end)
+	track:Play()
+end
+
+-- step is the punch of the chain, 1 to 4. origin is where the attacker stands and faces.
+function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, step: number)
+	local wasBlocked = false
+	for _, target in targets do
+		if Block.Check(target, attacker, origin.Position) then
+			wasBlocked = true
+			continue
+		end
+		local dealt = HealthService.ApplyDamage(target, config.Damage[step])
+		if dealt > 0 and not Ragdoll.IsGettingUp(target) then
+			if step == lastStep then
+				Knockback.Launch(target, origin.LookVector)
+			else
+				Stun.Apply(target, config.HitStun)
+			end
+		end
+	end
+	if wasBlocked then
+		Stun.Apply(attacker, CombatConfig.Block.PunchStun)
+	end
+end
+
+return PunchHit

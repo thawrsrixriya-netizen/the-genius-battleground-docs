@@ -16,6 +16,7 @@ There are no animations yet. Each hitbox is drawn as a see-through red box so ti
 5. If no damage was dealt (for example, a ForceField), there is no stun and no knockback.
 
 Details:
+- A punch into the front of a blocker does nothing to it and stuns the attacker. A blocking player cannot punch. See `block.md`.
 - A missed punch still counts as a step of the chain.
 - A press up to `BufferTime` too early is kept and used as soon as the next punch is allowed. Earlier presses are ignored.
 - Being stunned or dying during `HitDelay` cancels the punch.
@@ -37,7 +38,8 @@ Details:
 | `ReplicatedStorage.Remotes.Punch` | RemoteEvent | Client to server, no arguments |
 | `ReplicatedStorage.Animations.Punch` | Folder | `Punch1` to `Punch4`, Animation objects with empty ids |
 | `StarterGui.CombatGui.PunchButton` | TextButton | Touch button |
-| `ServerScriptService.Combat.PunchServer` | Script | Chain, timing, damage, knockback |
+| `ServerScriptService.Combat.PunchServer` | Script | Chain, timing, hit check |
+| `ServerScriptService.Combat.PunchHit` | ModuleScript | `PunchHit.Apply` (block check, damage, stun, knockback) and `PunchHit.PlayAnimation`. Shared with the counter dummy |
 | `ServerScriptService.Combat.Hitbox` | ModuleScript | `Hitbox.GetTargets` |
 | `ServerScriptService.Combat.Stun` | ModuleScript | `Stun.Apply`, `Stun.IsStunned` |
 | `ServerScriptService.Combat.Knockback` | ModuleScript | `Knockback.Launch`, used by punch 4 and the forward dash |
@@ -50,6 +52,7 @@ Details:
 | `Stunned` | While stunned | `Stun` |
 | `KnockedDown` | While lying limp | `Ragdoll` |
 | `GettingUp` | For `GetUpTime` after standing up | `Ragdoll` |
+| `Punching` | From the start of a punch until its hit check is over | `PunchServer` |
 
 ## Config (`CombatConfig`)
 `Punch.Damage` and `Punch.WalkSpeedMultiplier` were chosen by the owner. **Every other value is provisional** and may change after playtesting.
@@ -92,13 +95,18 @@ The animation does not trigger the hit. If the contact moment differs, change `H
 ## Using hitboxes and stun from other scripts (server only)
 ```lua
 local Combat = game:GetService("ServerScriptService").Combat
+local Block = require(Combat.Block)
 local Hitbox = require(Combat.Hitbox)
 local HealthService = require(Combat.HealthService)
 local Ragdoll = require(Combat.Ragdoll)
 local Stun = require(Combat.Stun)
 
-if Stun.IsStunned(character) then return end
+if Stun.IsStunned(character) or Block.IsBlocking(character) then return end
 for _, target in Hitbox.GetTargets(character, boxCFrame, Vector3.new(5, 5, 5)) do
+	if Block.Check(target, character, character:GetPivot().Position) then
+		Stun.Apply(character, 0.5)
+		continue
+	end
 	local dealt = HealthService.ApplyDamage(target, 0.75)
 	if dealt > 0 and not Ragdoll.IsGettingUp(target) then
 		Stun.Apply(target, 0.6)

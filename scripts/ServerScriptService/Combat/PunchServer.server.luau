@@ -7,16 +7,14 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local AttackPose = require(ServerScriptService.Combat.AttackPose)
-local HealthService = require(ServerScriptService.Combat.HealthService)
+local Block = require(ServerScriptService.Combat.Block)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
-local Knockback = require(ServerScriptService.Combat.Knockback)
 local MoveSpeed = require(ServerScriptService.Combat.MoveSpeed)
-local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
+local PunchHit = require(ServerScriptService.Combat.PunchHit)
 local Stun = require(ServerScriptService.Combat.Stun)
 
 local config = CombatConfig.Punch
 local lastStep = #config.Damage
-local animations = ReplicatedStorage.Animations.Punch
 local punchRemote = ReplicatedStorage.Remotes.Punch :: RemoteEvent
 
 type PunchState = {
@@ -40,22 +38,6 @@ local function getActiveRoot(character: Model?): BasePart?
 	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
--- Plays ReplicatedStorage.Animations.Punch.Punch<step>. Does nothing while its AnimationId is empty.
-local function playAnimation(character: Model, step: number)
-	local animation = animations:FindFirstChild("Punch" .. step) :: Animation?
-	local animator = character:FindFirstChild("Animator", true) :: Animator?
-	if not animation or animation.AnimationId == "" or not animator then
-		return
-	end
-	local track = animator:LoadAnimation(animation)
-	track.Priority = Enum.AnimationPriority.Action
-	track.Looped = false
-	track.Ended:Once(function()
-		track:Destroy()
-	end)
-	track:Play()
-end
-
 -- Every punch restarts the slow, so it lasts through the whole chain.
 local function slowAttacker(character: Model, state: PunchState)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -70,7 +52,7 @@ end
 
 local function punch(player: Player, state: PunchState)
 	local character = player.Character
-	if not character or not getActiveRoot(character) then
+	if not character or not getActiveRoot(character) or Block.IsBlocking(character) then
 		return
 	end
 
@@ -84,12 +66,14 @@ local function punch(player: Player, state: PunchState)
 	state.readyAt = now + (if step == lastStep then config.FinisherRest else config.Interval)
 
 	slowAttacker(character, state)
-	playAnimation(character, step)
+	PunchHit.PlayAnimation(character, step)
+	character:SetAttribute("Punching", true) -- a block pressed now goes up after the hit check
 	task.wait(config.HitDelay)
 
 	-- Being hit or dying during the wind-up cancels the punch
 	local root = getActiveRoot(character)
 	if not root then
+		character:SetAttribute("Punching", nil)
 		return
 	end
 
@@ -106,17 +90,8 @@ local function punch(player: Player, state: PunchState)
 		targets = Hitbox.GetTargets(character, origin * offset, config.HitboxSize)
 	end
 
-	local look = origin.LookVector
-	for _, target in targets do
-		local dealt = HealthService.ApplyDamage(target, config.Damage[step])
-		if dealt > 0 and not Ragdoll.IsGettingUp(target) then
-			if step == lastStep then
-				Knockback.Launch(target, look)
-			else
-				Stun.Apply(target, config.HitStun)
-			end
-		end
-	end
+	PunchHit.Apply(character, targets, origin, step)
+	character:SetAttribute("Punching", nil)
 end
 
 -- The forward dash is a punch itself, so the normal chain waits for it to end.

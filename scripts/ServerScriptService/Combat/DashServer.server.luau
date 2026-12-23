@@ -9,6 +9,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local PassThrough = require(ReplicatedStorage.Shared.PassThrough)
 local AttackPose = require(ServerScriptService.Combat.AttackPose)
+local Block = require(ServerScriptService.Combat.Block)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
 local Knockback = require(ServerScriptService.Combat.Knockback)
@@ -63,7 +64,7 @@ local function getCloseTargets(character: Model): { [Model]: Vector3 }
 end
 
 -- Checks the box in front of the attacker from ForwardHitDelay until it touches someone or the dash is over.
--- An attacker who touched nobody is stunned, so the opponent can punish the miss.
+-- An attacker who touched nobody, or hit a block, is stunned, so the opponent can punish the miss.
 local function runForwardPunch(character: Model, state: DashState, dashId: number, startedAt: number)
 	local close = getCloseTargets(character)
 
@@ -93,7 +94,12 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 		return if state.dashId == dashId then getActiveRoot(attacker) else nil
 	end, accept)
 
+	local wasBlocked = false
 	for _, target in targets do
+		if origin and Block.Check(target, character, origin.Position) then
+			wasBlocked = true
+			continue
+		end
 		local dealt = HealthService.ApplyDamage(target, config.ForwardDamage)
 		if dealt > 0 and origin and not Ragdoll.IsGettingUp(target) then
 			if isBlocking(target, origin) then
@@ -104,7 +110,7 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 		end
 	end
 	-- An attacker who was hit or killed during the dash did not miss: the dash was interrupted
-	if #targets == 0 and getActiveRoot(character) then
+	if wasBlocked or (#targets == 0 and getActiveRoot(character)) then
 		Stun.Apply(character, config.ForwardMissStun)
 	end
 end
@@ -114,7 +120,7 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 		return
 	end
 	local character = player.Character
-	if not character or not getActiveRoot(character) then
+	if not character or not getActiveRoot(character) or Block.IsBlocking(character) then
 		return
 	end
 	-- A forward dash must end first, so another dash cannot be used to skip the stun of a miss
