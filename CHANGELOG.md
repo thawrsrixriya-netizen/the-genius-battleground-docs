@@ -9,6 +9,18 @@ Entry format:
 
 ---
 
+## 2026-12-23 (place version 23): No lock-on in the knockback range
+- Requested by the owner. A forward dash that starts within `CloseDistance` of a target never locks on to it: no braking and no
+  automatic turn, for the whole dash. The player steers alone, and the punch hits only if the red box touches the target.
+  The target's body still blocks the way, and a target hit while blocking is launched as before.
+- The knockback range is shorter: 12 studs instead of 15. The flight distance is unchanged.
+- The dash now ends as soon as the server reports a hit, so the attacker does not run on after launching someone.
+- **Scripts changed:** `ServerScriptService.Combat.DashServer`, `ReplicatedStorage.Client.DashInput`,
+  `ReplicatedStorage.Shared.CombatConfig`. The previous versions are in `ServerStorage.Backups.Combat_v22`.
+- **Config key changed:** `Dash.CloseDistance` = 12 (provisional). **Remotes and attributes:** none.
+- **Tested:** only that the scripts compile. **Not tested in Play mode.** The owner is playtesting it.
+- **Impact:** none.
+
 ## 2026-12-23 (place version 22): Forward dash locks on only when the target is in the way
 - Requested by the owner. The side margin for locking on went from 2 studs to 1.5, measured from the dash's current path, which
   follows the camera. A target farther to the side is passed at any distance.

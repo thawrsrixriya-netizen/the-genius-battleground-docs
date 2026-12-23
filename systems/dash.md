@@ -29,18 +29,19 @@ Details:
   `PoseMaxAge` and within `PoseMaxError` studs of the position the server sees. Otherwise the server position is used.
 - **Forward punch:** from `ForwardHitDelay` until `Duration` + `ForwardHitGrace`, a red box moves with the attacker.
   Everyone in it at the first contact takes `ForwardDamage` and is stunned for `ForwardHitStun`, once.
-  It counts only a target whose centre is within `CatchSide` of the attacker's facing line.
+  Except at point-blank range, it counts only a target whose centre is within `CatchSide` of the attacker's facing line.
 - **Speed:** a forward dash runs at full speed, then slows evenly to `EndSpeed` over its last `SlowDistance` studs.
-- **Stopping at a target:** when a living target is within `CatchDistance` ahead and `CatchSide` to either side of the path, the client
+- **Stopping at a target:** when a living target that was farther than `CloseDistance` at the start is within `CatchDistance` ahead and `CatchSide` to either side of the path, the client
   slows down, stops `StopDistance` from its centre and turns the body to face it. The camera does not move, and it cannot steer
   the dash any more. A target farther to the side is passed at full distance, with no stop and no hit. The dash never goes farther
   than its normal distance to reach someone. The client only moves its own character; the server still decides the hit.
 - **Passing bodies:** during a forward dash the attacker does not collide with other standing characters (`PassThrough`), so it does not get
   caught on a target it only brushes. A target in the way stops the dash through the script, `StopDistance` from its centre.
-- **Point-blank:** a target within `CloseDistance` when the dash starts does not cause braking during the first `ForwardHitDelay` seconds.
-  If its body is in the way, the attacker stops against it but can still turn the camera and get past. If the target is still in front
-  and not passed at `LaunchDelay`, the punch launches it: knockback, ragdoll and stun as in punch 4, instead of the standing stun.
-  A target that was passed and is then hit from behind gets the normal standing stun.
+- **Point-blank:** a target within `CloseDistance` when the dash starts is never locked on to, for the whole dash. There is no braking
+  and no automatic turn. If its body is in the way, the attacker stops against it but can turn the camera and get past.
+  The punch hits if the box touches the target. If the attacker has not got past the target, the punch comes at `LaunchDelay` and launches it:
+  knockback, ragdoll and stun as in punch 4. A target that was passed and is then hit from behind gets the normal standing stun.
+- The dash ends as soon as the forward punch hits.
 - **Missing:** a forward dash that hits nobody stuns the attacker for `ForwardMissStun`. A punch pressed during that dash is dropped,
   and no other dash can start before the stun. Being hit during the dash does not count as a miss.
 - **Punching while dashing:** normal punches work during back and side dashes. Thrown during or just after a
@@ -102,7 +103,7 @@ The distances, cooldowns, `ForwardDamage`, `ForwardMissStun` and `CatchSide` wer
 | `CatchSide` | 1.5 | Studs to the side of the path, measured to the target's centre. Farther out, the target is passed |
 | `StopDistance` | 3 | Studs from the target's centre at which the attacker stops |
 | `FaceHoldTime` | 0.1 | Seconds the attacker keeps facing the target after stopping |
-| `CloseDistance` | 15 | Studs between the two centres at the start. Up to this distance the dash does not lock on |
+| `CloseDistance` | 12 | Studs between the two centres at the start. Up to this distance the dash does not lock on |
 | `LaunchDelay` | 0.4 | Seconds from the start of the dash to the punch that launches |
 | `HitboxSize` | 2, 5, 4 | Width, height and depth in studs |
 | `HitboxDistance` | 2 | Studs from the attacker's centre to the box centre |
@@ -110,7 +111,8 @@ The distances, cooldowns, `ForwardDamage`, `ForwardMissStun` and `CatchSide` wer
 ## Adding the animations
 1. Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedStorage.Animations.Dash`. No code change is needed.
 2. `Forward`, `Back`, `Left` and `Right` loop while the dash moves and stop when it ends.
-3. `ForwardHit` is the punch. It plays once, from the moment the forward dash starts braking for a target. Contact is usually about
+3. `ForwardHit` is the punch. It plays once, from the moment the forward dash starts braking for a target,
+   or `ForwardHitDelay` after the start when a point-blank target blocks the way. Contact is usually about
    0.2 seconds in, but varies from 0.1 (point-blank) to 0.3 (short distance). It does not play when nobody is in front.
 4. All play at priority `Action`. An empty id is skipped. Animations do not trigger the hit.
 

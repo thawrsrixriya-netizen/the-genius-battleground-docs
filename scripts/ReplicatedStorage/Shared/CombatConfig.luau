@@ -58,8 +58,8 @@ return {
 		StopDistance = 3, -- studs from the target's centre at which the attacker stops
 		FaceHoldTime = 0.1, -- seconds the attacker keeps facing the target after stopping
 
-		-- A target this close at the start does not cause braking. If its body blocks the way, it is launched instead
-		CloseDistance = 15, -- studs between the two centres when the dash starts
+		-- A target this close at the start is never locked on to. If its body blocks the way and the punch hits, it is launched
+		CloseDistance = 12, -- studs between the two centres when the dash starts
 		LaunchDelay = 0.4, -- seconds from the start of the dash to the punch that launches
 
 		ForwardDamage = 3, -- the punch at the end of the forward dash

@@ -74,13 +74,14 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 		return startOffset ~= nil and targetRoot ~= nil and startOffset:Dot(targetRoot.Position - origin.Position) > 0
 	end
 
-	-- Only a target in the middle of the path counts, not one whose arm brushes the box
 	local function accept(target: Model, origin: CFrame): boolean
-		local targetRoot = target:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not targetRoot or math.abs(origin:PointToObjectSpace(targetRoot.Position).X) > config.CatchSide then
-			return false
+		if close[target] then
+			-- Never locked on to, so touching the box is enough
+			return not isBlocking(target, origin) or os.clock() - startedAt >= config.LaunchDelay
 		end
-		return not isBlocking(target, origin) or os.clock() - startedAt >= config.LaunchDelay
+		-- Only a target in the middle of the path counts, not one whose arm brushes the box
+		local targetRoot = target:FindFirstChild("HumanoidRootPart") :: BasePart?
+		return targetRoot ~= nil and math.abs(origin:PointToObjectSpace(targetRoot.Position).X) <= config.CatchSide
 	end
 
 	task.wait(config.ForwardHitDelay)

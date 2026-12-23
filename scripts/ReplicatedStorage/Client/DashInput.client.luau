@@ -182,7 +182,7 @@ local function brake(
 end
 
 -- Moves the character until the distance is covered. Turning the camera turns the character and bends the path.
--- Returns true when a forward dash stopped at a target.
+-- Returns true when a forward dash locked on to a target or hit someone.
 local function move(character: Model, humanoid: Humanoid, root: BasePart, direction: Direction): boolean
 	local settings = config[direction]
 	local isForward = direction == "Forward"
@@ -220,6 +220,7 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 	local track = playAnimation(character, direction, true)
 	local target: BasePart? = nil
 	local slide = 0
+	local wasLunging, hasHit, hasPunched = false, false, false
 	local close: { [BasePart]: boolean } = if isForward then getCloseTargets(character, root) else {}
 	-- Targets in the way are handled by findTarget, so nobody has to block the body itself
 	local endPassThrough = if isForward then PassThrough.Start(character, settings.Distance) else nil
@@ -228,9 +229,25 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 		local maxStep = math.huge
 		if isForward then
 			local found, distance = findTarget(character, root, CFrame.fromOrientation(0, yaw, 0), remaining)
-			if found and close[found] and os.clock() - startedAt < config.ForwardHitDelay then
-				-- Too early to punch: its body only blocks the way, so the player can still turn and get past
+			local isLunging = character:GetAttribute("Dashing") == "Forward"
+			if wasLunging and not isLunging then
+				-- The server ends the forward dash early only when the punch has hit
+				hasHit = true
+				break
+			end
+			wasLunging = isLunging
+
+			if found and close[found] then
+				-- No lock: its body only blocks the way, and the player can steer past it
 				maxStep = distance
+				if not hasPunched and os.clock() - startedAt >= config.ForwardHitDelay then
+					hasPunched = true
+					if track then
+						track:Stop()
+						track = nil
+					end
+					playAnimation(character, "ForwardHit", false)
+				end
 			elseif found then
 				target, slide = found, distance
 				break
@@ -257,8 +274,7 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 			track = nil
 		end
 		playAnimation(character, "ForwardHit", false)
-		local punchAt = startedAt + (if close[target] then config.LaunchDelay else config.ForwardHitDelay)
-		brake(character, humanoid, root, target, slide, speed, yaw, punchAt, push, turn)
+		brake(character, humanoid, root, target, slide, speed, yaw, startedAt + config.ForwardHitDelay, push, turn)
 	elseif remaining <= 0 then
 		-- Let the last step be simulated before letting go
 		RunService.PostSimulation:Wait()
@@ -276,7 +292,7 @@ local function move(character: Model, humanoid: Humanoid, root: BasePart, direct
 	if canAct(character, humanoid) then
 		root.AssemblyLinearVelocity *= Vector3.yAxis
 	end
-	return target ~= nil
+	return target ~= nil or hasHit
 end
 
 -- After a miss the server stuns this player. Until that arrives, no other dash may start.
