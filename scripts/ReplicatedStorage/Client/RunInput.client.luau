@@ -1,5 +1,5 @@
 --!strict
--- The run button turns run mode on and off. The server changes the speed (see ServerScriptService.Combat.RunServer).
+-- The run button turns run mode on and off. A dash while walking turns it on. The server changes the speed (see ServerScriptService.Combat.RunServer).
 -- Also plays ReplicatedStorage.Animations.Movement.Run while this player really runs. Nothing plays while its AnimationId is empty.
 
 local Players = game:GetService("Players")
@@ -14,10 +14,29 @@ local player = Players.LocalPlayer :: Player
 
 local isOn = false
 
+local function setOn(value: boolean)
+	if value ~= isOn then
+		isOn = value
+		runRemote:FireServer(value)
+	end
+end
+
 runAction.Pressed:Connect(function()
-	isOn = not isOn
-	runRemote:FireServer(isOn)
+	setOn(not isOn)
 end)
+
+-- A dash started while walking turns run mode on. DashInput sets these attributes at the start of every normal dash,
+-- so a refused dash and the escape dash do not count.
+local function onDash()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.MoveDirection.Magnitude > 0.1 then
+		setOn(true)
+	end
+end
+
+player:GetAttributeChangedSignal("MainDashReadyAt"):Connect(onDash)
+player:GetAttributeChangedSignal("SideDashReadyAt"):Connect(onDash)
 
 local track: AnimationTrack? = nil
 local trackOwner: Humanoid? = nil

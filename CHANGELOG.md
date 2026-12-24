@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 56): A dash while walking turns run mode on
+- Requested by the owner. If the player is moving when a dash starts, run mode turns on at once, so they run when the dash ends. `Ctrl` turns it off as before.
+- **Our reading:** any dash direction counts. A dash from standing still, a dash refused by its cooldown and the escape dash do not turn it on.
+- **Script changed:** `ReplicatedStorage.Client.RunInput` only. It reacts to the attributes `MainDashReadyAt` and `SideDashReadyAt`, which `DashInput` already sets.
+  The previous version is in `ServerStorage.Backups.Combat_v55`. **Config keys, remotes and attributes:** none.
+- **Tested in Play mode (one player, simulated keys):** a dash from standing still, right and forward dashes while walking, a dash refused by its cooldown, `Ctrl` afterwards,
+  and running again after the stun of a missed forward dash.
+- **Not tested:** left and back dashes, the escape dash, player against player, network delay, a live (published) server.
+- **Impact:** keep `DashInput` setting those two attributes only at the start of a normal dash.
+
 ## 2026-12-24 (place version 55): Run mode and shift lock
 - Requested by the owner. `Ctrl` turns run mode on and off, `Shift` turns shift lock on and off. The look and position of the shift lock marker follow the owner's reference picture.
 - **Proposed by us, not approved yet:** running at 24 studs per second (normal is 16); punching and blocking pause the run, so they still slow the player to 8;
