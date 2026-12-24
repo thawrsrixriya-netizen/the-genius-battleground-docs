@@ -23,7 +23,7 @@ Hold `F`, or the on-screen `BLOCK` button (shown only while `PreferredInput` is 
 
 Details:
 - **Front:** the attacker must be inside `FrontAngle` degrees, centred on where the blocker's body faces. The body turns with
-  walking as usual; blocking does not turn it to the camera. Hits from behind land normally, and their stun drops the block.
+  walking as usual; blocking does not turn it to the camera, but shift lock does (`movement.md`). Hits from behind land normally, and their stun drops the block.
 - **While blocking** the player walks at `WalkSpeedMultiplier` and cannot punch or dash. The button must be released first.
   Jumping is not affected.
 - The block is down while the character is stunned, knocked down, dashing, or in the wind-up of its own punch. If the button is still held

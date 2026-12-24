@@ -7,4 +7,5 @@ One page per game system: purpose, how it works, scripts, config values, and how
 - [Skills](skills.md)
 - [Combat HUD](combat-hud.md)
 - [Block](block.md)
+- [Run mode and shift lock](movement.md)
 - [Player spawning and ragdoll](player-spawning.md)

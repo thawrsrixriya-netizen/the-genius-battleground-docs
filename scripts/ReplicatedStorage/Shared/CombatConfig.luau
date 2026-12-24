@@ -156,6 +156,15 @@ return {
 		ShowShield = true, -- false hides the see-through blue shield in front of a blocker
 	},
 
+	Run = {
+		SpeedMultiplier = 1.5, -- walk speed in run mode (16 * 1.5 = 24 studs per second). Paused by any slowdown (see MoveSpeed)
+	},
+
+	ShiftLock = {
+		-- Studs the camera moves from the character: right, up, back. The character then stands left of the marker
+		CameraOffset = Vector3.new(1.75, 0, 0),
+	},
+
 	HitboxDebug = {
 		Visible = true, -- false hides every red hitbox
 		ShowTime = 0.15, -- seconds each red box stays on screen

@@ -197,7 +197,8 @@ end
 - `Stun`, `Ragdoll.Knockdown` and `Knockback` do nothing to a character with the attribute `SuperArmor`.
 - `Knockback.Recover(target)` ends a launch early: no more push or stun, and the target stands up.
 - `MoveSpeed.Set(humanoid, "MyEffect", 0.5)` slows a character, and `MoveSpeed.Set(humanoid, "MyEffect", nil)` ends it.
-  Several effects multiply together. `"Punch"`, `"Block"`, `"Skill"` and `"Stun"` are already used as names. **Do not write `WalkSpeed` directly.**
+  Several slowdowns multiply together. Values above 1 speed a character up, but do not count while any slowdown is active.
+  `"Punch"`, `"Block"`, `"Skill"`, `"Stun"` and `"Run"` are already used as names. **Do not write `WalkSpeed` directly.**
 - `Stun.Apply(character, seconds)` sets walk speed and jump to 0, then restores the values from before the stun.
   A new stun can extend a running one but never shorten it. Do not change jump values on a stunned character,
   because the change is lost when the stun ends.

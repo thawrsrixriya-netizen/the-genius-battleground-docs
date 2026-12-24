@@ -1,6 +1,7 @@
 --!strict
 -- The only place that changes WalkSpeed during combat. Server only.
 -- Effects set a multiplier under their own name; all active multipliers are combined.
+-- Multipliers above 1 (running) do not count while a slowdown is active, so a slowdown is always a share of the normal speed.
 
 type SpeedState = {
 	base: number, -- WalkSpeed before the first effect
@@ -23,11 +24,15 @@ function MoveSpeed.Set(humanoid: Humanoid, effect: string, multiplier: number?)
 	end
 
 	state.multipliers[effect] = multiplier :: any
-	local speed = state.base
+	local slow, boost = 1, 1
 	for _, value in state.multipliers do
-		speed *= value
+		if value < 1 then
+			slow *= value
+		else
+			boost *= value
+		end
 	end
-	humanoid.WalkSpeed = speed
+	humanoid.WalkSpeed = state.base * (if slow < 1 then slow else boost)
 
 	if next(state.multipliers) == nil then
 		states[humanoid] = nil

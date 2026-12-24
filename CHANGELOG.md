@@ -9,6 +9,26 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 55): Run mode and shift lock
+- Requested by the owner. `Ctrl` turns run mode on and off, `Shift` turns shift lock on and off. The look and position of the shift lock marker follow the owner's reference picture.
+- **Proposed by us, not approved yet:** running at 24 studs per second (normal is 16); punching and blocking pause the run, so they still slow the player to 8;
+  running works in every direction; both modes stay on after a respawn; the body does not turn with the camera while stunned, held or using a skill.
+- **Scripts added:** `ServerScriptService.Combat.RunServer`, `ReplicatedStorage.Client.RunInput`, `ReplicatedStorage.Client.ShiftLock`.
+- **Scripts changed:** `ServerScriptService.Combat.MoveSpeed` (multipliers above 1 do not count while a slowdown is active), `ReplicatedStorage.Shared.CombatConfig`.
+  The previous versions are in `ServerStorage.Backups.Combat_v54`.
+- **Config keys added:** `Run.SpeedMultiplier`, `ShiftLock.CameraOffset`. **Remote added:** `Run`. **Attribute added:** `RunMode` (Player).
+- **Instances added:** `Inputs.CombatContext.Run` and `.ShiftLock`, `Animations.Movement.Run` (empty id), `StarterGui.ShiftLockGui`.
+  **Property changed:** `StarterPlayer.EnableMouseLockOption` is now false, so that Roblox's own shift lock does not react to `Shift` as well.
+- **Tested in Play mode (one player, dummies, simulated keys and clicks):** both keys on and off, left and right; speeds while walking, running, punching, blocking and
+  after each; with shift lock on: a side dash, a forward dash that locks on, a held four-punch chain, the Shock Grab while the camera turns, a punch into the
+  Counter Dummy (stun, knockdown and getting up); respawning with both on; first person; a wall behind the player; typing in a text box and in the chat;
+  the run animation slot with a stand-in animation; the marker compared with the picture.
+- **Not tested:** turning the camera with a real mouse (a test script turned it), being held by another player's Shock Grab, the uppercut, slam and escape dash with
+  shift lock on, player against player, network delay, a live (published) server.
+- **Not built:** touch and gamepad buttons for both.
+- **Impact:** animation slot `ReplicatedStorage.Animations.Movement.Run` (R6, looped). Client scripts must not write the camera and mouse properties listed in
+  `systems/movement.md`. Existing calls of `MoveSpeed.Set` need no change.
+
 ## 2026-12-24 (place version 54): Longer rest after punch 4
 - Requested by the owner instead of a limit on repeated slams: the rest after the fourth punch is a little longer. The owner left the number to us.
 - **Config key changed:** `Punch.FinisherRest` 1.2 to 1.5. It applies to a normal punch 4, a slam and an uppercut, hit or miss.
