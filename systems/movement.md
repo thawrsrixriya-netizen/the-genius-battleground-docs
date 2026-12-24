@@ -16,8 +16,9 @@ Both are presses, not holds. Keys typed into a text box or the chat do nothing. 
 - **Slowdowns pause it.** While punching or blocking the player moves at 50% of the *normal* speed (8), not of the running speed. A stun or a skill
   still means 0. When the slowdown ends, the player runs again without pressing anything.
 - Dashes have their own speed and are not changed.
-- **A dash while walking turns run mode on**, in any direction, so the player runs when the dash ends. It stays on until `Ctrl` is pressed. A dash from standing still,
-  a refused dash and the escape dash do not turn it on. `RunInput` sees a dash through `MainDashReadyAt` and `SideDashReadyAt` (`combat-hud.md`).
+- **A dash while walking turns run mode on**, in any direction, so the player runs when the dash ends. It stays on until `Ctrl` is pressed. A dash from standing still
+  and a refused dash do not turn it on. `RunInput` sees a dash through `MainDashReadyAt` and `SideDashReadyAt` (`combat-hud.md`).
+- **Every escape dash turns run mode on**, with or without a movement key. `RunInput` listens to the server's answer on the remote `EscapeDash`.
 - Run mode stays on after dying and respawning, until the player turns it off.
 - `RunInput` sends the new state to the server. `RunServer` stores it in the Player attribute `RunMode` and calls `MoveSpeed.Set(humanoid, "Run", ...)`.
 

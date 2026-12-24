@@ -1,5 +1,5 @@
 --!strict
--- The run button turns run mode on and off. A dash while walking turns it on. The server changes the speed (see ServerScriptService.Combat.RunServer).
+-- The run button turns run mode on and off. A dash while walking and every escape dash turn it on. The server changes the speed (see ServerScriptService.Combat.RunServer).
 -- Also plays ReplicatedStorage.Animations.Movement.Run while this player really runs. Nothing plays while its AnimationId is empty.
 
 local Players = game:GetService("Players")
@@ -9,6 +9,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local runAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("CombatContext"):WaitForChild("Run") :: InputAction
 local runRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Run") :: RemoteEvent
+local escapeRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EscapeDash") :: RemoteEvent
 local runAnimation = ReplicatedStorage:WaitForChild("Animations"):WaitForChild("Movement"):WaitForChild("Run") :: Animation
 local player = Players.LocalPlayer :: Player
 
@@ -26,7 +27,7 @@ runAction.Pressed:Connect(function()
 end)
 
 -- A dash started while walking turns run mode on. DashInput sets these attributes at the start of every normal dash,
--- so a refused dash and the escape dash do not count.
+-- so a refused dash does not count.
 local function onDash()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -37,6 +38,11 @@ end
 
 player:GetAttributeChangedSignal("MainDashReadyAt"):Connect(onDash)
 player:GetAttributeChangedSignal("SideDashReadyAt"):Connect(onDash)
+
+-- The server allowed an escape dash. The player was lying down, so this counts without any movement key
+escapeRemote.OnClientEvent:Connect(function()
+	setOn(true)
+end)
 
 local track: AnimationTrack? = nil
 local trackOwner: Humanoid? = nil

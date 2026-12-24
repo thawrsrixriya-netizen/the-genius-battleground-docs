@@ -9,6 +9,15 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 57): The escape dash turns run mode on
+- Requested by the owner. Every escape dash the server allows turns run mode on, with or without a movement key held (our reading). `Ctrl` turns it off as before.
+- **Script changed:** `ReplicatedStorage.Client.RunInput` only. It also listens to the existing remote `EscapeDash`. The previous version is in
+  `ServerStorage.Backups.Combat_v56`. **Config keys, remotes and attributes:** none.
+- **Tested in Play mode (one player, simulated keys):** an escape dash without a movement key after the Counter Dummy's punch, running afterwards and `Ctrl` to stop; left and back
+  dashes while walking, which were not tested in version 56.
+- **Not tested:** an escape dash with a movement key held or refused by its cooldown, player against player, network delay, a live (published) server.
+- **Impact:** none.
+
 ## 2026-12-24 (place version 56): A dash while walking turns run mode on
 - Requested by the owner. If the player is moving when a dash starts, run mode turns on at once, so they run when the dash ends. `Ctrl` turns it off as before.
 - **Our reading:** any dash direction counts. A dash from standing still, a dash refused by its cooldown and the escape dash do not turn it on.
