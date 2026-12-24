@@ -8,6 +8,8 @@ There are no animations yet. Each hitbox is drawn as a see-through red box so ti
 ## How it works
 1. **Input:** left mouse button, or the on-screen `PUNCH` button (shown only while `PreferredInput` is `Touch`).
    There is no gamepad binding yet. The client only fires `ReplicatedStorage.Remotes.Punch` with one boolean: is the player in the air.
+   While the button is held, it fires again every `HoldRepeat` seconds, so **holding works like clicking fast**: the chain runs on, and
+   jumping after punch 3 while holding makes punch 4 a slam. The server ignores presses that come too early, as always.
 2. **Server:** `PunchServer` decides whether the punch is allowed and which punch of the chain it is. The client never
    sends a target, position or damage.
 3. After `HitDelay`, the server checks one box in front of the attacker, once. Every living character inside is hit one time.
@@ -16,7 +18,7 @@ There are no animations yet. Each hitbox is drawn as a see-through red box so ti
 5. If no damage was dealt (for example, a ForceField), there is no stun and no knockback.
 
 Details:
-- A punch into the front of a blocker does nothing to it and stuns the attacker. A blocking player cannot punch. See `block.md`.
+- A punch into the front of a blocker (except a slam) does nothing to it and stuns the attacker. A blocking player cannot punch. See `block.md`.
 - A missed punch still counts as a step of the chain.
 - A press up to `BufferTime` too early is kept and used as soon as the next punch is allowed. Earlier presses are ignored.
 - Being stunned or dying during `HitDelay` cancels the punch.
@@ -31,15 +33,16 @@ Details:
 
 ## Slam (punches 1 to 3, jump, punch)
 Punch 4 thrown while the attacker is in the air drives the target into the ground where it stands, instead of launching it.
-It lies there for `Slam.KnockdownTime` (2.5 seconds, against 1.5 after a normal punch 4) and cannot be hit meanwhile.
+It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal punch 4) and cannot be hit meanwhile.
 - **When:** the attacker must be in the air (jumping or falling) when the button is pressed. Punches 1 to 3 in the air stay normal punches.
   If the press comes too early and waits for the chain, a second press after jumping also makes it a slam.
 - **Server check:** the client's boolean is not enough. The server must also see the attacker off the ground, or more than 0.5 studs higher
   than at the press, at some moment between the press and the hit. Otherwise the punch is a normal punch 4.
 - **Hitbox:** taller and lower than a punch, because the attacker can be 7 studs up. It reaches from 2.5 studs above to 9.5 studs below
   the attacker's centre, so it also hits targets standing lower.
-- Everything else is as in punch 4: `HitDelay`, `FinisherRest`, a block stops it and stuns the attacker, and a target that is
-  getting up takes the damage only.
+- Everything else is as in punch 4: `HitDelay`, `FinisherRest`, and a target that is getting up takes the damage only.
+- **Goes through a block** (`Slam.IgnoresBlock`): a blocker is hit as if it did not block, and the attacker is not stunned.
+  Punches 1 to 3 are still stopped by a block and stun the attacker.
 - **Escape dash:** works against a slam as against any knockdown, if it is off cooldown. See `dash.md`.
 - The Counter Dummy never slams.
 
@@ -69,7 +72,7 @@ It lies there for `Slam.KnockdownTime` (2.5 seconds, against 1.5 after a normal 
 | `Punching` | From the start of a punch until its hit check is over | `PunchServer` |
 
 ## Config (`CombatConfig`)
-`Punch.Damage` and `Punch.WalkSpeedMultiplier` were chosen by the owner. **Every other value is provisional** and may change after playtesting.
+`Punch.Damage`, `Punch.WalkSpeedMultiplier`, `Punch.Slam.KnockdownTime` and `Punch.Slam.IgnoresBlock` were chosen by the owner. **Every other value is provisional** and may change after playtesting.
 
 | Key | Value | Meaning |
 |---|---|---|
@@ -80,6 +83,7 @@ It lies there for `Slam.KnockdownTime` (2.5 seconds, against 1.5 after a normal 
 | `Punch.FinisherRest` | 1.2 | Seconds from the start of punch 4 to the next punch 1 |
 | `Punch.ChainReset` | 1.5 | Seconds since the last punch started after which the chain restarts at punch 1 |
 | `Punch.BufferTime` | 0.2 | How early, in seconds, a press is still accepted |
+| `Punch.HoldRepeat` | 0.1 | Seconds between the presses the client sends while the button is held |
 | `Punch.WalkSpeedMultiplier` | 0.5 | The attacker's walk speed while punching (0.5 = 50%) |
 | `Punch.SlowTime` | 0.5 | Seconds the attacker stays slowed after the start of each punch |
 | `Punch.HitboxSize` | 5, 5, 5 | Width, height and depth in studs |
@@ -91,7 +95,8 @@ It lies there for `Slam.KnockdownTime` (2.5 seconds, against 1.5 after a normal 
 | `Punch.KnockdownTime` | 1.5 | Seconds from the hit until the target stands up. It is stunned for the same time and cannot be hit |
 | `Punch.GetUpTime` | 0.5 | Seconds after standing up in which hits deal damage but do not stun or knock back |
 | `Punch.Slam.Damage` | 4 | Damage of the slam, instead of the last entry of `Punch.Damage` |
-| `Punch.Slam.KnockdownTime` | 2.5 | Seconds from the hit until the target stands up |
+| `Punch.Slam.KnockdownTime` | 2 | Seconds from the hit until the target stands up |
+| `Punch.Slam.IgnoresBlock` | true | `false` lets a block stop the slam like any other punch |
 | `Punch.Slam.HitboxSize` | 5, 12, 5 | Width, height and depth in studs |
 | `Punch.Slam.HitboxDrop` | 3.5 | Studs the box centre is below the attacker's centre. `HitboxDistance` applies too |
 | `Punch.Slam.DownSpeed` | 30 | Studs per second downwards |

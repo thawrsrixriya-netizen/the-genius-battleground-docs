@@ -40,7 +40,9 @@ function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, ste
 	local damage = if isSlam then config.Slam.Damage else config.Damage[step]
 	local wasBlocked = false
 	for _, target in targets do
-		if Block.Check(target, attacker, origin.Position) then
+		-- Block.Check is also called for a slam, because it reports the attack to Block.Attacked
+		local isBlocked = Block.Check(target, attacker, origin.Position)
+		if isBlocked and not (isSlam and config.Slam.IgnoresBlock) then
 			wasBlocked = true
 			continue
 		end

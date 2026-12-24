@@ -9,6 +9,22 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 43): Slam goes through blocks, hold to punch
+- Requested by the owner after the slam was added: the target lies for 2 seconds instead of 2.5, a block does not stop the slam, and holding the
+  punch button does the same as clicking fast.
+- A slammed blocker takes the damage and the knockdown, and the attacker is not stunned. Punches 1 to 3 are still blocked.
+- **Scripts changed:** `ReplicatedStorage.Client.PunchInput`, `ServerScriptService.Combat.PunchHit`, `ReplicatedStorage.Shared.CombatConfig`.
+  The previous versions are in `ServerStorage.Backups.Combat_v42`.
+- **Config keys:** `Punch.Slam.KnockdownTime` = 2 (chosen by the owner), new `Punch.Slam.IgnoresBlock` = true (owner's rule), new
+  `Punch.HoldRepeat` = 0.1 (provisional). **Remotes and attributes:** none added. `Remotes.Punch` now fires about 10 times per second while held.
+- **Tested in Play mode (one player, mouse):** holding through a whole chain on the plain dummy at the normal pace, holding with a jump after
+  punch 3 for a slam, also with the real Space key held, no more presses after release, a slam through the Block Dummy's block, and the 2 seconds.
+- **Not tested:** the touch button, player against player, network delay, holding during a dash or a block, slamming the Counter Dummy,
+  a live (published) server.
+- **Known:** holding against someone who blocks punches 1 to 3 gives no slam, because punch 4 starts as soon as the attacker's stun ends, before
+  they can jump. Release, jump, then punch.
+- **Impact:** none for other scripts. New attacks must still call `Block.Check`; only the slam ignores its result.
+
 ## 2026-12-24 (place version 42): Slam as an airborne fourth punch
 - Requested by the owner. After punches 1 to 3, jumping and punching again slams the target into the ground instead of launching it, and the
   target lies longer. This is the "downslam" known from other battlegrounds games.

@@ -18,6 +18,7 @@ return {
 		FinisherRest = 1.2, -- seconds from the last punch to the first punch of the next chain
 		ChainReset = 1.5, -- seconds without punching before the chain starts again at punch 1
 		BufferTime = 0.2, -- a press this many seconds too early is kept and used as soon as possible
+		HoldRepeat = 0.1, -- seconds between the presses sent while the button is held, like clicking fast
 
 		WalkSpeedMultiplier = 0.5, -- the attacker's walk speed while punching (0.5 = 50%)
 		SlowTime = 0.5, -- seconds the attacker stays slowed after the start of each punch
@@ -35,7 +36,8 @@ return {
 		-- The last punch thrown in the air: slams the target down on the spot instead of launching it
 		Slam = {
 			Damage = 4, -- replaces the last entry of Damage
-			KnockdownTime = 2.5, -- seconds the target lies limp before getting up; it cannot be hit
+			KnockdownTime = 2, -- seconds the target lies limp before getting up; it cannot be hit
+			IgnoresBlock = true, -- true: a block does not stop the slam
 			HitboxSize = Vector3.new(5, 12, 5), -- studs: width, height, depth. Tall, to reach the ground from the top of a jump
 			HitboxDrop = 3.5, -- studs the centre of the box is below the attacker's centre
 			DownSpeed = 30, -- studs per second, downwards

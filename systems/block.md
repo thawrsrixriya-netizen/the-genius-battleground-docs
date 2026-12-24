@@ -1,7 +1,7 @@
 # Block
 
 ## Purpose
-Holding the block stops every attack from the front and stuns the attacker, so the blocker can hit back.
+Holding the block stops every attack from the front, except the slam, and stuns the attacker, so the blocker can hit back.
 It does not cover the back, so getting behind the opponent with a dash beats it.
 There is no limit on how long a player can block and no guard break. There is no animation yet.
 
@@ -11,10 +11,11 @@ Hold `F`, or the on-screen `BLOCK` button (shown only while `PreferredInput` is 
 ## How it works
 1. The client (`BlockInput`) fires `ReplicatedStorage.Remotes.Block` with `true` when the button goes down and `false` when it goes up.
 2. The server (`BlockServer` and the `Block` module) raises the block and sets the `Blocking` attribute.
-3. Every attack asks `Block.Check` for each target. When it returns `true`, that target takes no damage, stun or knockback, and the attacker is stunned.
+3. Every attack asks `Block.Check` for each target. When it returns `true` (and the attack is not a slam), that target takes no damage, stun or knockback, and the attacker is stunned.
 
 | Attack into a block | Result |
 |---|---|
+| Slam (punch 4 in the air, `punch-chain.md`) | Not blocked: full damage and knockdown, and the attacker is not stunned |
 | Normal punch, all four | Attacker stunned for `Block.PunchStun`. The punch still counts as a step of the chain |
 | Forward dash | Counts as a missed dash: the dash ends and the attacker is stunned for `Dash.ForwardMissStun` |
 
