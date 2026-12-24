@@ -10,6 +10,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local PassThrough = require(ReplicatedStorage.Shared.PassThrough)
 local AttackPose = require(ServerScriptService.Combat.AttackPose)
 local Block = require(ServerScriptService.Combat.Block)
+local EscapeCooldown = require(ServerScriptService.Combat.EscapeCooldown)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
 local Knockback = require(ServerScriptService.Combat.Knockback)
@@ -18,6 +19,7 @@ local Stun = require(ServerScriptService.Combat.Stun)
 
 local config = CombatConfig.Dash
 local dashRemote = ReplicatedStorage.Remotes.Dash :: RemoteEvent
+local escapeRemote = ReplicatedStorage.Remotes.EscapeDash :: RemoteEvent
 
 type DashState = {
 	mainReadyAt: number, -- when forward and back are ready again (they share one cooldown)
@@ -26,6 +28,19 @@ type DashState = {
 }
 
 local states: { [Player]: DashState } = {}
+
+local function getState(player: Player): DashState
+	local state = states[player]
+	if not state then
+		state = { mainReadyAt = 0, sideReadyAt = 0, dashId = 0 }
+		states[player] = state
+	end
+	return state
+end
+
+local function isDirection(value: unknown): boolean
+	return value == "Forward" or value == "Back" or value == "Left" or value == "Right"
+end
 
 -- Returns the character's root only while it can act: alive, not stunned and not knocked down.
 local function getActiveRoot(character: Model): BasePart?
@@ -101,6 +116,9 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 			continue
 		end
 		local dealt = HealthService.ApplyDamage(target, config.ForwardDamage)
+		if dealt > 0 then
+			EscapeCooldown.CountHit(target, character)
+		end
 		if dealt > 0 and origin and not Ragdoll.IsGettingUp(target) then
 			if isBlocking(target, origin) then
 				Knockback.Launch(target, flatten(origin.LookVector).Unit)
@@ -116,7 +134,7 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 end
 
 dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
-	if direction ~= "Forward" and direction ~= "Back" and direction ~= "Left" and direction ~= "Right" then
+	if not isDirection(direction) then
 		return
 	end
 	local character = player.Character
@@ -128,11 +146,7 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 		return
 	end
 
-	local state = states[player]
-	if not state then
-		state = { mainReadyAt = 0, sideReadyAt = 0, dashId = 0 }
-		states[player] = state
-	end
+	local state = getState(player)
 
 	-- The grace covers uneven network delay, because the client counts its own cooldown
 	local now = os.clock()
@@ -160,6 +174,33 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 	else
 		task.wait((config :: any)[direction].Duration)
 	end
+	if state.dashId == dashId then
+		character:SetAttribute("Dashing", nil)
+	end
+end)
+
+-- The escape dash: only while lying knocked down. It never punches and does not use the normal dash cooldowns.
+escapeRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not isDirection(direction) or not character or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	if not character:IsDescendantOf(workspace) or not Ragdoll.IsDown(character) or not EscapeCooldown.TryStart(player) then
+		return
+	end
+
+	local state = getState(player)
+	state.dashId += 1
+	local dashId = state.dashId
+	local duration = (config :: any)[direction].Duration
+	-- Set before getting up, so a held block button does not raise the block first
+	character:SetAttribute("Dashing", "Escape")
+	Knockback.Recover(character)
+	AttackPose.Open(player, duration + config.PoseTail + config.CooldownGrace)
+	-- The client moves the character once it sees itself standing
+	escapeRemote:FireClient(player, direction)
+	task.wait(duration)
 	if state.dashId == dashId then
 		character:SetAttribute("Dashing", nil)
 	end

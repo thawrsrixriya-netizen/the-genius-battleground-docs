@@ -71,6 +71,15 @@ return {
 		-- Narrower than a punch, so a forward dash can pass beside a target and turn in from behind
 		HitboxSize = Vector3.new(2, 5, 4), -- studs: width, height, depth
 		HitboxDistance = 2, -- studs from the attacker's centre to the centre of the hitbox
+
+		-- A dash pressed while lying knocked down: gets up at once and dashes away, without a punch. Has its own cooldown
+		Escape = {
+			Cooldown = 30, -- seconds, from the start of the escape dash
+			CountHits = "Received", -- "Received": hits this player takes shorten the cooldown. "Landed": hits this player deals
+			HitsPerReduction = 5, -- hits needed each time the running cooldown gets shorter
+			ReductionTime = 1, -- seconds taken off each time
+			MaxReduction = 10, -- seconds that can be taken off one cooldown in total
+		},
 	},
 
 	Block = {

@@ -41,8 +41,8 @@ Details:
 | `ServerScriptService.Combat.PunchServer` | Script | Chain, timing, hit check |
 | `ServerScriptService.Combat.PunchHit` | ModuleScript | `PunchHit.Apply` (block check, damage, stun, knockback) and `PunchHit.PlayAnimation`. Shared with the counter dummy |
 | `ServerScriptService.Combat.Hitbox` | ModuleScript | `Hitbox.GetTargets` |
-| `ServerScriptService.Combat.Stun` | ModuleScript | `Stun.Apply`, `Stun.IsStunned` |
-| `ServerScriptService.Combat.Knockback` | ModuleScript | `Knockback.Launch`, used by punch 4 and the forward dash |
+| `ServerScriptService.Combat.Stun` | ModuleScript | `Stun.Apply`, `Stun.Clear`, `Stun.IsStunned` |
+| `ServerScriptService.Combat.Knockback` | ModuleScript | `Knockback.Launch`, used by punch 4 and the forward dash. `Knockback.Recover`, used by the escape dash |
 | `ServerScriptService.Combat.MoveSpeed` | ModuleScript | `MoveSpeed.Set`, the only place that changes `WalkSpeed` |
 | `ServerScriptService.Combat.Ragdoll` | ModuleScript | `Ragdoll.Knockdown`, see `player-spawning.md` |
 
@@ -96,6 +96,7 @@ The animation does not trigger the hit. If the contact moment differs, change `H
 ```lua
 local Combat = game:GetService("ServerScriptService").Combat
 local Block = require(Combat.Block)
+local EscapeCooldown = require(Combat.EscapeCooldown)
 local Hitbox = require(Combat.Hitbox)
 local HealthService = require(Combat.HealthService)
 local Ragdoll = require(Combat.Ragdoll)
@@ -108,6 +109,9 @@ for _, target in Hitbox.GetTargets(character, boxCFrame, Vector3.new(5, 5, 5)) d
 		continue
 	end
 	local dealt = HealthService.ApplyDamage(target, 0.75)
+	if dealt > 0 then
+		EscapeCooldown.CountHit(target, character) -- see dash.md
+	end
 	if dealt > 0 and not Ragdoll.IsGettingUp(target) then
 		Stun.Apply(target, 0.6)
 	end
@@ -118,8 +122,10 @@ end
   It also draws the red box, unless the optional fourth argument is `true`. For attacks that check many times, see `dash.md`.
 - `Knockback.Launch(target, direction)` stuns the target, makes it limp and pushes it away, with the `Punch.Knock...` values.
   `direction` is a horizontal unit vector. Check `Ragdoll.IsGettingUp(target)` first.
+- `Knockback.Recover(target)` ends a launch early: no more push or stun, and the target stands up.
 - `MoveSpeed.Set(humanoid, "MyEffect", 0.5)` slows a character, and `MoveSpeed.Set(humanoid, "MyEffect", nil)` ends it.
   Several effects multiply together. `"Punch"` and `"Stun"` are already used as names. **Do not write `WalkSpeed` directly.**
 - `Stun.Apply(character, seconds)` sets walk speed and jump to 0, then restores the values from before the stun.
   A new stun can extend a running one but never shorten it. Do not change jump values on a stunned character,
   because the change is lost when the stun ends.
+- `Stun.Clear(character)` ends a running stun at once.

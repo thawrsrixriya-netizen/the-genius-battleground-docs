@@ -9,6 +9,22 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 38): Escape dash while knocked down
+- Requested by the owner. Pressing dash while lying knocked down makes the player get up at once and dash away. It does not work during a plain stun.
+  It never punches and has its own cooldown of 30 seconds. While that runs, every 5 hits the player takes remove 1 second, up to 10 seconds.
+- That hits **taken** count, not hits dealt, is our reading of the owner's request. `Dash.Escape.CountHits` switches it.
+- **Script added:** `ServerScriptService.Combat.EscapeCooldown`.
+- **Scripts changed:** `ServerScriptService.Combat.DashServer`, `PunchHit`, `Knockback` (new `Recover`), `Ragdoll` (new `GetUp`) and `Stun` (new `Clear`),
+  `ReplicatedStorage.Client.DashInput`, `ReplicatedStorage.Shared.CombatConfig`. The previous versions are in `ServerStorage.Backups.Combat_v36`.
+- **Config keys added:** everything under `Dash.Escape`. **Remote added:** `ReplicatedStorage.Remotes.EscapeDash`.
+  **Attributes:** new `EscapeReadyAt` on the Player; `Dashing` can now also be `"Escape"`.
+- **Tested in Play mode (one player, Counter Dummy):** escape dashes in all four directions, in the air and on the ground, and with `F` held; a press
+  while the cooldown runs does nothing; 5 real hits removed 1 second. The 10-second maximum was checked by calling the module directly.
+  A normal forward dash and the four-punch chain on the plain dummy still work.
+- **Not tested:** player against player, network delay, the touch button, `CountHits = "Landed"`, dying while escaping, a live (published) server.
+- Version 37 has no entry here.
+- **Impact:** every new attack or skill must call `EscapeCooldown.CountHit(target, attacker)` for each target it damaged (see `systems/dash.md`).
+
 ## 2026-12-24 (place version 36): Counter Dummy knocks the attacker down
 - Requested by the owner, as preparation for an escape dash. The counter punch of the `Counter Dummy` is now punch 4 of the chain instead of
   punch 1: it launches the attacker and leaves them lying for 1.5 seconds. Its damage is therefore 4 instead of 3.

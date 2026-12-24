@@ -26,6 +26,7 @@ There are no RemoteEvents, attributes or `CombatConfig` keys.
 - `Ragdoll.Knockdown(character, seconds)` (server only) makes a living R6 character limp, then stands it up again.
   - It does not push the body or stop attacks. For a full knockback use `Knockback.Launch` (see `punch-chain.md`). Otherwise push it yourself and call
     `Stun.Apply` for the same time. Without a push the body may stay upright.
+  - `Ragdoll.GetUp(character)` ends a running knockdown early. `GettingUp` follows as usual.
   - A new knockdown can extend a running one but never shorten it. If the character dies while down, it stays limp.
   - `Ragdoll.IsDown(character)` and `Ragdoll.IsGettingUp(character)` tell which phase it is in. See `punch-chain.md`.
   - While limp, `Humanoid.PlatformStand` is `true` and the arms and legs contain invisible `RagdollCollider` parts.

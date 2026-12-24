@@ -49,4 +49,15 @@ function Knockback.Launch(target: Model, direction: Vector3)
 	push(target, direction)
 end
 
+-- Ends a launch early: stops the push and the stun and puts the target on its feet.
+function Knockback.Recover(target: Model)
+	local root = target:FindFirstChild("HumanoidRootPart")
+	local attachment = root and root:FindFirstChild("KnockbackAttachment")
+	if attachment then
+		attachment:Destroy()
+	end
+	Ragdoll.GetUp(target)
+	Stun.Clear(target)
+end
+
 return Knockback

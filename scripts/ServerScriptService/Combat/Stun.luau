@@ -49,12 +49,25 @@ function Stun.Apply(character: Model, duration: number)
 		while os.clock() < state.endsAt do
 			task.wait(state.endsAt - os.clock())
 		end
-		states[humanoid] = nil
-		MoveSpeed.Set(humanoid, "Stun", nil)
-		humanoid.JumpPower = state.jumpPower
-		humanoid.JumpHeight = state.jumpHeight
-		character:SetAttribute("Stunned", nil)
+		-- Stun.Clear may have ended it already
+		if states[humanoid] == state then
+			Stun.Clear(character)
+		end
 	end)
+end
+
+-- Ends a running stun at once.
+function Stun.Clear(character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local state = humanoid and states[humanoid]
+	if not humanoid or not state then
+		return
+	end
+	states[humanoid] = nil
+	MoveSpeed.Set(humanoid, "Stun", nil)
+	humanoid.JumpPower = state.jumpPower
+	humanoid.JumpHeight = state.jumpHeight
+	character:SetAttribute("Stunned", nil)
 end
 
 return Stun

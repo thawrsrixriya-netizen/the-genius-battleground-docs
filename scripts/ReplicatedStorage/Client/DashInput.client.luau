@@ -15,6 +15,7 @@ local config = CombatConfig.Dash
 local dashAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("CombatContext"):WaitForChild("Dash") :: InputAction
 local blockAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("CombatContext"):WaitForChild("Block") :: InputAction
 local dashRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Dash") :: RemoteEvent
+local escapeRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EscapeDash") :: RemoteEvent
 local poseRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DashPose") :: UnreliableRemoteEvent
 local animations = ReplicatedStorage:WaitForChild("Animations"):WaitForChild("Dash")
 local player = Players.LocalPlayer :: Player
@@ -22,6 +23,7 @@ local player = Players.LocalPlayer :: Player
 local POSE_INTERVAL = 1 / 60 -- seconds between position reports
 local CATCH_HEIGHT = 5 -- studs; a target farther above or below is ignored
 local MISS_STUN_WAIT = 0.5 -- seconds to wait for the server's answer after a missed forward dash
+local STAND_WAIT = 0.5 -- seconds to wait until this character is on its feet after the server allows an escape dash
 local MIN_BRAKE_SPEED = 8 -- studs per second, so braking always ends
 
 type Direction = "Forward" | "Back" | "Left" | "Right"
@@ -183,10 +185,10 @@ local function brake(
 end
 
 -- Moves the character until the distance is covered. Turning the camera turns the character and bends the path.
--- Returns true when a forward dash locked on to a target or hit someone.
-local function move(character: Model, humanoid: Humanoid, root: BasePart, direction: Direction): boolean
+-- Returns true when a forward dash locked on to a target or hit someone. An escape dash only moves: no lock, no punch.
+local function move(character: Model, humanoid: Humanoid, root: BasePart, direction: Direction, isEscape: boolean): boolean
 	local settings = config[direction]
-	local isForward = direction == "Forward"
+	local isForward = direction == "Forward" and not isEscape
 	-- Full speed, chosen so that the dash takes Duration even though a forward dash slows down at the end
 	local slowDistance = if isForward then config.SlowDistance else 0
 	local fullSpeed = (settings.Distance - slowDistance + 2 * slowDistance / (1 + config.EndSpeed)) / settings.Duration
@@ -308,7 +310,15 @@ dashAction.Pressed:Connect(function()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if isDashing or not character or not humanoid or not root or not canAct(character, humanoid) then
+	if isDashing or not character or not humanoid or not root then
+		return
+	end
+	-- Lying knocked down: ask for an escape dash. The server knows its cooldown and answers when it is allowed
+	if humanoid.Health > 0 and character:GetAttribute("KnockedDown") == true then
+		escapeRemote:FireServer(pickDirection(humanoid))
+		return
+	end
+	if not canAct(character, humanoid) then
 		return
 	end
 
@@ -334,9 +344,29 @@ dashAction.Pressed:Connect(function()
 	isDashing = true
 	dashRemote:FireServer(direction)
 	reportUntil = now + config[direction].Duration + config.PoseTail
-	local caught = move(character, humanoid, root, direction)
+	local caught = move(character, humanoid, root, direction, false)
 	if direction == "Forward" and not caught then
 		waitForMissStun(character, humanoid)
+	end
+	isDashing = false
+end)
+
+-- The server allowed the escape dash and is putting this character on its feet.
+escapeRemote.OnClientEvent:Connect(function(direction: Direction)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if isDashing or not character or not humanoid or not root then
+		return
+	end
+	isDashing = true
+	local giveUpAt = os.clock() + STAND_WAIT
+	while not canAct(character, humanoid) and os.clock() < giveUpAt do
+		task.wait()
+	end
+	if canAct(character, humanoid) then
+		reportUntil = os.clock() + config[direction].Duration + config.PoseTail
+		move(character, humanoid, root, direction, true)
 	end
 	isDashing = false
 end)

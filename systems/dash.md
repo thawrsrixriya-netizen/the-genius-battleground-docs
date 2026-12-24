@@ -3,6 +3,7 @@
 ## Purpose
 A quick burst of movement in four directions. The forward dash goes the farthest and punches the first target in front of it.
 Side dashes and normal punches together are used to get around an opponent.
+Pressed while lying knocked down, it is an **escape dash** instead: see below.
 There are no animations yet.
 
 ## Controls
@@ -51,12 +52,27 @@ Details:
   kept and thrown when the dash ends with a hit, because the forward dash is already a punch. The forward dash is not a step of the punch chain.
 - A dash is not slowed by the 50% walk speed of the punch chain.
 - Being stunned, knocked down or killed ends the dash. A dash cannot be started while stunned or knocked down,
-  so it does not break a combo. It is allowed while `GettingUp` is set.
+  so it does not break a combo. It is allowed while `GettingUp` is set. The escape dash is the one exception.
 - The forward punch follows the knockdown rules: no hit on a target that is down, damage without stun while it is getting up.
 - A dash can be used in the air. Gravity still applies.
 
 **Known limit:** the client moves its own character. The server controls cooldowns for hits and attributes, but does not
 stop a cheating client from moving itself.
+
+## Escape dash
+The same button and directions, pressed while `KnockedDown` is set (from the launch until standing up). It does not work during a plain stun.
+- The character gets up at once and dashes. Distance, duration and steering are those of the normal dash in that direction.
+  `Q` alone is forward, where the camera looks.
+- It never punches, in any direction: no hit, no lock-on, no miss stun, and no slowing down at the end. A normal punch can be thrown during it.
+- After it starts, the normal rules of getting up apply: for `Punch.GetUpTime` hits deal damage but do not stun or knock back.
+- Its cooldown is separate. It does not use or start `MainCooldown` or `SideCooldown`.
+- **Shorter cooldown:** while the cooldown runs, every `HitsPerReduction` hits the player takes remove `ReductionTime` seconds, up to
+  `MaxReduction` in total, so 30 seconds can become 20. Blocked hits and hits without damage do not count. Hits while the escape dash is ready
+  are not saved up. The count starts again with each escape dash. The cooldown continues through death.
+- A held block button does not prevent it. The block comes back when the dash is over.
+- **Flow:** `DashInput` fires `EscapeDash` with the direction. `DashServer` checks that the player is alive and down and asks `EscapeCooldown`, then calls
+  `Knockback.Recover` and fires `EscapeDash` back. The client moves its character once it is on its feet, so the dash starts one network round trip after the press.
+- **Known limit:** nothing stops a forward escape dash at a character in the way. In a test it went through the Counter Dummy.
 
 ## Two techniques the dash is built for
 - **Side dash around:** dash left or right close to the target while turning the camera toward it, then punch.
@@ -68,19 +84,24 @@ stop a cheating client from moving itself.
 |---|---|---|
 | `ReplicatedStorage.Client.DashInput` | Script (RunContext Client) | Input, movement, animations, touch button |
 | `ServerScriptService.Combat.DashServer` | Script | Cooldowns, `Dashing`, forward punch |
+| `ServerScriptService.Combat.EscapeCooldown` | ModuleScript | Cooldown of the escape dash: `EscapeCooldown.TryStart`, `EscapeCooldown.CountHit` |
 | `ServerScriptService.Combat.AttackPose` | ModuleScript | `AttackPose.Open`, `AttackPose.Get`: checked client position during a dash |
 | `ReplicatedStorage.Shared.PassThrough` | ModuleScript | `PassThrough.Start(character, radius)`: turns collisions with nearby characters off, returns a function that turns them on |
 | `ReplicatedStorage.Shared.CombatConfig` | ModuleScript | Numbers, under `Dash` |
 | `ReplicatedStorage.Inputs.CombatContext.Dash` | InputAction | Bindings `Keyboard` (Q) and `Touch` |
 | `ReplicatedStorage.Remotes.Dash` | RemoteEvent | Client to server, one string: the direction |
+| `ReplicatedStorage.Remotes.EscapeDash` | RemoteEvent | Client to server: the requested direction. Server to client: the same string, when allowed |
 | `ReplicatedStorage.Remotes.DashPose` | UnreliableRemoteEvent | Client to server, one CFrame, up to 60 times per second |
 | `ReplicatedStorage.Animations.Dash` | Folder | `Forward`, `ForwardHit`, `Back`, `Left`, `Right`, with empty ids |
 | `StarterGui.CombatGui.DashButton` | TextButton | Touch button |
 
-**Attribute** `Dashing` on a character Model: the direction string while dashing, otherwise not set. Written only by `DashServer`.
+**Attribute** `Dashing` on a character Model: the direction string while dashing, `"Escape"` during an escape dash, otherwise not set. Written only by `DashServer`.
+
+**Attribute** `EscapeReadyAt` on the Player: when the escape dash is ready again, in `Workspace:GetServerTimeNow()` time. Not set before the first use.
+Written only by `EscapeCooldown`. Nothing displays it yet.
 
 ## Config (`CombatConfig.Dash`)
-The distances, cooldowns, `ForwardDamage`, `ForwardMissStun` and `CatchSide` were chosen or approved by the owner. **Every other value is provisional.**
+The distances, cooldowns, `ForwardDamage`, `ForwardMissStun`, `CatchSide` and the numbers under `Escape` were chosen or approved by the owner. **Every other value is provisional.**
 
 | Key | Value | Meaning |
 |---|---|---|
@@ -109,6 +130,11 @@ The distances, cooldowns, `ForwardDamage`, `ForwardMissStun` and `CatchSide` wer
 | `LaunchDelay` | 0.4 | Seconds from the start of the dash to the punch that launches |
 | `HitboxSize` | 2, 5, 4 | Width, height and depth in studs |
 | `HitboxDistance` | 2 | Studs from the attacker's centre to the box centre |
+| `Escape.Cooldown` | 30 | Seconds, from the start of the escape dash |
+| `Escape.CountHits` | "Received" | `"Received"`: hits the player takes shorten the cooldown. `"Landed"`: hits the player deals |
+| `Escape.HitsPerReduction` | 5 | Hits needed for each reduction. With `"Landed"`, each target hit counts as one |
+| `Escape.ReductionTime` | 1 | Seconds taken off each time |
+| `Escape.MaxReduction` | 10 | Seconds that can be taken off one cooldown in total |
 
 ## Adding the animations
 1. Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedStorage.Animations.Dash`. No code change is needed.
@@ -119,6 +145,8 @@ The distances, cooldowns, `ForwardDamage`, `ForwardMissStun` and `CatchSide` wer
 4. All play at priority `Action`. An empty id is skipped. Animations do not trigger the hit.
 
 ## Using it from other scripts
+- **Every new attack and skill** must call `EscapeCooldown.CountHit(target, attacker)` once for each target that lost health
+  (`HealthService.ApplyDamage` returned more than 0). Both are character Models; dummies are ignored. Punches and the forward dash already do.
 - Read `character:GetAttribute("Dashing")` to know if and where a character is dashing.
 - For an attack whose box should move with the attacker, use `Hitbox.Follow(attacker, offset, size, endsAt, getRoot, accept?)`. It returns
   the targets at the first contact and the attacker's CFrame at that moment. It waits until contact or `endsAt` (an `os.clock()` time).

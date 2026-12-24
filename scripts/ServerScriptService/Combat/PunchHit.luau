@@ -6,6 +6,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local Block = require(ServerScriptService.Combat.Block)
+local EscapeCooldown = require(ServerScriptService.Combat.EscapeCooldown)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Knockback = require(ServerScriptService.Combat.Knockback)
 local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
@@ -42,6 +43,9 @@ function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, ste
 			continue
 		end
 		local dealt = HealthService.ApplyDamage(target, config.Damage[step])
+		if dealt > 0 then
+			EscapeCooldown.CountHit(target, attacker)
+		end
 		if dealt > 0 and not Ragdoll.IsGettingUp(target) then
 			if step == lastStep then
 				Knockback.Launch(target, origin.LookVector)

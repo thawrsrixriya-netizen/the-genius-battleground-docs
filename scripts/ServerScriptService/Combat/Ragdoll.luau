@@ -194,16 +194,30 @@ function Ragdoll.Knockdown(character: Model, duration: number)
 		while os.clock() < knockdown.endsAt do
 			task.wait(knockdown.endsAt - os.clock())
 		end
-		knockdowns[character] = nil
-		-- Died while knocked down: stay limp
-		if humanoid.Health > 0 then
-			knockdown.restore()
-			character:SetAttribute("GettingUp", true)
-			character:SetAttribute("KnockedDown", nil)
-			task.wait(CombatConfig.Punch.GetUpTime)
-			character:SetAttribute("GettingUp", nil)
+		-- Ragdoll.GetUp may have ended it already
+		if knockdowns[character] == knockdown then
+			Ragdoll.GetUp(character)
 		end
 	end)
+end
+
+-- Ends a running knockdown at once. The character counts as getting up for GetUpTime, as after any knockdown.
+function Ragdoll.GetUp(character: Model)
+	local knockdown = knockdowns[character]
+	if not knockdown then
+		return
+	end
+	knockdowns[character] = nil
+	-- Died while knocked down: stay limp
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health > 0 then
+		knockdown.restore()
+		character:SetAttribute("GettingUp", true)
+		character:SetAttribute("KnockedDown", nil)
+		task.delay(CombatConfig.Punch.GetUpTime, function()
+			character:SetAttribute("GettingUp", nil)
+		end)
+	end
 end
 
 return Ragdoll
