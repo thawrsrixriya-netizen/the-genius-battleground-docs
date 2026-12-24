@@ -174,6 +174,7 @@ for _, target in Hitbox.GetTargets(character, boxCFrame, Vector3.new(5, 5, 5)) d
 	end
 end
 ```
+- Characters with the attribute `Grabbed` (held by a skill) are never returned, and `includeDown = true` as the fifth argument also returns lying ones. See `skills.md`.
 - `Hitbox.GetTargets(attacker, cframe, size)` returns each living character in the box once, never the attacker
   and never a character that is knocked down.
   It also draws the red box, unless the optional fourth argument is `true`. For attacks that check many times, see `dash.md`.
@@ -181,9 +182,11 @@ end
   `direction` is a horizontal unit vector. Check `Ragdoll.IsGettingUp(target)` first.
 - `Knockback.Slam(target, direction)` is the same but slams the target down on the spot, with the `Punch.Slam` values.
 - `Knockback.Uppercut(target, direction)` throws the target up, with the `Punch.Uppercut` values.
+- `Knockback.Throw(...)` throws with any velocity, for skills. See `skills.md`.
+- `Stun`, `Ragdoll.Knockdown` and `Knockback` do nothing to a character with the attribute `SuperArmor`.
 - `Knockback.Recover(target)` ends a launch early: no more push or stun, and the target stands up.
 - `MoveSpeed.Set(humanoid, "MyEffect", 0.5)` slows a character, and `MoveSpeed.Set(humanoid, "MyEffect", nil)` ends it.
-  Several effects multiply together. `"Punch"` and `"Stun"` are already used as names. **Do not write `WalkSpeed` directly.**
+  Several effects multiply together. `"Punch"`, `"Block"`, `"Skill"` and `"Stun"` are already used as names. **Do not write `WalkSpeed` directly.**
 - `Stun.Apply(character, seconds)` sets walk speed and jump to 0, then restores the values from before the stun.
   A new stun can extend a running one but never shorten it. Do not change jump values on a stunned character,
   because the change is lost when the stun ends.

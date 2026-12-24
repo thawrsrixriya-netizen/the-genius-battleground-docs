@@ -37,7 +37,9 @@ local function updateJump()
 		jumpSeenAt = os.clock()
 	end
 
-	local toLock = if punchAction:GetState() then humanoid else nil
+	-- Nor while using a skill
+	local isUsingSkill = character ~= nil and character:GetAttribute("UsingSkill") ~= nil
+	local toLock = if punchAction:GetState() or isUsingSkill then humanoid else nil
 	if toLock ~= lockedHumanoid then
 		if lockedHumanoid then
 			lockedHumanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)

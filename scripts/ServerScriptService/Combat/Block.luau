@@ -39,6 +39,7 @@ local function canBlock(character: Model): boolean
 		and not Ragdoll.IsDown(character)
 		and character:GetAttribute("Dashing") == nil
 		and character:GetAttribute("Punching") == nil
+		and character:GetAttribute("UsingSkill") == nil
 end
 
 -- Stands in for the missing animation, so it is visible who is blocking.

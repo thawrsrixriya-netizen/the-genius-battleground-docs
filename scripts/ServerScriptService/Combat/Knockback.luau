@@ -1,6 +1,6 @@
 --!strict
 -- Launches a character away, slams it down or throws it up: limp, stunned and lying for a while. Server only. Shared by every attack that knocks down.
--- Strength and times are in CombatConfig.Punch.
+-- Strength and times are in CombatConfig.Punch, except for Throw, which gets them from the skill.
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,14 +11,16 @@ local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 local Stun = require(ServerScriptService.Combat.Stun)
 
 local config = CombatConfig.Punch
+local THROW_BRAKE_TIME = 0.06 -- seconds Knockback.Throw holds endSpeed, so that it reaches every screen
 
 local Knockback = {}
 
 -- speed: studs per second. spinSpeed: radians per second, tips the body over in direction. duration: seconds.
-local function push(target: Model, direction: Vector3, speed: Vector3, spinSpeed: number, duration: number)
+-- Does nothing to a character with the attribute SuperArmor.
+local function push(target: Model, direction: Vector3, speed: Vector3, spinSpeed: number, duration: number): LinearVelocity?
 	local root = target:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root then
-		return
+	if not root or target:GetAttribute("SuperArmor") then
+		return nil
 	end
 
 	local attachment = Instance.new("Attachment")
@@ -41,6 +43,7 @@ local function push(target: Model, direction: Vector3, speed: Vector3, spinSpeed
 	spin.AngularVelocity = Vector3.yAxis:Cross(direction) * spinSpeed
 	spin.Parent = attachment
 	Debris:AddItem(attachment, duration)
+	return velocity
 end
 
 -- direction is a horizontal unit vector, away from the attacker. Check Ragdoll.IsGettingUp(target) before calling.
@@ -67,6 +70,33 @@ function Knockback.Uppercut(target: Model, direction: Vector3)
 	Ragdoll.Knockdown(target, uppercut.KnockdownTime)
 	local speed = direction * uppercut.PushSpeed + Vector3.yAxis * uppercut.UpSpeed
 	push(target, direction, speed, uppercut.Spin, uppercut.PushTime)
+end
+
+-- For skills: throws the target with any velocity (studs per second) and slows it to endVelocity before letting go.
+-- Works on a target that is already lying, too. KnockdownTime counts from now, flight included.
+function Knockback.Throw(
+	target: Model,
+	speed: Vector3,
+	endSpeed: Vector3,
+	pushTime: number,
+	spin: number,
+	knockdownTime: number
+)
+	local root = target:FindFirstChild("HumanoidRootPart")
+	local old = root and root:FindFirstChild("KnockbackAttachment")
+	if old then
+		old:Destroy() -- two pushes at once would fight each other
+	end
+	Stun.Apply(target, knockdownTime)
+	Ragdoll.Knockdown(target, knockdownTime)
+	local flat = speed * Vector3.new(1, 0, 1)
+	local direction = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zero
+	local velocity = push(target, direction, speed, spin, pushTime + THROW_BRAKE_TIME)
+	if velocity then
+		task.delay(pushTime, function()
+			velocity.VectorVelocity = endSpeed
+		end)
+	end
 end
 
 -- Ends a launch early: stops the push and the stun and puts the target on its feet.

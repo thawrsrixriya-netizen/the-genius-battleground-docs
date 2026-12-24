@@ -9,6 +9,29 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 50): First skill, the Shock Grab, and a skill system
+- Requested by the owner. Pressing `1` shows a square area ahead for 0.3 seconds, then pulls everyone in it. The nearest is held and shocked for 1 second, thrown
+  behind the user and lies for 2 seconds. The others fly behind the user and lie for 1 second. It also picks up targets that are lying, and it can be blocked.
+- It is slot 1 of the first character (Tesla). There is no character selection yet, so every player has it.
+- **Accepted by the owner for now:** area side 14 studs, 10 damage for the held target (6 shock, 4 throw), 5 for the others, 15 seconds of cooldown.
+- **Our choices, not approved yet:** the name "Shock Grab", the key `1`; if the nearest target blocks, the next nearest is held; the user is stunned for
+  0.5 seconds only when somebody blocked and nobody is held; while holding, the user takes damage but cannot be stunned; an interrupted wind-up costs the full cooldown;
+  used in the air, the user hovers until the throw.
+- **Scripts added:** `ReplicatedStorage.Shared.CharacterKits`, `ReplicatedStorage.Client.SkillInput`, `ReplicatedStorage.Client.SkillEffects`,
+  `ServerScriptService.Combat.SkillServer`, `ServerScriptService.Combat.CombatAnimation`, `ServerScriptService.Combat.Skills.ShockGrab`.
+- **Scripts changed:** `CombatConfig`, `DashInput`, `PunchInput`, `PunchServer`, `DashServer`, `Block`, `Hitbox`, `Knockback` (new `Throw`), `Stun`, `Ragdoll`.
+  The previous versions are in `ServerStorage.Backups.Combat_v49`.
+- **Config keys added:** everything under `Skills`. **Remotes added:** `Skill`, `SkillEffect`. **Attributes added:** `UsingSkill`, `Grabbed`, `SuperArmor` (character),
+  `Skill1ReadyAt` (Player). **Instances added:** `Inputs.CombatContext.Skill1`, `Animations.Skills.ShockGrab` (four empty ids), `StarterGui.CombatGui.Skill1Button`.
+- **Tested in Play mode (one player and dummies):** one held with three others pulled, and one just outside the area; walking and jumping while using it; only a blocker in
+  the area; the nearest blocking and the next one held; the counter punch hitting the user during the hold; damage during the wind-up; a lying target; punch, dash and block
+  during the hold; a target and a user dying during the hold; a miss; a press right after a punch; use in the air; a wall behind the user; the HUD slot and cooldown.
+  With a dummy as the user: a player being held and thrown, the escape dash refused in the hold and working after the throw, and a player as one of the others.
+  A four-punch chain and a forward dash still work.
+- **Not tested:** player against player, network delay, the touch button, spawn protection, two Shock Grabs at the same time, using it right after a dash, a live (published) server.
+- **Impact:** animation slots `Cast`, `Hold`, `Held` and `Throw` in `ReplicatedStorage.Animations.Skills.ShockGrab` (R6, see `systems/skills.md`). New attacks should not start
+  while `UsingSkill` is set. `Hitbox.GetTargets` no longer returns characters with `Grabbed`. Existing calls need no change.
+
 ## 2026-12-24 (place version 49): Combat HUD with dash cooldowns
 - Requested by the owner, from a sketch and a recording: skill slots, an `R` slot, an ultimate bar and a cooldown area at the bottom centre of the screen.
 - **Works now:** round cooldown icons for the forward/back dash, the side dash and the escape dash.

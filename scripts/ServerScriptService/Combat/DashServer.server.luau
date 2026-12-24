@@ -42,13 +42,13 @@ local function isDirection(value: unknown): boolean
 	return value == "Forward" or value == "Back" or value == "Left" or value == "Right"
 end
 
--- Returns the character's root only while it can act: alive, not stunned and not knocked down.
+-- Returns the character's root only while it can act: alive, not stunned, not knocked down and not using a skill.
 local function getActiveRoot(character: Model): BasePart?
 	if not character:IsDescendantOf(workspace) or Stun.IsStunned(character) or Ragdoll.IsDown(character) then
 		return nil
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
+	if not humanoid or humanoid.Health <= 0 or character:GetAttribute("UsingSkill") then
 		return nil
 	end
 	return character:FindFirstChild("HumanoidRootPart") :: BasePart?

@@ -3,16 +3,15 @@
 ## Purpose
 Shows the cooldowns, the ultimate bar and the skill slots at the bottom centre of the screen. Display only: it decides no gameplay.
 
-**Works now:** the dash cooldown icons.
-**Placeholders:** the four skill slots, the `R` slot and the ultimate bar. No skills or ultimates exist yet, so the slots stay empty and the bar stays at 0.
-They have no input either: nothing is bound to `1` to `4` or `R`, and the slots cannot be tapped. The numbers `1` to `4` are slot labels, not decided keys.
+**Works now:** the dash cooldown icons and skill slot 1 (`skills.md`).
+**Placeholders:** skill slots 2 to 4, the `R` slot and the ultimate bar. They stay empty, and no keys are bound to them. The slots themselves cannot be tapped;
+on touch a skill has its own button in `StarterGui.CombatGui`.
 
 ## Layout
 From top to bottom: cooldown icons at the left end with the word `ULTIMATE` at the right end, the thin ultimate bar with pointed ends,
 then four square slots with a smaller rounded `R` slot to their right.
 - Designed for a screen 620 pixels high and scaled with the screen height, between 0.6 and 1.6 times.
 - On touch it moves to the **top** centre, because the thumbstick and the `BLOCK`, `DASH`, `PUNCH` and jump buttons fill the bottom.
-  Once skills exist, touch players will need slots within reach of the thumb.
 
 ## Cooldown icons
 Modelled on a recording from the owner.
@@ -36,6 +35,7 @@ The arrow is the direction last used. Forward and back share one cooldown and on
 | `StarterGui.CombatHud.Root.Cooldowns.IconTemplate` | Frame | Copied for each cooldown icon. The arrow is drawn with `Path2D`, no image asset |
 | `ReplicatedStorage.Client.CombatHud` | ModuleScript | Draws the HUD; the functions below |
 | `ReplicatedStorage.Client.DashCooldownHud` | Script (RunContext Client) | Connects the dash attributes to the icons |
+| `ReplicatedStorage.Client.SkillInput` | Script (RunContext Client) | Fills the skill slots and shows their cooldowns |
 
 Do not rename the instances inside `StarterGui.CombatHud`: the module finds them by name.
 

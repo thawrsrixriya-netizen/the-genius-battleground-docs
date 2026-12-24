@@ -1,0 +1,109 @@
+# Skills
+
+## Purpose
+Runs the skills in slots `1` to `4`. Built so far: slot 1 of the first character (Tesla), the **Shock Grab**.
+There is no character selection yet, so **every player has Tesla's skills**. There are no animations yet.
+
+## Controls
+`1`, or the on-screen `1` button above `DASH` (shown only while `PreferredInput` is `Touch`). There is no gamepad binding yet.
+Slots 2 to 4 are empty and have no keys.
+
+## Shock Grab (`ShockGrab`)
+"Shock Grab" is a working name, not chosen by the owner.
+1. **Wind-up** (`WindUp`): the area is shown in red. It is a square standing on one corner, and that corner is the user, so it widens
+   ahead and ends in a point 20 studs away. The direction is where the body faces at the press.
+2. **Pull:** everyone in the area at the end of the wind-up is hit, also characters that are knocked down or getting up.
+   - The **nearest** one who does not block is held: pulled in front of the user, shocked for `HoldTime`, then thrown behind the user.
+     It lies for 2 seconds, counted from the throw.
+   - **Everyone else** flies past the user and lands behind. They lie for 1 second, counted from the pull.
+
+Details:
+- **Block:** works against it from the front. A blocker is not pulled and takes no damage, and the next nearest target is held instead.
+  If somebody blocked and nobody is held, the user is stunned for `BlockedStun`. If somebody is held, the user is not stunned.
+- **The user** cannot move, turn, jump, punch, dash or block from the press until the throw. In the air they stay at that height.
+  Losing health, being stunned or being knocked down during the wind-up cancels the skill.
+- **While holding,** the user still takes damage but cannot be stunned or knocked down (attribute `SuperArmor`). If the user or the
+  target dies, the hold ends and the target is free.
+- **The held target** cannot be hit by others (attribute `Grabbed`), cannot act and cannot use the escape dash. After the throw
+  the escape dash works as after any knockdown.
+- A user who is holding someone cannot be pulled by another Shock Grab, and only takes `OthersDamage` from it.
+- **Cooldown:** starts at the press. Missing, being blocked or being interrupted costs the full cooldown. It continues through death.
+- A press up to `Skills.BufferTime` before a punch's hit check or a dash is over is kept. While blocking, the button must be released first.
+- A ForceField protects from the skill completely.
+- Walls do not stop the pull (no line-of-sight check). The others land in front of a wall behind the user.
+- The whole grab counts as one hit for the escape dash cooldown.
+
+## Where things are
+| Path | Type | Role |
+|---|---|---|
+| `ReplicatedStorage.Shared.CharacterKits` | ModuleScript | Which skill each character has in each slot, and its display name. `GetKit(player)` |
+| `ReplicatedStorage.Shared.CombatConfig` | ModuleScript | Numbers, under `Skills` |
+| `ReplicatedStorage.Client.SkillInput` | Script (RunContext Client) | Sends presses, fills the HUD slot, shows its cooldown and the touch button |
+| `ReplicatedStorage.Client.SkillEffects` | Script (RunContext Client) | Draws the lightning. Looks only |
+| `ServerScriptService.Combat.SkillServer` | Script | Permission, cooldown, starts the skill, cleans up after it |
+| `ServerScriptService.Combat.Skills.ShockGrab` | ModuleScript | The skill itself |
+| `ServerScriptService.Combat.CombatAnimation` | ModuleScript | `CombatAnimation.Play(character, animation, looped)`. Skips an empty id |
+| `ReplicatedStorage.Inputs.CombatContext.Skill1` | InputAction | Bindings `Keyboard` (1) and `Touch` |
+| `ReplicatedStorage.Remotes.Skill` | RemoteEvent | Client to server, one string: the slot, `"1"` to `"4"` |
+| `ReplicatedStorage.Remotes.SkillEffect` | RemoteEvent | Server to all clients: user Model, target Model, seconds. Draws lightning between them |
+| `ReplicatedStorage.Animations.Skills.ShockGrab` | Folder | `Cast`, `Hold`, `Held`, `Throw`, with empty ids |
+| `StarterGui.CombatGui.Skill1Button` | TextButton | Touch button |
+
+**Attributes**
+| Attribute | On | Meaning | Written only by |
+|---|---|---|---|
+| `UsingSkill` | character | The skill id from the press until the user may act again | `SkillServer` |
+| `Grabbed` | character | `true` while held. `Hitbox` skips such characters | the skill |
+| `SuperArmor` | character | `true` while it cannot be stunned or knocked down. `Stun`, `Ragdoll` and `Knockback` check it | the skill |
+| `Skill1ReadyAt` | Player | When the skill in slot 1 is ready again, in `Workspace:GetServerTimeNow()` time | `SkillServer` |
+
+## Config (`CombatConfig.Skills`)
+Chosen by the owner: `WindUp`, `HoldTime`, `ThrowKnockdownTime` and `OthersKnockdownTime`. `Cooldown`, the area and the damage were
+proposed and accepted for now. **Every other value is provisional.**
+
+| Key | Value | Meaning |
+|---|---|---|
+| `BufferTime` | 0.3 | Seconds a press is kept while a punch or dash is still running. For all skills |
+| `ShockGrab.Cooldown` | 15 | Seconds, from the press |
+| `ShockGrab.WindUp` | 0.3 | Seconds from the press to the pull |
+| `ShockGrab.AreaSide` | 14 | Studs, each side of the square. The far corner is 1.41 times as far |
+| `ShockGrab.AreaHeight` | 8 | Studs, half above and half below the user's centre |
+| `ShockGrab.PullTime` | 0.15 | Seconds until the held target is in front of the user |
+| `ShockGrab.HoldDistance` | 3 | Studs between the two centres |
+| `ShockGrab.HoldTime` | 1 | Seconds of shocking, after `PullTime` |
+| `ShockGrab.ShockDamage` | 6 | Total over `HoldTime` |
+| `ShockGrab.ShockTicks` | 4 | Parts `ShockDamage` is dealt in (1.5 each) |
+| `ShockGrab.ThrowDamage` | 4 | Dealt at the throw |
+| `ShockGrab.ThrowKnockdownTime` | 2 | Seconds from the throw until the target stands up |
+| `ShockGrab.ThrowSpeed`, `ThrowLift`, `ThrowTime` | 35, 22, 0.25 | Studs per second backwards and upwards, seconds. It lands about 14 studs behind the user |
+| `ShockGrab.OthersDamage` | 5 | Damage to everyone who is pulled but not held |
+| `ShockGrab.OthersKnockdownTime` | 1 | Seconds from the pull until they stand up |
+| `ShockGrab.OthersFlyTime` | 0.35 | Seconds they are pushed |
+| `ShockGrab.OthersDistance` | 10 | Studs behind the user where the push ends. They slide a few studs farther |
+| `ShockGrab.OthersSpread` | 0.5 | Share of their sideways distance they keep |
+| `ShockGrab.OthersLift`, `OthersEndSpeed` | 6, 12 | Studs per second upwards, and backwards when let go |
+| `ShockGrab.ThrowSpin` | 4 | Radians per second, tips thrown targets over |
+| `ShockGrab.BlockedStun` | 0.5 | Seconds the user is stunned when blocked with nobody held |
+
+The red area follows `HitboxDebug.Visible`. If that is turned off, this skill needs another way to show its area during the wind-up.
+
+## Adding the animations
+Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedStorage.Animations.Skills.ShockGrab`. No code change is needed.
+| Name | On | Plays |
+|---|---|---|
+| `Cast` | user | Once, from the press. The pull comes 0.3 seconds in |
+| `Hold` | user | Looped, from the pull to the throw (1.15 seconds) |
+| `Held` | target | Looped, for the same time |
+| `Throw` | user | Once, at the moment of the throw. The user can already move |
+
+## Adding a skill
+1. Add its numbers to `CombatConfig.Skills.<Id>`. `Cooldown` is required.
+2. Create the ModuleScript `ServerScriptService.Combat.Skills.<Id>` with `Run(character, defer)`. It may wait, and the user cannot act until it
+   returns. Pass every undo step to `defer(function() ... end)`: these always run at the end, also after an error.
+3. Put it in a slot in `CharacterKits`.
+4. For a new slot, add `ReplicatedStorage.Inputs.CombatContext.Skill<slot>` (bindings `Keyboard` and `Touch`) and `StarterGui.CombatGui.Skill<slot>Button`.
+
+Every skill must follow the rules for attacks: `Block.Check` (`block.md`), `HealthService.ApplyDamage`, `EscapeCooldown.CountHit` (`dash.md`).
+Useful here:
+- `Hitbox.GetTargets(attacker, cframe, size, hideBox, includeDown)`: `includeDown = true` also returns characters that are knocked down.
+- `Knockback.Throw(target, speed, endSpeed, pushTime, spin, knockdownTime)` throws with any velocity. It also works on a lying target.

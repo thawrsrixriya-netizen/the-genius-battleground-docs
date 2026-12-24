@@ -157,10 +157,10 @@ function Ragdoll.IsGettingUp(character: Model): boolean
 end
 
 -- Makes a living character limp, then lets it get up again. Does not stop it from attacking: use Stun for that.
--- A new knockdown never shortens one that is already running.
+-- A new knockdown never shortens one that is already running. Does nothing to a character with the attribute SuperArmor.
 function Ragdoll.Knockdown(character: Model, duration: number)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
+	if not humanoid or humanoid.Health <= 0 or character:GetAttribute("SuperArmor") then
 		return
 	end
 

@@ -52,6 +52,7 @@ local function canAct(character: Model, humanoid: Humanoid): boolean
 		and humanoid.Health > 0
 		and character:GetAttribute("Stunned") ~= true
 		and character:GetAttribute("KnockedDown") ~= true
+		and character:GetAttribute("UsingSkill") == nil
 end
 
 -- Uses the movement input (keys, thumbstick or touch) as seen from the camera. No input means forward.
@@ -102,7 +103,7 @@ local function findTarget(character: Model, root: BasePart, facing: CFrame, rema
 		if not other or not humanoid or not otherRoot then
 			continue
 		end
-		if humanoid.Health <= 0 or other:GetAttribute("KnockedDown") == true then
+		if humanoid.Health <= 0 or other:GetAttribute("KnockedDown") == true or other:GetAttribute("Grabbed") == true then
 			continue
 		end
 

@@ -20,10 +20,10 @@ function Stun.IsStunned(character: Model): boolean
 	return character:GetAttribute("Stunned") == true
 end
 
--- A new stun never shortens one that is already running.
+-- A new stun never shortens one that is already running. Does nothing to a character with the attribute SuperArmor.
 function Stun.Apply(character: Model, duration: number)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
+	if not humanoid or humanoid.Health <= 0 or character:GetAttribute("SuperArmor") then
 		return
 	end
 

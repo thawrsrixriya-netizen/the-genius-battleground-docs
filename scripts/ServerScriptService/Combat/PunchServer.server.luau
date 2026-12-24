@@ -34,9 +34,12 @@ type PunchState = {
 
 local states: { [Player]: PunchState } = {}
 
--- Returns the character's root only while it is alive and not stunned.
+-- Returns the character's root only while it is alive, not stunned and not using a skill.
 local function getActiveRoot(character: Model?): BasePart?
 	if not character or not character:IsDescendantOf(workspace) or Stun.IsStunned(character) then
+		return nil
+	end
+	if character:GetAttribute("UsingSkill") then
 		return nil
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")

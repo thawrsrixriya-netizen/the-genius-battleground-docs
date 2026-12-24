@@ -1,0 +1,52 @@
+--!strict
+-- Sends skill presses to the server and shows this player's skills and their cooldowns on the combat HUD.
+-- A slot works once ReplicatedStorage.Inputs.CombatContext.Skill<slot> exists. Its touch button is CombatGui.Skill<slot>Button.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CharacterKits = require(Shared:WaitForChild("CharacterKits"))
+local CombatConfig = require(Shared:WaitForChild("CombatConfig"))
+local CombatHud = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("CombatHud"))
+
+local context = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("CombatContext")
+local skillRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Skill") :: RemoteEvent
+local player = Players.LocalPlayer :: Player
+local combatGui = player:WaitForChild("PlayerGui"):WaitForChild("CombatGui")
+
+local function setUp(slot: string, skill: CharacterKits.Skill)
+	local hudSlot = slot :: CombatHud.SlotName
+	CombatHud.SetSlot(hudSlot, skill.DisplayName)
+
+	local action = context:WaitForChild("Skill" .. slot) :: InputAction
+	action.Pressed:Connect(function()
+		skillRemote:FireServer(slot)
+	end)
+
+	-- The server sets this when it accepts the press
+	local attribute = `Skill{slot}ReadyAt`
+	local function updateCooldown()
+		local readyAt = player:GetAttribute(attribute)
+		if type(readyAt) == "number" then
+			CombatHud.ShowSlotCooldown(hudSlot, readyAt, (CombatConfig.Skills :: any)[skill.Id].Cooldown)
+		end
+	end
+	player:GetAttributeChangedSignal(attribute):Connect(updateCooldown)
+	updateCooldown()
+
+	-- The binding must point at this player's own copy of the button, not the one in StarterGui
+	local button = combatGui:WaitForChild(`Skill{slot}Button`) :: TextButton
+	local touchBinding = action:WaitForChild("Touch") :: InputBinding
+	touchBinding.UIButton = button
+	local function updateButton()
+		button.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateButton)
+	updateButton()
+end
+
+for slot, skill in CharacterKits.GetKit(player) do
+	task.spawn(setUp, slot, skill)
+end

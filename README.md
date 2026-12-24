@@ -18,7 +18,7 @@ for any AI assistant or developer working on the game. It is separate from every
 - `.github/ISSUE_TEMPLATE/change-report.md`: template for reporting a big change made by someone else
 
 ## Current state
-- Latest documented place version: 49 (2026-12-24).
+- Latest documented place version: 50 (2026-12-24).
 - Genre: open-arena PvP battlegrounds, free-for-all, no rounds.
 - Body type: R6 for every character, both players and dummies. Make animations for R6.
 - Built so far: R6 player spawning (`systems/player-spawning.md`), three training dummies (plain, blocking, blocking with a counter punch that knocks down) and a shared damage function that supports decimals (`systems/training-dummy.md`).
@@ -28,6 +28,7 @@ for any AI assistant or developer working on the game. It is separate from every
 - Dash: forward with a punch, back, left and right, steered with the camera (`systems/dash.md`). No animations yet, and only partly tested.
 - Escape dash: a dash pressed while knocked down, with its own 30-second cooldown that gets shorter as the player is hit (`systems/dash.md`).
 - Block: hold `F` to stop attacks from the front and stun the attacker (`systems/block.md`). No animation yet; a blue shield shows it.
-- Combat HUD: dash cooldown icons, four skill slots, an `R` slot and an ultimate bar (`systems/combat-hud.md`). Only the dash icons show real values; the rest are placeholders.
+- Skills: slot 1 (`1`) is the Shock Grab, which pulls everyone in a square ahead, shocks the nearest and throws them behind the user (`systems/skills.md`). Every player has it, because there is no character selection yet. No animations yet.
+- Combat HUD: dash cooldown icons, four skill slots, an `R` slot and an ultimate bar (`systems/combat-hud.md`). The dash icons and skill slot 1 show real values; the rest are placeholders.
 - Maximum health is 100 for now.
-- Not built yet: punch, slam, uppercut, dash and block animations, skills, ultimates, playable characters, money, kills and emotes.
+- Not built yet: punch, slam, uppercut, dash, block and skill animations, skill slots 2 to 4 and `R`, ultimates, playable characters, money, kills and emotes.

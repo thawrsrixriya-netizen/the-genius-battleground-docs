@@ -110,6 +110,44 @@ return {
 		},
 	},
 
+	Skills = {
+		BufferTime = 0.3, -- a skill pressed this many seconds before a punch or dash is over still comes out
+
+		-- Tesla, slot 1: pulls everyone in a square ahead, shocks the nearest and throws everyone behind the user
+		ShockGrab = {
+			Cooldown = 15, -- seconds, from the press, also when it hits nobody or is interrupted
+			WindUp = 0.3, -- seconds the area is shown before the pull. Being hit during it cancels the skill
+
+			-- The area is a square standing on one corner; that corner is the user
+			AreaSide = 14, -- studs, each side. The far corner is AreaSide * 1.41 = 20 studs ahead
+			AreaHeight = 8, -- studs, half above and half below the user's centre
+
+			-- The nearest target that does not block is held
+			PullTime = 0.15, -- seconds until it is in front of the user
+			HoldDistance = 3, -- studs between the two centres while held
+			HoldTime = 1, -- seconds it is held and shocked, after PullTime
+			ShockDamage = 6, -- in total over HoldTime
+			ShockTicks = 4, -- how many hits ShockDamage is split into
+			ThrowDamage = 4,
+			ThrowKnockdownTime = 2, -- seconds from the throw until it gets up, flight included
+			ThrowSpeed = 35, -- studs per second, backwards
+			ThrowLift = 22, -- studs per second, upwards
+			ThrowTime = 0.25, -- seconds the push lasts
+
+			-- Everyone else in the area
+			OthersDamage = 5,
+			OthersKnockdownTime = 1, -- seconds from the pull until they get up, flight included
+			OthersFlyTime = 0.35, -- seconds they need to arrive behind the user
+			OthersDistance = 10, -- studs behind the user
+			OthersSpread = 0.5, -- share of their sideways distance to the user that they keep (0 = all in one line)
+			OthersLift = 6, -- studs per second, upwards
+			OthersEndSpeed = 12, -- studs per second backwards when they are let go
+
+			ThrowSpin = 4, -- radians per second, tips a thrown target over
+			BlockedStun = 0.5, -- seconds the user is stunned when it was blocked and nobody is held
+		},
+	},
+
 	Block = {
 		FrontAngle = 180, -- degrees in front of the blocker that are protected (180 = the whole front half)
 		WalkSpeedMultiplier = 0.5, -- the blocker's walk speed (0.5 = 50%)
