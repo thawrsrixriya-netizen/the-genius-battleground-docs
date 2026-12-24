@@ -16,6 +16,7 @@ Hold `F`, or the on-screen `BLOCK` button (shown only while `PreferredInput` is 
 | Attack into a block | Result |
 |---|---|
 | Slam (punch 4 in the air, `punch-chain.md`) | Not blocked: full damage and knockdown, and the attacker is not stunned |
+| Uppercut (punch 4 with punch and jump held, `punch-chain.md`) | Blocked like a normal punch, and the attacker is stunned |
 | Normal punch, all four | Attacker stunned for `Block.PunchStun`. The punch still counts as a step of the chain |
 | Forward dash | Counts as a missed dash: the dash ends and the attacker is stunned for `Dash.ForwardMissStun` |
 

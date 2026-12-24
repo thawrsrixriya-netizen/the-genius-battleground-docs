@@ -2,14 +2,14 @@
 
 ## Purpose
 The normal attack: four punches in a row. The first three hold the target in place, the fourth knocks it
-back limp (ragdoll) until it gets up. Thrown in the air, the fourth is a **slam** instead: see below. The attacker walks at 50% speed while punching.
+back limp (ragdoll) until it gets up. Thrown in the air, the fourth is a **slam** instead, and while punch and jump are both held it is an **uppercut**: see below. The attacker walks at 50% speed while punching.
 There are no animations yet. Each hitbox is drawn as a see-through red box so timing and reach can be checked.
 
 ## How it works
 1. **Input:** left mouse button, or the on-screen `PUNCH` button (shown only while `PreferredInput` is `Touch`).
-   There is no gamepad binding yet. The client only fires `ReplicatedStorage.Remotes.Punch` with one boolean: is the player in the air.
+   There is no gamepad binding yet. The client only fires `ReplicatedStorage.Remotes.Punch` with two booleans: is the player in the air, and are punch and jump both held.
    While the button is held, it fires again every `HoldRepeat` seconds, so **holding works like clicking fast**: the chain runs on, and
-   jumping after punch 3 while holding makes punch 4 a slam. The server ignores presses that come too early, as always.
+   a short jump after punch 3 while holding makes punch 4 a slam. The server ignores presses that come too early, as always.
 2. **Server:** `PunchServer` decides whether the punch is allowed and which punch of the chain it is. The client never
    sends a target, position or damage.
 3. After `HitDelay`, the server checks one box in front of the attacker, once. Every living character inside is hit one time.
@@ -31,6 +31,15 @@ Details:
 - A press during a forward dash is kept and used when that dash ends with a hit. See `dash.md`.
 - Walls do not block a hit: there is no line-of-sight check.
 
+## Which punch 4 comes out
+| When punch 4 starts | Result |
+|---|---|
+| Punch held for at least `Uppercut.HoldTime`, and jump held | Uppercut |
+| Otherwise, pressed (or still held) in the air | Slam |
+| Otherwise | Normal punch 4: launches the target away |
+
+The newest press before punch 4 decides, so a button released up to about 0.2 seconds earlier can still count as held.
+
 ## Slam (punches 1 to 3, jump, punch)
 Punch 4 thrown while the attacker is in the air drives the target into the ground where it stands, instead of launching it.
 It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal punch 4) and cannot be hit meanwhile.
@@ -46,20 +55,31 @@ It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal pu
 - **Escape dash:** works against a slam as against any knockdown, if it is off cooldown. See `dash.md`.
 - The Counter Dummy never slams.
 
+## Uppercut (hold punch and jump)
+Punch 4 while both buttons are held throws the target about 12 studs straight up. It lands after about 0.75 seconds.
+- **Down time:** `Uppercut.KnockdownTime` (2.2 seconds) counts from the hit, flight included. The target cannot be hit meanwhile, not even in the air.
+- **Targets on the ground cannot be picked up:** a lying target is not hit at all, and one that is getting up takes the damage only.
+- **Holding from punch 1 works:** the attacker jumps again and again while jump is held. Punches 1 to 3 therefore use the uppercut's tall hitbox
+  while both are held; their damage and stun do not change. The attacker may be on the ground or in the air for the uppercut itself.
+- **A block stops it** and stuns the attacker, as with a normal punch 4. `Uppercut.IgnoresBlock` changes that.
+- **Input:** the client decides whether both are held. Jump is read from `Humanoid.Jump`, which the default controls keep true while jump is
+  held. It flickers at take-off and landing, so `PunchInput` ignores gaps of up to 0.1 seconds. The server cannot check it; it only selects the move.
+- **Escape dash:** works against it, also in mid-air, if it is off cooldown. See `dash.md`.
+
 ## Where things are
 | Path | Type | Role |
 |---|---|---|
 | `ReplicatedStorage.Shared.CombatConfig` | ModuleScript | All numbers, under `Punch` and `HitboxDebug` |
 | `ReplicatedStorage.Client.PunchInput` | Script (RunContext Client) | Sends presses, shows the touch button |
 | `ReplicatedStorage.Inputs.CombatContext.Punch` | InputAction | Bindings `Mouse` and `Touch` |
-| `ReplicatedStorage.Remotes.Punch` | RemoteEvent | Client to server, one boolean: is the player in the air |
-| `ReplicatedStorage.Animations.Punch` | Folder | `Punch1` to `Punch4` and `Slam`, Animation objects with empty ids |
+| `ReplicatedStorage.Remotes.Punch` | RemoteEvent | Client to server, two booleans: is the player in the air, are punch and jump both held |
+| `ReplicatedStorage.Animations.Punch` | Folder | `Punch1` to `Punch4`, `Slam` and `Uppercut`, Animation objects with empty ids |
 | `StarterGui.CombatGui.PunchButton` | TextButton | Touch button |
 | `ServerScriptService.Combat.PunchServer` | Script | Chain, timing, hit check |
 | `ServerScriptService.Combat.PunchHit` | ModuleScript | `PunchHit.Apply` (block check, damage, stun, knockback) and `PunchHit.PlayAnimation`. Shared with the counter dummy |
 | `ServerScriptService.Combat.Hitbox` | ModuleScript | `Hitbox.GetTargets` |
 | `ServerScriptService.Combat.Stun` | ModuleScript | `Stun.Apply`, `Stun.Clear`, `Stun.IsStunned` |
-| `ServerScriptService.Combat.Knockback` | ModuleScript | `Knockback.Launch`, used by punch 4 and the forward dash. `Knockback.Slam`, used by the slam. `Knockback.Recover`, used by the escape dash |
+| `ServerScriptService.Combat.Knockback` | ModuleScript | `Knockback.Launch`, used by punch 4 and the forward dash. `Knockback.Slam`, used by the slam. `Knockback.Uppercut`, used by the uppercut. `Knockback.Recover`, used by the escape dash |
 | `ServerScriptService.Combat.MoveSpeed` | ModuleScript | `MoveSpeed.Set`, the only place that changes `WalkSpeed` |
 | `ServerScriptService.Combat.Ragdoll` | ModuleScript | `Ragdoll.Knockdown`, see `player-spawning.md` |
 
@@ -72,7 +92,7 @@ It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal pu
 | `Punching` | From the start of a punch until its hit check is over | `PunchServer` |
 
 ## Config (`CombatConfig`)
-`Punch.Damage`, `Punch.WalkSpeedMultiplier`, `Punch.Slam.KnockdownTime` and `Punch.Slam.IgnoresBlock` were chosen by the owner. **Every other value is provisional** and may change after playtesting.
+`Punch.Damage`, `Punch.WalkSpeedMultiplier`, `Punch.Slam.KnockdownTime`, `Punch.Slam.IgnoresBlock` and `Punch.Uppercut.KnockdownTime` were chosen by the owner. **Every other value is provisional** and may change after playtesting.
 
 | Key | Value | Meaning |
 |---|---|---|
@@ -103,6 +123,16 @@ It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal pu
 | `Punch.Slam.PushSpeed` | 5 | Studs per second away from the attacker. The target lands 1 to 2 studs away |
 | `Punch.Slam.PushTime` | 0.15 | Seconds the push lasts |
 | `Punch.Slam.Spin` | 10 | Radians per second, lays the target flat during the push |
+| `Punch.Uppercut.HoldTime` | 0.25 | Seconds the punch button must be held to count as held. Keeps a click in the air a slam |
+| `Punch.Uppercut.Damage` | 4 | Damage of the uppercut, instead of the last entry of `Punch.Damage` |
+| `Punch.Uppercut.KnockdownTime` | 2.2 | Seconds from the hit until the target stands up, flight included |
+| `Punch.Uppercut.IgnoresBlock` | false | `true` lets it go through a block like the slam |
+| `Punch.Uppercut.HitboxSize` | 5, 12, 5 | Width, height and depth in studs. Also used by punches 1 to 3 while both buttons are held |
+| `Punch.Uppercut.HitboxDrop` | 3.5 | Studs the box centre is below the attacker's centre. `HitboxDistance` applies too |
+| `Punch.Uppercut.UpSpeed` | 45 | Studs per second upwards |
+| `Punch.Uppercut.PushSpeed` | 4 | Studs per second away from the attacker. The target lands about 2 to 7 studs away |
+| `Punch.Uppercut.PushTime` | 0.15 | Seconds the push lasts |
+| `Punch.Uppercut.Spin` | 2.5 | Radians per second, tips the target over during the push |
 | `HitboxDebug.Visible` | true | **Set to `false` to hide every red box.** Hits still work |
 | `HitboxDebug.ShowTime` | 0.15 | Seconds each red box stays visible |
 
@@ -113,7 +143,7 @@ Keep `SlowTime` longer than `Interval`, or the attacker speeds up briefly betwee
 ## Adding the animations
 1. Make them for **R6**. The moment of contact should be 0.15 seconds in (`HitDelay`).
    Punches 1 to 3 should read well within 0.4 seconds, because the next punch can start then.
-2. Put each asset id in the `AnimationId` of `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`, and `Slam`.
+2. Put each asset id in the `AnimationId` of `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`, `Slam` and `Uppercut`.
    The experience must have permission to use the animation asset, otherwise it will not play.
 3. No code change is needed. The server plays them at priority `Action`, not looped. An empty id is skipped.
 
@@ -150,6 +180,7 @@ end
 - `Knockback.Launch(target, direction)` stuns the target, makes it limp and pushes it away, with the `Punch.Knock...` values.
   `direction` is a horizontal unit vector. Check `Ragdoll.IsGettingUp(target)` first.
 - `Knockback.Slam(target, direction)` is the same but slams the target down on the spot, with the `Punch.Slam` values.
+- `Knockback.Uppercut(target, direction)` throws the target up, with the `Punch.Uppercut` values.
 - `Knockback.Recover(target)` ends a launch early: no more push or stun, and the target stands up.
 - `MoveSpeed.Set(humanoid, "MyEffect", 0.5)` slows a character, and `MoveSpeed.Set(humanoid, "MyEffect", nil)` ends it.
   Several effects multiply together. `"Punch"` and `"Stun"` are already used as names. **Do not write `WalkSpeed` directly.**

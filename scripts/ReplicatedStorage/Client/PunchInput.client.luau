@@ -3,6 +3,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local CombatConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatConfig"))
@@ -20,14 +21,34 @@ local function isInAir(): boolean
 	return state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall
 end
 
+local JUMP_GRACE = 0.1 -- seconds Humanoid.Jump may be false while jump still counts as held
+local jumpSeenAt = 0
+
+-- The default controls keep Humanoid.Jump true while jump is held, on every device.
+-- It drops to false for a few frames at each take-off and landing, so the last time it was true is what counts.
+RunService.Heartbeat:Connect(function()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Jump then
+		jumpSeenAt = os.clock()
+	end
+end)
+
+local function isJumpHeld(): boolean
+	return os.clock() - jumpSeenAt <= JUMP_GRACE
+end
+
 local holdId = 0 -- counts presses, so an old hold never runs next to a newer one
 
 -- Holding works like clicking fast: the server ignores presses that come too early
 punchAction.Pressed:Connect(function()
 	holdId += 1
 	local thisHold = holdId
+	local pressedAt = os.clock()
 	repeat
-		punchRemote:FireServer(isInAir())
+		-- Holding punch and jump together makes the last punch an uppercut
+		local holdsPunch = os.clock() - pressedAt >= CombatConfig.Punch.Uppercut.HoldTime
+		punchRemote:FireServer(isInAir(), holdsPunch and isJumpHeld())
 		task.wait(CombatConfig.Punch.HoldRepeat)
 	until holdId ~= thisHold or not punchAction:GetState()
 end)

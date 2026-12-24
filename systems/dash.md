@@ -61,7 +61,7 @@ stop a cheating client from moving itself.
 
 ## Escape dash
 The same button and directions, pressed while `KnockedDown` is set (from the launch until standing up). It does not work during a plain stun.
-It works the same after a slam (`punch-chain.md`), which has a longer `KnockedDown`.
+It works the same after a slam or an uppercut (`punch-chain.md`), which have a longer `KnockedDown`. Out of an uppercut it also works in mid-air.
 - The character gets up at once and dashes. Distance, duration and steering are those of the normal dash in that direction.
   `Q` alone is forward, where the camera looks.
 - It never punches, in any direction: no hit, no lock-on, no miss stun, and no slowing down at the end. A normal punch can be thrown during it.

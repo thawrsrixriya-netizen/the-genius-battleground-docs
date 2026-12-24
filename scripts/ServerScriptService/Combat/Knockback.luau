@@ -1,5 +1,5 @@
 --!strict
--- Launches a character away or slams it down: limp, stunned and lying for a while. Server only. Shared by every attack that knocks down.
+-- Launches a character away, slams it down or throws it up: limp, stunned and lying for a while. Server only. Shared by every attack that knocks down.
 -- Strength and times are in CombatConfig.Punch.
 
 local Debris = game:GetService("Debris")
@@ -58,6 +58,15 @@ function Knockback.Slam(target: Model, direction: Vector3)
 	Ragdoll.Knockdown(target, slam.KnockdownTime)
 	local speed = direction * slam.PushSpeed - Vector3.yAxis * slam.DownSpeed
 	push(target, direction, speed, slam.Spin, slam.PushTime)
+end
+
+-- Throws the target almost straight up. KnockdownTime includes the flight. Same rules as Launch.
+function Knockback.Uppercut(target: Model, direction: Vector3)
+	local uppercut = config.Uppercut
+	Stun.Apply(target, uppercut.KnockdownTime)
+	Ragdoll.Knockdown(target, uppercut.KnockdownTime)
+	local speed = direction * uppercut.PushSpeed + Vector3.yAxis * uppercut.UpSpeed
+	push(target, direction, speed, uppercut.Spin, uppercut.PushTime)
 end
 
 -- Ends a launch early: stops the push and the stun and puts the target on its feet.

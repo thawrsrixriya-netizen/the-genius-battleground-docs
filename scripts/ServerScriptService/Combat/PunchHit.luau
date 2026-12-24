@@ -16,11 +16,14 @@ local config = CombatConfig.Punch
 local lastStep = #config.Damage
 local animations = ReplicatedStorage.Animations.Punch
 
+-- Special versions of the last punch. Each has its own numbers in CombatConfig.Punch and its own animation.
+export type Finisher = "Slam" | "Uppercut"
+
 local PunchHit = {}
 
--- Plays ReplicatedStorage.Animations.Punch.Punch<step>, or Slam. Does nothing while its AnimationId is empty.
-function PunchHit.PlayAnimation(character: Model, step: number, isSlam: boolean?)
-	local animation = animations:FindFirstChild(if isSlam then "Slam" else "Punch" .. step) :: Animation?
+-- Plays ReplicatedStorage.Animations.Punch.Punch<step>, Slam or Uppercut. Does nothing while its AnimationId is empty.
+function PunchHit.PlayAnimation(character: Model, step: number, finisher: Finisher?)
+	local animation = animations:FindFirstChild(finisher or "Punch" .. step) :: Animation?
 	local animator = character:FindFirstChild("Animator", true) :: Animator?
 	if not animation or animation.AnimationId == "" or not animator then
 		return
@@ -35,14 +38,16 @@ function PunchHit.PlayAnimation(character: Model, step: number, isSlam: boolean?
 end
 
 -- step is the punch of the chain, 1 to 4. origin is where the attacker stands and faces.
--- isSlam turns the punch into the slam (CombatConfig.Punch.Slam).
-function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, step: number, isSlam: boolean?)
-	local damage = if isSlam then config.Slam.Damage else config.Damage[step]
+-- finisher turns the punch into the slam or the uppercut.
+function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, step: number, finisher: Finisher?)
+	local special = if finisher == "Slam" then config.Slam elseif finisher == "Uppercut" then config.Uppercut else nil
+	local damage = if special then special.Damage else config.Damage[step]
+	local ignoresBlock = special ~= nil and special.IgnoresBlock
 	local wasBlocked = false
 	for _, target in targets do
-		-- Block.Check is also called for a slam, because it reports the attack to Block.Attacked
+		-- Block.Check is also called for an attack that ignores blocks, because it reports the attack to Block.Attacked
 		local isBlocked = Block.Check(target, attacker, origin.Position)
-		if isBlocked and not (isSlam and config.Slam.IgnoresBlock) then
+		if isBlocked and not ignoresBlock then
 			wasBlocked = true
 			continue
 		end
@@ -51,8 +56,10 @@ function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, ste
 			EscapeCooldown.CountHit(target, attacker)
 		end
 		if dealt > 0 and not Ragdoll.IsGettingUp(target) then
-			if isSlam then
+			if finisher == "Slam" then
 				Knockback.Slam(target, origin.LookVector)
+			elseif finisher == "Uppercut" then
+				Knockback.Uppercut(target, origin.LookVector)
 			elseif step == lastStep then
 				Knockback.Launch(target, origin.LookVector)
 			else

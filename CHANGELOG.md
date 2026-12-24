@@ -9,6 +9,28 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 46): Uppercut, punch 4 while holding punch and jump
+- Requested by the owner. If the punch button and jump are **both held** when punch 4 comes out, it throws the target straight up instead of
+  launching it. The target is down for 2.2 seconds (owner's number), and a target lying on the ground cannot be picked up (owner's rule).
+- **Changes the slam input of version 43:** with punch held, jump must now be released before punch 4 to get a slam. If jump is still held, it
+  is an uppercut. A separate click in the air is always a slam, even with jump held, unless that button is held for 0.25 seconds or more.
+- Punches 1 to 3 use the tall uppercut hitbox while both are held. The attacker keeps jumping then, and in the first test punch 3 passed over the target.
+- **Proposals, not approved yet:** 4 damage, about 12 studs high, a block stops it and stuns the attacker (as for a normal punch 4), and the
+  2.2 seconds count from the hit, so about 0.75 of them are flight.
+- **Scripts changed:** `ReplicatedStorage.Client.PunchInput`, `ReplicatedStorage.Shared.CombatConfig`, `ServerScriptService.Combat.PunchServer`,
+  `PunchHit`, `Knockback` (new `Uppercut`). The previous versions are in `ServerStorage.Backups.Combat_v43`.
+- **Config keys added:** everything under `Punch.Uppercut`. **Remote changed:** `ReplicatedStorage.Remotes.Punch` carries a second boolean, whether
+  punch and jump are both held. **Instance added:** `ReplicatedStorage.Animations.Punch.Uppercut` (empty id). **Attributes:** none.
+- **Tested in Play mode (one player, simulated key and mouse input):** holding both from the start and only from after punch 3 on the plain dummy;
+  holding punch with a short jump (slam); clicking in the air with jump held (slam); holding punch alone (normal punch 4); an uppercut into the
+  front of the Block Dummy (blocked, attacker stunned) and from behind (hits); nothing found while the target lies; a target getting up (damage
+  only); a player being thrown up, landing and getting up; the escape dash in mid-air. The last four were started by a test script.
+- **Not tested:** player against player, network delay, the touch and gamepad jump buttons, an uppercut during or just after a dash, low ceilings,
+  the Counter Dummy, a live (published) server.
+- Versions 44 and 45 have no entries here. Before this change every script was still the same as in version 43.
+- **Impact:** a new animation slot, `ReplicatedStorage.Animations.Punch.Uppercut` (R6, contact 0.15 seconds in). The optional last argument of
+  `PunchHit.Apply` and `PunchHit.PlayAnimation` is now `"Slam"`, `"Uppercut"` or nil instead of a boolean. Calls without it need no change.
+
 ## 2026-12-24 (place version 43): Slam goes through blocks, hold to punch
 - Requested by the owner after the slam was added: the target lies for 2 seconds instead of 2.5, a block does not stop the slam, and holding the
   punch button does the same as clicking fast.

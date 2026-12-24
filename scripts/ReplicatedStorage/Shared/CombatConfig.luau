@@ -45,6 +45,20 @@ return {
 			PushTime = 0.15, -- seconds the push lasts
 			Spin = 10, -- radians per second, lays the target flat during the push
 		},
+
+		-- The last punch while punch and jump are both held: throws the target straight up. Wins over the slam
+		Uppercut = {
+			HoldTime = 0.25, -- seconds the punch button must be held to count as holding, so a click in the air stays a slam
+			Damage = 4, -- replaces the last entry of Damage
+			KnockdownTime = 2.2, -- seconds from the hit, flight included, until the target gets up; it cannot be hit
+			IgnoresBlock = false, -- true: a block does not stop the uppercut
+			HitboxSize = Vector3.new(5, 12, 5), -- studs: width, height, depth. Tall, because holding jump puts the attacker in the air
+			HitboxDrop = 3.5, -- studs the centre of the box is below the attacker's centre
+			UpSpeed = 45, -- studs per second, upwards
+			PushSpeed = 4, -- studs per second, away from the attacker
+			PushTime = 0.15, -- seconds the push lasts
+			Spin = 2.5, -- radians per second, tips the target over during the push
+		},
 	},
 
 	Dash = {

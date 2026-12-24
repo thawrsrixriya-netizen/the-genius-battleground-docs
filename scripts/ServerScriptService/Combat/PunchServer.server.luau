@@ -1,6 +1,7 @@
 --!strict
--- Runs the normal punch chain. Clients only send "I pressed punch" and whether they were in the air;
--- timing, hits and damage are decided here. The last punch thrown in the air is a slam.
+-- Runs the normal punch chain. Clients only send "I pressed punch", whether they were in the air and whether they hold
+-- punch and jump; timing, hits and damage are decided here.
+-- The last punch is an uppercut while both are held, otherwise a slam when thrown in the air.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,6 +29,7 @@ type PunchState = {
 	pressedInAir: boolean, -- the client says it was in the air when it pressed
 	seenInAir: boolean, -- the server saw it in the air too, since the press
 	lowestY: number, -- lowest height of the attacker since the press
+	holdsBoth: boolean, -- the newest press says punch and jump are both held
 }
 
 local states: { [Player]: PunchState } = {}
@@ -86,11 +88,13 @@ local function punch(player: Player, state: PunchState)
 	state.startedAt = now
 	state.readyAt = now + (if step == lastStep then config.FinisherRest else config.Interval)
 
-	local wantsSlam = step == lastStep and state.pressedInAir
+	local holdsBoth = state.holdsBoth -- read once: later presses change it during the wind-up
+	local wantsUppercut = step == lastStep and holdsBoth
+	local wantsSlam = step == lastStep and state.pressedInAir and not wantsUppercut
 	lookForJump(character, state)
 
 	slowAttacker(character, state)
-	PunchHit.PlayAnimation(character, step, wantsSlam)
+	PunchHit.PlayAnimation(character, step, if wantsUppercut then "Uppercut" elseif wantsSlam then "Slam" else nil)
 	character:SetAttribute("Punching", true) -- a block pressed now goes up after the hit check
 	task.wait(config.HitDelay)
 
@@ -102,9 +106,17 @@ local function punch(player: Player, state: PunchState)
 	end
 
 	lookForJump(character, state)
-	local isSlam = wantsSlam and state.seenInAir
-	local offset = CFrame.new(0, if isSlam then -config.Slam.HitboxDrop else 0, -config.HitboxDistance)
-	local size = if isSlam then config.Slam.HitboxSize else config.HitboxSize
+	local finisher: PunchHit.Finisher? = nil
+	local drop, size = 0, config.HitboxSize
+	if holdsBoth then
+		-- Punches 1 to 3 use the tall box too: the attacker keeps jumping while jump is held and would miss over the target
+		finisher = if wantsUppercut then "Uppercut" else nil
+		drop, size = config.Uppercut.HitboxDrop, config.Uppercut.HitboxSize
+	elseif wantsSlam and state.seenInAir then
+		finisher = "Slam"
+		drop, size = config.Slam.HitboxDrop, config.Slam.HitboxSize
+	end
+	local offset = CFrame.new(0, -drop, -config.HitboxDistance)
 	local origin = root.CFrame
 	local targets: { Model }
 	if AttackPose.Get(character) then
@@ -117,7 +129,7 @@ local function punch(player: Player, state: PunchState)
 		targets = Hitbox.GetTargets(character, origin * offset, size)
 	end
 
-	PunchHit.Apply(character, targets, origin, step, isSlam)
+	PunchHit.Apply(character, targets, origin, step, finisher)
 	character:SetAttribute("Punching", nil)
 end
 
@@ -127,15 +139,25 @@ local function isLunging(player: Player): boolean
 	return character ~= nil and character:GetAttribute("Dashing") == "Forward"
 end
 
-punchRemote.OnServerEvent:Connect(function(player: Player, inAir: unknown)
+punchRemote.OnServerEvent:Connect(function(player: Player, inAir: unknown, holdsBoth: unknown)
 	local state = states[player]
 	if not state then
-		state = { step = 0, startedAt = 0, readyAt = 0, queued = false, pressedInAir = false, seenInAir = false, lowestY = math.huge }
+		state = {
+			step = 0,
+			startedAt = 0,
+			readyAt = 0,
+			queued = false,
+			pressedInAir = false,
+			seenInAir = false,
+			lowestY = math.huge,
+			holdsBoth = false,
+		}
 		states[player] = state
 	end
 	if state.queued then
 		-- Pressed again after jumping: the waiting punch counts as pressed in the air
 		state.pressedInAir = state.pressedInAir or inAir == true
+		state.holdsBoth = holdsBoth == true
 		return
 	end
 
@@ -144,6 +166,7 @@ punchRemote.OnServerEvent:Connect(function(player: Player, inAir: unknown)
 		return
 	end
 	state.pressedInAir = inAir == true
+	state.holdsBoth = holdsBoth == true
 	state.seenInAir = false
 	state.lowestY = math.huge
 	lookForJump(player.Character, state)
