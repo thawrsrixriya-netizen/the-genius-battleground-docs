@@ -52,7 +52,7 @@ return {
 			Damage = 4, -- replaces the last entry of Damage
 			KnockdownTime = 2.2, -- seconds from the hit, flight included, until the target gets up; it cannot be hit
 			IgnoresBlock = false, -- true: a block does not stop the uppercut
-			HitboxSize = Vector3.new(5, 12, 5), -- studs: width, height, depth. Tall, because holding jump puts the attacker in the air
+			HitboxSize = Vector3.new(5, 12, 5), -- studs: width, height, depth. Tall, because the attacker may still be in the air
 			HitboxDrop = 3.5, -- studs the centre of the box is below the attacker's centre
 			UpSpeed = 45, -- studs per second, upwards
 			PushSpeed = 4, -- studs per second, away from the attacker

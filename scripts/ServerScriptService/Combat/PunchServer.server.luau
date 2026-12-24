@@ -88,8 +88,7 @@ local function punch(player: Player, state: PunchState)
 	state.startedAt = now
 	state.readyAt = now + (if step == lastStep then config.FinisherRest else config.Interval)
 
-	local holdsBoth = state.holdsBoth -- read once: later presses change it during the wind-up
-	local wantsUppercut = step == lastStep and holdsBoth
+	local wantsUppercut = step == lastStep and state.holdsBoth
 	local wantsSlam = step == lastStep and state.pressedInAir and not wantsUppercut
 	lookForJump(character, state)
 
@@ -108,9 +107,8 @@ local function punch(player: Player, state: PunchState)
 	lookForJump(character, state)
 	local finisher: PunchHit.Finisher? = nil
 	local drop, size = 0, config.HitboxSize
-	if holdsBoth then
-		-- Punches 1 to 3 use the tall box too: the attacker keeps jumping while jump is held and would miss over the target
-		finisher = if wantsUppercut then "Uppercut" else nil
+	if wantsUppercut then
+		finisher = "Uppercut"
 		drop, size = config.Uppercut.HitboxDrop, config.Uppercut.HitboxSize
 	elseif wantsSlam and state.seenInAir then
 		finisher = "Slam"

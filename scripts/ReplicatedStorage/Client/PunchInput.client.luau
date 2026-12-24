@@ -1,5 +1,6 @@
 --!strict
--- Sends punch presses to the server, again and again while the button is held, and shows the on-screen punch button on touch devices.
+-- Sends punch presses to the server, again and again while the button is held, stops the player from jumping meanwhile,
+-- and shows the on-screen punch button on touch devices.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,16 +24,32 @@ end
 
 local JUMP_GRACE = 0.1 -- seconds Humanoid.Jump may be false while jump still counts as held
 local jumpSeenAt = 0
+local lockedHumanoid: Humanoid? = nil -- the humanoid that cannot jump right now
 
--- The default controls keep Humanoid.Jump true while jump is held, on every device.
--- It drops to false for a few frames at each take-off and landing, so the last time it was true is what counts.
-RunService.Heartbeat:Connect(function()
+-- The player cannot jump while the punch button is held. This turns the Jumping state off instead of changing JumpHeight,
+-- because Stun saves and restores JumpHeight.
+local function updateJump()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	-- The default controls keep Humanoid.Jump true while jump is held, on every device, even when the player cannot jump.
+	-- It drops to false for a few frames at each take-off and landing, so the last time it was true is what counts.
 	if humanoid and humanoid.Jump then
 		jumpSeenAt = os.clock()
 	end
-end)
+
+	local toLock = if punchAction:GetState() then humanoid else nil
+	if toLock ~= lockedHumanoid then
+		if lockedHumanoid then
+			lockedHumanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+		end
+		if toLock then
+			toLock:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+		end
+		lockedHumanoid = toLock
+	end
+end
+
+RunService.Heartbeat:Connect(updateJump)
 
 local function isJumpHeld(): boolean
 	return os.clock() - jumpSeenAt <= JUMP_GRACE
@@ -42,6 +59,7 @@ local holdId = 0 -- counts presses, so an old hold never runs next to a newer on
 
 -- Holding works like clicking fast: the server ignores presses that come too early
 punchAction.Pressed:Connect(function()
+	updateJump() -- at once, not a frame later
 	holdId += 1
 	local thisHold = holdId
 	local pressedAt = os.clock()

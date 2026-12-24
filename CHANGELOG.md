@@ -9,7 +9,21 @@ Entry format:
 
 ---
 
-## 2026-12-24 (place version 46): Uppercut, punch 4 while holding punch and jump
+## 2026-12-24 (place version 47): No jumping while punch is held
+- Requested by the owner. While the punch button is held, the player cannot jump. Holding jump as well still gives the uppercut, now from the ground.
+- **Changes the slam input again:** a slam now needs the punch button released, then a jump, then a click in the air. Holding punch and
+  tapping jump no longer slams.
+- Punches 1 to 3 are back to the normal hitbox while both buttons are held. The tall one from version 46 was only needed because the attacker kept jumping.
+- **Scripts changed:** `ReplicatedStorage.Client.PunchInput` (turns the Humanoid's `Jumping` state off while the button is held),
+  `ServerScriptService.Combat.PunchServer`, `ReplicatedStorage.Shared.CombatConfig` (comment only). The previous versions are in `ServerStorage.Backups.Combat_v46`.
+- **Config keys, remotes and attributes:** none.
+- **Tested in Play mode (one player, simulated key and mouse input, plain dummy):** no jump at five moments of a held chain, nor with the left mouse
+  button held; jumping works again after release; uppercut with both held, on the ground and when jump was pressed first; slam by release, jump, click.
+- **Not tested:** the touch and gamepad jump buttons, dying while holding punch, player against player, network delay, a live (published) server.
+- **Impact:** scripts that need to stop or allow jumping should not switch the `Jumping` state on the client, because `PunchInput` uses it.
+
+## 2026-12-24 (place version 46)
+: Uppercut, punch 4 while holding punch and jump
 - Requested by the owner. If the punch button and jump are **both held** when punch 4 comes out, it throws the target straight up instead of
   launching it. The target is down for 2.2 seconds (owner's number), and a target lying on the ground cannot be picked up (owner's rule).
 - **Changes the slam input of version 43:** with punch held, jump must now be released before punch 4 to get a slam. If jump is still held, it

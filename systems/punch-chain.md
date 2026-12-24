@@ -8,8 +8,8 @@ There are no animations yet. Each hitbox is drawn as a see-through red box so ti
 ## How it works
 1. **Input:** left mouse button, or the on-screen `PUNCH` button (shown only while `PreferredInput` is `Touch`).
    There is no gamepad binding yet. The client only fires `ReplicatedStorage.Remotes.Punch` with two booleans: is the player in the air, and are punch and jump both held.
-   While the button is held, it fires again every `HoldRepeat` seconds, so **holding works like clicking fast**: the chain runs on, and
-   a short jump after punch 3 while holding makes punch 4 a slam. The server ignores presses that come too early, as always.
+   While the button is held, it fires again every `HoldRepeat` seconds, so **holding works like clicking fast**: the chain runs on.
+   **The player cannot jump while the button is held.** `PunchInput` turns the Humanoid's `Jumping` state off for that time. The server ignores presses that come too early, as always.
 2. **Server:** `PunchServer` decides whether the punch is allowed and which punch of the chain it is. The client never
    sends a target, position or damage.
 3. After `HitDelay`, the server checks one box in front of the attacker, once. Every living character inside is hit one time.
@@ -23,7 +23,7 @@ Details:
 - A press up to `BufferTime` too early is kept and used as soon as the next punch is allowed. Earlier presses are ignored.
 - Being stunned or dying during `HitDelay` cancels the punch.
 - The attacker walks at `WalkSpeedMultiplier` of normal speed for `SlowTime` after the start of each punch, hit or miss.
-  Jumping is not affected.
+  Jumping is only stopped while the punch button is held.
 - **While down:** a target lying limp cannot be hit at all.
 - **While getting up:** for `GetUpTime` after standing up, a hit deals its damage but does not stun or knock back.
   This includes punch 4. The target can already walk, jump and punch back.
@@ -35,12 +35,12 @@ Details:
 | When punch 4 starts | Result |
 |---|---|
 | Punch held for at least `Uppercut.HoldTime`, and jump held | Uppercut |
-| Otherwise, pressed (or still held) in the air | Slam |
+| Otherwise, pressed (or still held) in the air. Jumping needs the punch button released first | Slam |
 | Otherwise | Normal punch 4: launches the target away |
 
 The newest press before punch 4 decides, so a button released up to about 0.2 seconds earlier can still count as held.
 
-## Slam (punches 1 to 3, jump, punch)
+## Slam (punches 1 to 3, release, jump, punch)
 Punch 4 thrown while the attacker is in the air drives the target into the ground where it stands, instead of launching it.
 It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal punch 4) and cannot be hit meanwhile.
 - **When:** the attacker must be in the air (jumping or falling) when the button is pressed. Punches 1 to 3 in the air stay normal punches.
@@ -59,11 +59,11 @@ It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal pu
 Punch 4 while both buttons are held throws the target about 12 studs straight up. It lands after about 0.75 seconds.
 - **Down time:** `Uppercut.KnockdownTime` (2.2 seconds) counts from the hit, flight included. The target cannot be hit meanwhile, not even in the air.
 - **Targets on the ground cannot be picked up:** a lying target is not hit at all, and one that is getting up takes the damage only.
-- **Holding from punch 1 works:** the attacker jumps again and again while jump is held. Punches 1 to 3 therefore use the uppercut's tall hitbox
-  while both are held; their damage and stun do not change. The attacker may be on the ground or in the air for the uppercut itself.
+- **Holding from punch 1 works:** the attacker stays on the ground, because holding punch stops jumping. If jump was pressed first, the attacker
+  finishes that jump. The hitbox is tall, so the uppercut also hits from the air.
 - **A block stops it** and stuns the attacker, as with a normal punch 4. `Uppercut.IgnoresBlock` changes that.
 - **Input:** the client decides whether both are held. Jump is read from `Humanoid.Jump`, which the default controls keep true while jump is
-  held. It flickers at take-off and landing, so `PunchInput` ignores gaps of up to 0.1 seconds. The server cannot check it; it only selects the move.
+  held, even while jumping is turned off. It flickers at take-off and landing, so `PunchInput` ignores gaps of up to 0.1 seconds. The server cannot check it; it only selects the move.
 - **Escape dash:** works against it, also in mid-air, if it is off cooldown. See `dash.md`.
 
 ## Where things are
@@ -127,7 +127,7 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 | `Punch.Uppercut.Damage` | 4 | Damage of the uppercut, instead of the last entry of `Punch.Damage` |
 | `Punch.Uppercut.KnockdownTime` | 2.2 | Seconds from the hit until the target stands up, flight included |
 | `Punch.Uppercut.IgnoresBlock` | false | `true` lets it go through a block like the slam |
-| `Punch.Uppercut.HitboxSize` | 5, 12, 5 | Width, height and depth in studs. Also used by punches 1 to 3 while both buttons are held |
+| `Punch.Uppercut.HitboxSize` | 5, 12, 5 | Width, height and depth in studs. |
 | `Punch.Uppercut.HitboxDrop` | 3.5 | Studs the box centre is below the attacker's centre. `HitboxDistance` applies too |
 | `Punch.Uppercut.UpSpeed` | 45 | Studs per second upwards |
 | `Punch.Uppercut.PushSpeed` | 4 | Studs per second away from the attacker. The target lands about 2 to 7 studs away |
