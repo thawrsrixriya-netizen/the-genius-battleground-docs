@@ -54,8 +54,8 @@ It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal pu
   or a throw, and one that has just used the escape dash. A target held by a skill (`Grabbed`) still cannot be hit.
 - `HitDelay` and `FinisherRest` are as in punch 4.
 - **Repeating it:** there is no limit.
-  - One attacker: missed punches count as steps, so the next slam can land about 2.4 seconds after the last one. The target stands up after 2,
-    so it has about 0.4 seconds in which it can move, dash or punch. Blocking does not help against the slam.
+  - One attacker: missed punches count as steps, so the next slam can land about 2.7 seconds after the last one. The target stands up after 2,
+    so it has about 0.7 seconds in which it can move, dash or punch. Blocking does not help against the slam.
   - Two or more attackers taking turns can keep a target down until it dies. Its only way out is the escape dash (30 seconds of cooldown).
 - **Goes through a block** (`Slam.IgnoresBlock`): a blocker is hit as if it did not block, and the attacker is not stunned.
   Punches 1 to 3 are still stopped by a block and stun the attacker.
@@ -107,7 +107,7 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 | `Punch.Interval` | 0.4 | Seconds from the start of one punch to the next |
 | `Punch.HitDelay` | 0.15 | Seconds from the start of a punch to its hitbox |
 | `Punch.HitStun` | 0.6 | Seconds the target is stunned after punches 1 to 3 |
-| `Punch.FinisherRest` | 1.2 | Seconds from the start of punch 4 to the next punch 1 |
+| `Punch.FinisherRest` | 1.5 | Seconds from the start of punch 4 (also a slam or uppercut, hit or miss) to the next punch 1 |
 | `Punch.ChainReset` | 1.5 | Seconds since the last punch started after which the chain restarts at punch 1 |
 | `Punch.BufferTime` | 0.2 | How early, in seconds, a press is still accepted |
 | `Punch.HoldRepeat` | 0.1 | Seconds between the presses the client sends while the button is held |
@@ -146,6 +146,8 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 
 Real timings can be a frame or two later than these values. Changes apply the next time Play starts.
 Keep `HitStun` longer than `Interval`, or the target can escape between punches.
+Keep `FinisherRest` below about 1.65. Above that, punch 3 of the next chain lands after `GetUpTime` is over, so it stuns a slammed target
+and the next slam becomes certain. A longer rest would then make repeated slams stronger.
 Keep `SlowTime` longer than `Interval`, or the attacker speeds up briefly between punches.
 
 ## Adding the animations

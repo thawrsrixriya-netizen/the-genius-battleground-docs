@@ -9,6 +9,17 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 54): Longer rest after punch 4
+- Requested by the owner instead of a limit on repeated slams: the rest after the fourth punch is a little longer. The owner left the number to us.
+- **Config key changed:** `Punch.FinisherRest` 1.2 to 1.5. It applies to a normal punch 4, a slam and an uppercut, hit or miss.
+- A target slammed again and again by one attacker now stands for about 0.7 seconds between slams instead of 0.4.
+- **Script changed:** `ReplicatedStorage.Shared.CombatConfig` only. The previous version is in `ServerStorage.Backups.Combat_v53`. **Remotes and attributes:** none.
+- **Tested in Play mode (one player, plain dummy, presses sent by a test script as fast as the server accepts them):** four slams in a row, an uppercut and
+  a normal punch 4, with the times measured.
+- **Not tested:** the list under version 53 still applies.
+- **Known:** two attackers taking turns can still keep a target down until it dies, unless it uses the escape dash.
+- **Impact:** do not raise `FinisherRest` above about 1.65 without reading the note in `systems/punch-chain.md`.
+
 ## 2026-12-24 (place version 53): Slam hits targets on the ground
 - Requested by the owner: the slam has its full effect (4 damage and a fresh 2 seconds down) on a target that is lying and on one that has just got up.
   Before, it missed lying targets and only damaged those getting up. Punches 1 to 4 and the uppercut keep the old rules, and a target held by

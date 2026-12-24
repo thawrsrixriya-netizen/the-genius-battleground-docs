@@ -15,7 +15,7 @@ return {
 		Interval = 0.4, -- seconds from one punch to the next
 		HitDelay = 0.15, -- seconds from the start of a punch to its hitbox
 		HitStun = 0.6, -- seconds the target cannot move, jump or punch after each hit
-		FinisherRest = 1.2, -- seconds from the last punch to the first punch of the next chain
+		FinisherRest = 1.5, -- seconds from the last punch (also a slam or uppercut) to the first punch of the next chain
 		ChainReset = 1.5, -- seconds without punching before the chain starts again at punch 1
 		BufferTime = 0.2, -- a press this many seconds too early is kept and used as soon as possible
 		HoldRepeat = 0.1, -- seconds between the presses sent while the button is held, like clicking fast
