@@ -3,8 +3,8 @@
 ## Purpose
 Shows the cooldowns, the ultimate bar and the skill slots at the bottom centre of the screen. Display only: it decides no gameplay.
 
-**Works now:** the dash cooldown icons and skill slot 1 (`skills.md`).
-**Placeholders:** skill slots 2 to 4, the `R` slot and the ultimate bar. They stay empty, and no keys are bound to them. The slots themselves cannot be tapped;
+**Works now:** the dash cooldown icons, skill slot 1 (`skills.md`) and the `R` slot (`lightning-mode.md`).
+**Placeholders:** skill slots 2 to 4 and the ultimate bar. They stay empty, and no keys are bound to them. The slots themselves cannot be tapped;
 on touch a skill has its own button in `StarterGui.CombatGui`.
 
 ## Layout
@@ -52,7 +52,10 @@ From a client script: `local CombatHud = require(ReplicatedStorage.Client.Combat
 |---|---|
 | `CombatHud.SetSlot(slot, skillName?, image?)` | Fills a slot. `slot` is `"1"`, `"2"`, `"3"`, `"4"` or `"R"`. Only the slot: empties it |
 | `CombatHud.ShowSlotCooldown(slot, readyAt, duration)` | Covers the slot with a dark shade that drains downward, and shows the seconds left |
+| `CombatHud.ShowSlotActive(slot, activeUntil?)` | Gives the slot a bright blue outline and shows the seconds left in blue, for a skill that stays on. `nil` turns it off early |
 | `CombatHud.SetUltimate(share)` | Fills the ultimate bar, 0 to 1 |
 | `CombatHud.ShowCooldown(id, { Rotation, Ground? }, readyAt, duration)` | A round icon. `Rotation` in degrees, 0 = up |
+
+The `R` slot is small, so its name is hidden while it shows seconds.
 
 There are no config keys. The layout constants are at the top of the module.

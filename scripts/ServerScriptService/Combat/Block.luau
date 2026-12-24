@@ -10,11 +10,11 @@ local Workspace = game:GetService("Workspace")
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local MoveSpeed = require(ServerScriptService.Combat.MoveSpeed)
 local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
+local LightningMode = require(ServerScriptService.Combat.Skills.LightningMode)
 local Stun = require(ServerScriptService.Combat.Stun)
 
 local config = CombatConfig.Block
 local animation = ReplicatedStorage.Animations.Block.Hold :: Animation
-local frontDot = math.cos(math.rad(config.FrontAngle / 2))
 
 type BlockState = {
 	stop: (() -> ())?, -- set while the block is up; takes it down
@@ -150,7 +150,8 @@ function Block.Check(target: Model, attacker: Model, origin: Vector3): boolean
 	if toAttacker.Magnitude < 0.01 or look.Magnitude < 0.01 then
 		return true
 	end
-	return look.Unit:Dot(toAttacker.Unit) >= frontDot
+	local frontAngle = math.min(config.FrontAngle * LightningMode.GetBlockAngleMultiplier(target), 360)
+	return look.Unit:Dot(toAttacker.Unit) >= math.cos(math.rad(frontAngle / 2))
 end
 
 RunService.Heartbeat:Connect(function()

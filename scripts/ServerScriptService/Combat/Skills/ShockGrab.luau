@@ -5,20 +5,17 @@
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
-local AttackPose = require(ServerScriptService.Combat.AttackPose)
 local Block = require(ServerScriptService.Combat.Block)
 local CombatAnimation = require(ServerScriptService.Combat.CombatAnimation)
 local EscapeCooldown = require(ServerScriptService.Combat.EscapeCooldown)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
 local Knockback = require(ServerScriptService.Combat.Knockback)
-local MoveSpeed = require(ServerScriptService.Combat.MoveSpeed)
-local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
+local SkillCast = require(ServerScriptService.Combat.SkillCast)
 local Stun = require(ServerScriptService.Combat.Stun)
 
 local config = CombatConfig.Skills.ShockGrab
@@ -28,57 +25,10 @@ local effectRemote = ReplicatedStorage.Remotes.SkillEffect :: RemoteEvent
 local SOLID_PARTS = { "Head", "Torso" } -- the only parts of a standing R6 body that collide
 local WALL_GAP = 2 -- studs left between the landing point of the others and a wall behind the user
 
-type Defer = (() -> ()) -> ()
-
 local ShockGrab = {}
 
 local function getRoot(character: Model): BasePart?
 	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
-end
-
-local function isAlive(character: Model): boolean
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	return humanoid ~= nil and humanoid.Health > 0 and character:IsDescendantOf(Workspace) and getRoot(character) ~= nil
-end
-
--- Waits until the time is over. Returns false as soon as the condition is no longer true.
-local function waitWhile(seconds: number, condition: () -> boolean): boolean
-	local endsAt = os.clock() + seconds
-	while os.clock() < endsAt do
-		if not condition() then
-			return false
-		end
-		RunService.Heartbeat:Wait()
-	end
-	return condition()
-end
-
--- The user can neither move, turn nor jump, and does not fall when in the air. Constraints also work on players,
--- who simulate their own body.
-local function freeze(character: Model, root: BasePart, facing: CFrame, defer: Defer)
-	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
-	MoveSpeed.Set(humanoid, "Skill", 0)
-
-	local attachment = Instance.new("Attachment")
-	attachment.Name = "SkillFreeze"
-	local stop = Instance.new("LinearVelocity")
-	stop.Attachment0 = attachment
-	stop.RelativeTo = Enum.ActuatorRelativeTo.World
-	stop.ForceLimitsEnabled = false
-	stop.VectorVelocity = Vector3.zero
-	stop.Parent = attachment
-	local turn = Instance.new("AlignOrientation")
-	turn.Mode = Enum.OrientationAlignmentMode.OneAttachment
-	turn.Attachment0 = attachment
-	turn.RigidityEnabled = true
-	turn.CFrame = facing.Rotation
-	turn.Parent = attachment
-	attachment.Parent = root
-
-	defer(function()
-		attachment:Destroy()
-		MoveSpeed.Set(humanoid, "Skill", nil)
-	end)
 end
 
 -- Lets the target fly through these characters. Call it after a knockdown, because that adds solid parts.
@@ -139,7 +89,7 @@ local function flingPast(target: Model, origin: CFrame, spaceBehind: number)
 end
 
 -- Pulls the target in front of the user and keeps it there. Everything is undone by defer.
-local function grab(target: Model, origin: CFrame, defer: Defer)
+local function grab(target: Model, origin: CFrame, defer: SkillCast.Defer)
 	local root = getRoot(target) :: BasePart
 	target:SetAttribute("Grabbed", true) -- no other attack can hit it
 	Knockback.Recover(target) -- a target that is lying is picked up
@@ -217,26 +167,17 @@ local function pickTargets(character: Model, origin: CFrame, area: CFrame, size:
 	return held, others, wasBlocked
 end
 
-function ShockGrab.Run(character: Model, defer: Defer)
+function ShockGrab.Run(character: Model, defer: SkillCast.Defer, context: any)
 	local root = getRoot(character) :: BasePart
-	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
-
-	-- Just after a dash the client knows better where it faces
-	local look = (AttackPose.Get(character) or root.CFrame).LookVector * Vector3.new(1, 0, 1)
-	local facing = CFrame.lookAlong(Vector3.zero, if look.Magnitude > 0.01 then look else -Vector3.zAxis)
-	freeze(character, root, facing, defer)
+	local damageMultiplier: number = context.DamageMultiplier
+	local facing = SkillCast.Freeze(character, defer)
 
 	-- Wind-up: the area is visible, any hit cancels
 	local castTrack = CombatAnimation.Play(character, animations.Cast, false)
 	local offset = CFrame.new(0, 0, -config.AreaSide / math.sqrt(2)) * CFrame.Angles(0, math.pi / 4, 0)
 	local size = Vector3.new(config.AreaSide, config.AreaHeight, config.AreaSide)
 	local hideArea = Hitbox.ShowAttached(root, offset, size)
-	local lastHealth = humanoid.Health
-	local isReady = waitWhile(config.WindUp, function()
-		local wasHit = humanoid.Health < lastHealth
-		lastHealth = humanoid.Health
-		return not wasHit and isAlive(character) and not Stun.IsStunned(character) and not Ragdoll.IsDown(character)
-	end)
+	local isReady = SkillCast.WindUp(character, config.WindUp)
 	hideArea()
 	if not isReady then
 		if castTrack then
@@ -251,7 +192,7 @@ function ShockGrab.Run(character: Model, defer: Defer)
 	if #others > 0 then
 		local spaceBehind = getSpaceBehind(character, origin)
 		for _, target in others do
-			if HealthService.ApplyDamage(target, config.OthersDamage) > 0 then
+			if HealthService.ApplyDamage(target, config.OthersDamage * damageMultiplier) > 0 then
 				EscapeCooldown.CountHit(target, character)
 				if not target:GetAttribute("SuperArmor") then
 					flingPast(target, origin, spaceBehind)
@@ -285,18 +226,18 @@ function ShockGrab.Run(character: Model, defer: Defer)
 	end)
 
 	local function isHolding(): boolean
-		return isAlive(character) and isAlive(held)
+		return SkillCast.IsAlive(character) and SkillCast.IsAlive(held)
 	end
-	if not waitWhile(config.PullTime, isHolding) then
+	if not SkillCast.WaitWhile(config.PullTime, isHolding) then
 		return
 	end
 	local hasCounted = false
 	for _ = 1, config.ShockTicks do
-		if not waitWhile(config.HoldTime / config.ShockTicks, isHolding) then
+		if not SkillCast.WaitWhile(config.HoldTime / config.ShockTicks, isHolding) then
 			return
 		end
 		-- The whole grab counts as one hit
-		if HealthService.ApplyDamage(held, config.ShockDamage / config.ShockTicks) > 0 and not hasCounted then
+		if HealthService.ApplyDamage(held, config.ShockDamage / config.ShockTicks * damageMultiplier) > 0 and not hasCounted then
 			hasCounted = true
 			EscapeCooldown.CountHit(held, character)
 		end
@@ -306,7 +247,7 @@ function ShockGrab.Run(character: Model, defer: Defer)
 	end
 
 	CombatAnimation.Play(character, animations.Throw, false)
-	HealthService.ApplyDamage(held, config.ThrowDamage)
+	HealthService.ApplyDamage(held, config.ThrowDamage * damageMultiplier)
 	local back = -origin.LookVector
 	Knockback.Throw(
 		held,

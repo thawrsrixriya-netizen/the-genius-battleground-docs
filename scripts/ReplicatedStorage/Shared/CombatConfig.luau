@@ -147,6 +147,25 @@ return {
 			ThrowSpin = 4, -- radians per second, tips a thrown target over
 			BlockedStun = 0.5, -- seconds the user is stunned when it was blocked and nobody is held
 		},
+
+		-- Tesla, slot R: a mode that makes the user stronger for a while
+		LightningMode = {
+			Cooldown = 25, -- seconds, from the end of the mode, or from the hit that cancels the wind-up
+			WindUp = 0.6, -- seconds the user stands still before the mode is on. Being hit during it cancels the mode
+			Duration = 10, -- seconds, after WindUp
+
+			-- Side and back dashes: invisible, cannot be hit and without the normal dash cooldown. The last one ends the mode
+			DashCount = 3,
+			DashInterval = 0.4, -- seconds from the start of one to the start of the next
+			DashDistanceMultiplier = 1.5, -- of Dash.Back, Dash.Left and Dash.Right
+			DashSpeedMultiplier = 2,
+
+			PunchDamageMultiplier = 1.3, -- normal punches, slam, uppercut and the forward dash
+			PunchCount = 8, -- punches that hit someone; the last one ends the mode
+			SkillDamageMultiplier = 1.5, -- the first skill used; it ends the mode, also when it misses
+			BlockAngleMultiplier = 1.3, -- of Block.FrontAngle
+			DodgeStun = 0.5, -- seconds the attacker is stunned when the automatic dodge is used, which ends the mode
+		},
 	},
 
 	Block = {

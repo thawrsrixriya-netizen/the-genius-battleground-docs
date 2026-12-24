@@ -9,7 +9,31 @@ Entry format:
 
 ---
 
-## 2026-12-24 (place version 57): The escape dash turns run mode on
+## 2026-12-24 (place version 58): Lightning mode on R
+- Requested by the owner. `R` turns on a 10-second mode after standing still for 0.6 seconds. In it: up to 3 side or back dashes that go 50% farther at twice the speed,
+  invisible and safe from every attack; 8 punches (or forward dash hits) with 30% more damage; one skill with 50% more damage; a 30% wider block; one automatic dodge that
+  stuns the attacker for 0.5 seconds. The third dash, the eighth punch, a skill or the dodge ends it. The cooldown of 25 seconds starts when it ends. Full rules: `systems/lightning-mode.md`.
+- **Proposed by us, the owner did not object:** 10 seconds, 25 seconds, the dash distance and speed, the 0.5-second stun.
+- **Our choices, not approved yet:** a hit during the 0.6 seconds cancels it and costs the full cooldown; only punches that hit count, once per punch; the slam and uppercut are stronger too;
+  the forward dash keeps its normal cooldown; lightning dashes while walking turn run mode on; the damage is exactly 3.9 and 5.2, not rounded to 0.25; the dodge also works
+  while stunned or lying; the name "Lightning" on the HUD.
+- **Scripts added:** `ServerScriptService.Combat.Skills.LightningMode`, `ServerScriptService.Combat.SkillCast` (moved out of `ShockGrab`), `ReplicatedStorage.Client.VanishEffect`.
+- **Scripts changed:** `CombatConfig`, `CharacterKits`, `CombatHud`, `DashInput`, `RunInput`, `SkillInput`, `AttackPose`, `Block`, `DashServer`, `Hitbox`, `PunchHit`, `SkillServer`, `ShockGrab`.
+  The previous versions are in `ServerStorage.Backups.Combat_v57`.
+- **Config keys added:** everything under `Skills.LightningMode`. **Remote changed:** `Dash` has an optional second argument, `true` for a lightning dash.
+- **Attributes added:** `Mode`, `ModeDashesLeft`, `Vanished` (character); `SkillRActiveUntil`, `SkillRReadyAt`, `Vanishing`, `LightningDashAt` (Player).
+- **Instances added:** `Inputs.CombatContext.SkillR`, `Animations.Skills.LightningMode.Activate` (empty id), `StarterGui.CombatGui.SkillRButton`.
+- **Tested in Play mode (one player and dummies; simulated keys and clicks):** turning it on, standing still, `R` again during the mode, the end by time and by death, the cooldown after both and
+  after respawning; a hit in the wind-up; `R` while knocked down; three lightning dashes with the distances measured, one during the normal side cooldown, one pressed too early, a normal
+  dash right after the third, one against a thin wall; no hit found during a dash; a forward dash plus seven punches ending the mode, with one miss in between; the Shock Grab with
+  one held (15) and one other (7.5); the HUD slot. With a test script that made a dummy punch the player: the dodge against punches 1, 3 and 4, slam and uppercut, a second hit at the
+  same moment, a slam while lying, block angles 0, 110 and 125 degrees in the mode and 85 and 95 without it, a slam into the block, and an enemy Shock Grab. A forward dash into a dummy in the mode.
+- **Not tested:** player against player, how other players see the invisible dash, network delay, the touch button, a gamepad, the mode with shift lock on, a live (published) server.
+- **Known:** the client still moves its own character, so a cheating client can move itself anyway (`systems/dash.md`).
+- **Impact:** animation slot `ReplicatedStorage.Animations.Skills.LightningMode.Activate` (R6, once, 0.6 seconds). New punch-like attacks must call `LightningMode.TryDodge`, and new skills must
+  multiply their damage by `context.DamageMultiplier`. `Run` of a skill gets a third argument, `context`. `Hitbox.GetTargets` no longer returns characters with `Vanished`.
+
+## 2026-12-24 (place version 58): The escape dash turns run mode on
 - Requested by the owner. Every escape dash the server allows turns run mode on, with or without a movement key held (our reading). `Ctrl` turns it off as before.
 - **Script changed:** `ReplicatedStorage.Client.RunInput` only. It also listens to the existing remote `EscapeDash`. The previous version is in
   `ServerStorage.Backups.Combat_v56`. **Config keys, remotes and attributes:** none.

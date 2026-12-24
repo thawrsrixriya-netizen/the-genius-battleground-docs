@@ -14,10 +14,12 @@ local EscapeCooldown = require(ServerScriptService.Combat.EscapeCooldown)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
 local Knockback = require(ServerScriptService.Combat.Knockback)
+local LightningMode = require(ServerScriptService.Combat.Skills.LightningMode)
 local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 local Stun = require(ServerScriptService.Combat.Stun)
 
 local config = CombatConfig.Dash
+local modeConfig = CombatConfig.Skills.LightningMode
 local dashRemote = ReplicatedStorage.Remotes.Dash :: RemoteEvent
 local escapeRemote = ReplicatedStorage.Remotes.EscapeDash :: RemoteEvent
 
@@ -26,6 +28,9 @@ type DashState = {
 	sideReadyAt: number, -- when left and right are ready again
 	dashId: number, -- counts dashes, so an old dash never ends a newer one
 }
+
+local CATCH_UP_TIME = 0.3 -- seconds a lightning dash may stay invisible after its end, until the server sees where it ended
+local CATCH_UP_DISTANCE = 6 -- studs between the reported and the seen position that count as caught up
 
 local states: { [Player]: DashState } = {}
 
@@ -109,14 +114,19 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 		return if state.dashId == dashId then getActiveRoot(attacker) else nil
 	end, accept)
 
-	local wasBlocked = false
+	local damage = config.ForwardDamage * LightningMode.GetPunchMultiplier(character)
+	local wasBlocked, hasHit = false, false
 	for _, target in targets do
 		if origin and Block.Check(target, character, origin.Position) then
 			wasBlocked = true
 			continue
 		end
-		local dealt = HealthService.ApplyDamage(target, config.ForwardDamage)
+		if LightningMode.TryDodge(target, character) then
+			continue
+		end
+		local dealt = HealthService.ApplyDamage(target, damage)
 		if dealt > 0 then
+			hasHit = true
 			EscapeCooldown.CountHit(target, character)
 		end
 		if dealt > 0 and origin and not Ragdoll.IsGettingUp(target) then
@@ -127,13 +137,51 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 			end
 		end
 	end
+	if hasHit then
+		LightningMode.CountPunch(character)
+	end
 	-- An attacker who was hit or killed during the dash did not miss: the dash was interrupted
 	if wasBlocked or (#targets == 0 and getActiveRoot(character)) then
 		Stun.Apply(character, config.ForwardMissStun)
 	end
 end
 
-dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
+-- A side or back dash of the lightning mode: farther, faster, invisible and it cannot be hit. Without the normal cooldown.
+local function runLightningDash(player: Player, character: Model, direction: string)
+	if direction == "Forward" or not LightningMode.TakeDash(character) then
+		return
+	end
+	local state = getState(player)
+	state.dashId += 1
+	local dashId = state.dashId
+	local normal = (config :: any)[direction]
+	local distance = normal.Distance * modeConfig.DashDistanceMultiplier
+	local duration = normal.Duration * modeConfig.DashDistanceMultiplier / modeConfig.DashSpeedMultiplier
+	character:SetAttribute("Dashing", direction)
+	character:SetAttribute("Vanished", true)
+	AttackPose.Open(player, duration + config.PoseTail + config.CooldownGrace, distance + CATCH_UP_DISTANCE)
+	task.wait(duration)
+	if state.dashId ~= dashId then
+		return
+	end
+	character:SetAttribute("Dashing", nil)
+
+	-- The server sees the body arrive late. Until then it would reappear, and could be hit, where the dash started
+	local giveUpAt = os.clock() + CATCH_UP_TIME
+	while state.dashId == dashId and os.clock() < giveUpAt do
+		local pose = AttackPose.Get(character)
+		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root or (pose and (pose.Position - root.Position).Magnitude <= CATCH_UP_DISTANCE) then
+			break
+		end
+		task.wait()
+	end
+	if state.dashId == dashId then
+		character:SetAttribute("Vanished", nil)
+	end
+end
+
+dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown, isLightning: unknown)
 	if not isDirection(direction) then
 		return
 	end
@@ -143,6 +191,10 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 	end
 	-- A forward dash must end first, so another dash cannot be used to skip the stun of a miss
 	if character:GetAttribute("Dashing") == "Forward" then
+		return
+	end
+	if isLightning == true then
+		runLightningDash(player, character, direction :: string)
 		return
 	end
 
@@ -166,6 +218,7 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 	state.dashId += 1
 	local dashId = state.dashId
 	character:SetAttribute("Dashing", direction)
+	character:SetAttribute("Vanished", nil) -- a lightning dash may still be ending
 	AttackPose.Open(player, (config :: any)[direction].Duration + config.PoseTail + config.CooldownGrace)
 	if direction == "Forward" then
 		local endPassThrough = PassThrough.Start(character, config.Forward.Distance)
@@ -196,6 +249,7 @@ escapeRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 	local duration = (config :: any)[direction].Duration
 	-- Set before getting up, so a held block button does not raise the block first
 	character:SetAttribute("Dashing", "Escape")
+	character:SetAttribute("Vanished", nil)
 	Knockback.Recover(character)
 	AttackPose.Open(player, duration + config.PoseTail + config.CooldownGrace)
 	-- The client moves the character once it sees itself standing

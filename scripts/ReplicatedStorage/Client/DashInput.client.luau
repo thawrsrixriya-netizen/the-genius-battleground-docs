@@ -12,6 +12,7 @@ local CombatConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 local PassThrough = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PassThrough"))
 
 local config = CombatConfig.Dash
+local modeConfig = CombatConfig.Skills.LightningMode
 local dashAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("CombatContext"):WaitForChild("Dash") :: InputAction
 local blockAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("CombatContext"):WaitForChild("Block") :: InputAction
 local dashRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Dash") :: RemoteEvent
@@ -36,9 +37,12 @@ local OFFSETS: { [Direction]: Vector3 } = {
 	Right = Vector3.xAxis,
 }
 
+type DashSettings = { Distance: number, Duration: number, TurnRate: number }
+
 local isDashing = false
 local mainReadyAt = 0
 local sideReadyAt = 0
+local lightningReadyAt = 0
 local reportUntil = 0
 local lastReportAt = 0
 
@@ -104,6 +108,9 @@ local function findTarget(character: Model, root: BasePart, facing: CFrame, rema
 			continue
 		end
 		if humanoid.Health <= 0 or other:GetAttribute("KnockedDown") == true or other:GetAttribute("Grabbed") == true then
+			continue
+		end
+		if other:GetAttribute("Vanished") == true then
 			continue
 		end
 
@@ -187,8 +194,14 @@ end
 
 -- Moves the character until the distance is covered. Turning the camera turns the character and bends the path.
 -- Returns true when a forward dash locked on to a target or hit someone. An escape dash only moves: no lock, no punch.
-local function move(character: Model, humanoid: Humanoid, root: BasePart, direction: Direction, isEscape: boolean): boolean
-	local settings = config[direction]
+local function move(
+	character: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	direction: Direction,
+	settings: DashSettings,
+	isEscape: boolean
+): boolean
 	local isForward = direction == "Forward" and not isEscape
 	-- Full speed, chosen so that the dash takes Duration even though a forward dash slows down at the end
 	local slowDistance = if isForward then config.SlowDistance else 0
@@ -313,6 +326,29 @@ local function publishCooldown(id: string, direction: Direction, cooldown: numbe
 	player:SetAttribute(id .. "ReadyAt", Workspace:GetServerTimeNow() + cooldown)
 end
 
+-- A side or back dash of the lightning mode: farther, faster and invisible. The server counts them and starts no cooldown.
+local function lightningDash(character: Model, humanoid: Humanoid, root: BasePart, direction: Direction)
+	local now = os.clock()
+	if now < lightningReadyAt then
+		return
+	end
+	lightningReadyAt = now + modeConfig.DashInterval
+	local normal = config[direction]
+	local settings = {
+		Distance = normal.Distance * modeConfig.DashDistanceMultiplier,
+		Duration = normal.Duration * modeConfig.DashDistanceMultiplier / modeConfig.DashSpeedMultiplier,
+		TurnRate = normal.TurnRate,
+	}
+	isDashing = true
+	dashRemote:FireServer(direction, true)
+	player:SetAttribute("LightningDashAt", now) -- for RunInput
+	player:SetAttribute("Vanishing", true) -- for VanishEffect
+	reportUntil = now + settings.Duration + config.PoseTail
+	move(character, humanoid, root, direction, settings, false)
+	player:SetAttribute("Vanishing", nil)
+	isDashing = false
+end
+
 dashAction.Pressed:Connect(function()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -335,6 +371,10 @@ dashAction.Pressed:Connect(function()
 	end
 
 	local direction = pickDirection(humanoid)
+	if direction ~= "Forward" and (character:GetAttribute("ModeDashesLeft") :: number? or 0) > 0 then
+		lightningDash(character, humanoid, root, direction)
+		return
+	end
 	local now = os.clock()
 	if direction == "Left" or direction == "Right" then
 		if now < sideReadyAt then
@@ -353,7 +393,7 @@ dashAction.Pressed:Connect(function()
 	isDashing = true
 	dashRemote:FireServer(direction)
 	reportUntil = now + config[direction].Duration + config.PoseTail
-	local caught = move(character, humanoid, root, direction, false)
+	local caught = move(character, humanoid, root, direction, config[direction], false)
 	if direction == "Forward" and not caught then
 		waitForMissStun(character, humanoid)
 	end
@@ -375,7 +415,7 @@ escapeRemote.OnClientEvent:Connect(function(direction: Direction)
 	end
 	if canAct(character, humanoid) then
 		reportUntil = os.clock() + config[direction].Duration + config.PoseTail
-		move(character, humanoid, root, direction, true)
+		move(character, humanoid, root, direction, config[direction], true)
 	end
 	isDashing = false
 end)

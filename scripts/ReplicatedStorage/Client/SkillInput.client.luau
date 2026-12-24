@@ -36,6 +36,14 @@ local function setUp(slot: string, skill: CharacterKits.Skill)
 	player:GetAttributeChangedSignal(attribute):Connect(updateCooldown)
 	updateCooldown()
 
+	-- Set by the server while a skill stays on, such as a mode
+	local activeAttribute = `Skill{slot}ActiveUntil`
+	local function updateActive()
+		CombatHud.ShowSlotActive(hudSlot, player:GetAttribute(activeAttribute) :: number?)
+	end
+	player:GetAttributeChangedSignal(activeAttribute):Connect(updateActive)
+	updateActive()
+
 	-- The binding must point at this player's own copy of the button, not the one in StarterGui
 	local button = combatGui:WaitForChild(`Skill{slot}Button`) :: TextButton
 	local touchBinding = action:WaitForChild("Touch") :: InputBinding

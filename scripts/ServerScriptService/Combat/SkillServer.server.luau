@@ -1,8 +1,9 @@
 --!strict
 -- Starts skills. Clients only send which slot they pressed; permission, cooldown and hits are decided on the server.
 -- Each skill is a ModuleScript in ServerScriptService.Combat.Skills with one function:
---   Run(character: Model, defer: (() -> ()) -> ())
+--   Run(character: Model, defer: (() -> ()) -> (), context: Context)
 -- It returns when the user may act again. Functions given to defer always run after it, also after an error.
+-- The cooldown starts at the press. A skill with StartsOwnCooldown = true calls context.StartCooldown itself, once.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,12 +13,19 @@ local Workspace = game:GetService("Workspace")
 local CharacterKits = require(ReplicatedStorage.Shared.CharacterKits)
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local Block = require(ServerScriptService.Combat.Block)
+local LightningMode = require(ServerScriptService.Combat.Skills.LightningMode)
 local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 local Stun = require(ServerScriptService.Combat.Stun)
 
 local config = CombatConfig.Skills
 local modules = ServerScriptService.Combat.Skills
 local skillRemote = ReplicatedStorage.Remotes.Skill :: RemoteEvent
+
+export type Context = {
+	DamageMultiplier: number, -- multiply all damage of the skill by this
+	StartCooldown: () -> (),
+	SetActiveFor: (seconds: number?) -> (), -- shows on the HUD that the skill stays on for this long; nil: not any more
+}
 
 local cooldowns: { [Player]: { [string]: number } } = {} -- skill id to the os.clock() time it is ready again
 local isWaiting: { [Player]: boolean } = {} -- a press is waiting for a punch or dash to end
@@ -39,14 +47,14 @@ local function isAttackingOrDashing(character: Model): boolean
 	return character:GetAttribute("Punching") ~= nil or character:GetAttribute("Dashing") ~= nil
 end
 
-local function run(character: Model, skillId: string)
+local function run(character: Model, skillId: string, context: Context): boolean
 	local deferred: { () -> () } = {}
 	character:SetAttribute("UsingSkill", skillId)
 	local ok, err = xpcall(function()
 		local skill = require(modules:FindFirstChild(skillId)) :: any
 		skill.Run(character, function(callback: () -> ())
 			table.insert(deferred, callback)
-		end)
+		end, context)
 	end, debug.traceback)
 	if not ok then
 		warn(`[SkillServer] {skillId} failed: {err}`)
@@ -55,6 +63,7 @@ local function run(character: Model, skillId: string)
 		task.spawn(deferred[index])
 	end
 	character:SetAttribute("UsingSkill", nil)
+	return ok
 end
 
 skillRemote.OnServerEvent:Connect(function(player: Player, slot: unknown)
@@ -87,10 +96,27 @@ skillRemote.OnServerEvent:Connect(function(player: Player, slot: unknown)
 		return
 	end
 	local cooldown = (config :: any)[skill.Id].Cooldown :: number
-	readyAt[skill.Id] = now + cooldown
-	player:SetAttribute(`Skill{slot}ReadyAt`, Workspace:GetServerTimeNow() + cooldown) -- for the HUD
+	local function startCooldown()
+		readyAt[skill.Id] = os.clock() + cooldown
+		player:SetAttribute(`Skill{slot}ReadyAt`, Workspace:GetServerTimeNow() + cooldown) -- for the HUD
+	end
+	local startsOwnCooldown = (require(modules:FindFirstChild(skill.Id)) :: any).StartsOwnCooldown == true
+	if startsOwnCooldown then
+		readyAt[skill.Id] = math.huge -- not again until the skill starts its cooldown
+	else
+		startCooldown()
+	end
 
-	run(character, skill.Id)
+	local ok = run(character, skill.Id, {
+		DamageMultiplier = LightningMode.TakeSkillMultiplier(character), -- also ends the mode
+		StartCooldown = startCooldown,
+		SetActiveFor = function(seconds: number?)
+			player:SetAttribute(`Skill{slot}ActiveUntil`, if seconds then Workspace:GetServerTimeNow() + seconds else nil)
+		end,
+	})
+	if not ok and startsOwnCooldown then
+		startCooldown()
+	end
 end)
 
 Players.PlayerRemoving:Connect(function(player)

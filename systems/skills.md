@@ -1,11 +1,13 @@
 # Skills
 
 ## Purpose
-Runs the skills in slots `1` to `4`. Built so far: slot 1 of the first character (Tesla), the **Shock Grab**.
+Runs the skills in slots `1` to `4` and `R`. Built so far, both for the first character (Tesla): slot 1, the **Shock Grab** (this page),
+and slot `R`, the **lightning mode** (`lightning-mode.md`).
 There is no character selection yet, so **every player has Tesla's skills**. There are no animations yet.
 
 ## Controls
 `1`, or the on-screen `1` button above `DASH` (shown only while `PreferredInput` is `Touch`). There is no gamepad binding yet.
+`R` turns on the lightning mode.
 Slots 2 to 4 are empty and have no keys.
 
 ## Shock Grab (`ShockGrab`)
@@ -32,6 +34,7 @@ Details:
 - A ForceField protects from the skill completely.
 - Walls do not stop the pull (no line-of-sight check). The others land in front of a wall behind the user.
 - The whole grab counts as one hit for the escape dash cooldown.
+- Used in lightning mode it deals 50% more damage and ends the mode at the press.
 
 ## Where things are
 | Path | Type | Role |
@@ -42,9 +45,10 @@ Details:
 | `ReplicatedStorage.Client.SkillEffects` | Script (RunContext Client) | Draws the lightning. Looks only |
 | `ServerScriptService.Combat.SkillServer` | Script | Permission, cooldown, starts the skill, cleans up after it |
 | `ServerScriptService.Combat.Skills.ShockGrab` | ModuleScript | The skill itself |
+| `ServerScriptService.Combat.SkillCast` | ModuleScript | Shared by skills: `Freeze(character, defer)` holds the user still and returns the facing, `WindUp(character, seconds)` returns false when a hit cancels it, `WaitWhile`, `IsAlive` |
 | `ServerScriptService.Combat.CombatAnimation` | ModuleScript | `CombatAnimation.Play(character, animation, looped)`. Skips an empty id |
 | `ReplicatedStorage.Inputs.CombatContext.Skill1` | InputAction | Bindings `Keyboard` (1) and `Touch` |
-| `ReplicatedStorage.Remotes.Skill` | RemoteEvent | Client to server, one string: the slot, `"1"` to `"4"` |
+| `ReplicatedStorage.Remotes.Skill` | RemoteEvent | Client to server, one string: the slot, `"1"` to `"4"` or `"R"` |
 | `ReplicatedStorage.Remotes.SkillEffect` | RemoteEvent | Server to all clients: user Model, target Model, seconds. Draws lightning between them |
 | `ReplicatedStorage.Animations.Skills.ShockGrab` | Folder | `Cast`, `Hold`, `Held`, `Throw`, with empty ids |
 | `StarterGui.CombatGui.Skill1Button` | TextButton | Touch button |
@@ -98,8 +102,11 @@ Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedSt
 
 ## Adding a skill
 1. Add its numbers to `CombatConfig.Skills.<Id>`. `Cooldown` is required.
-2. Create the ModuleScript `ServerScriptService.Combat.Skills.<Id>` with `Run(character, defer)`. It may wait, and the user cannot act until it
+2. Create the ModuleScript `ServerScriptService.Combat.Skills.<Id>` with `Run(character, defer, context)`. It may wait, and the user cannot act until it
    returns. Pass every undo step to `defer(function() ... end)`: these always run at the end, also after an error.
+   - Multiply all damage by `context.DamageMultiplier` (1.5 in lightning mode, otherwise 1).
+   - The cooldown starts at the press. If it should start later, set `StartsOwnCooldown = true` on the module and call `context.StartCooldown()` once.
+   - A skill that stays on calls `context.SetActiveFor(seconds)`, and `context.SetActiveFor(nil)` when it ends early. The HUD slot lights up meanwhile.
 3. Put it in a slot in `CharacterKits`.
 4. For a new slot, add `ReplicatedStorage.Inputs.CombatContext.Skill<slot>` (bindings `Keyboard` and `Touch`) and `StarterGui.CombatGui.Skill<slot>Button`.
 

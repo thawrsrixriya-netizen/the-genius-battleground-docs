@@ -1,5 +1,7 @@
 # Punch chain, hitboxes and stun
 
+> In lightning mode punches deal 30% more damage, and one incoming punch is dodged. See `lightning-mode.md`.
+
 ## Purpose
 The normal attack: four punches in a row. The first three hold the target in place, the fourth knocks it
 back limp (ragdoll) until it gets up. Thrown in the air, the fourth is a **slam** instead, and while punch and jump are both held it is an **uppercut**: see below. The attacker walks at 50% speed while punching.

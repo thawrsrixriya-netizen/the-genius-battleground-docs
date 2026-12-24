@@ -5,6 +5,7 @@ One page per game system: purpose, how it works, scripts, config values, and how
 - [Punch chain, hitboxes and stun](punch-chain.md)
 - [Dash](dash.md)
 - [Skills](skills.md)
+- [Lightning mode, slot R](lightning-mode.md)
 - [Combat HUD](combat-hud.md)
 - [Block](block.md)
 - [Run mode and shift lock](movement.md)

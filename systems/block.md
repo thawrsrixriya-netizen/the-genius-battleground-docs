@@ -22,6 +22,7 @@ Hold `F`, or the on-screen `BLOCK` button (shown only while `PreferredInput` is 
 | Shock Grab (skill, `skills.md`) | The blocker is not pulled. The attacker is stunned for `Skills.ShockGrab.BlockedStun` only if nobody else is held |
 
 Details:
+- **Lightning mode** (`lightning-mode.md`) widens `FrontAngle` by 30%, to 234 degrees.
 - **Front:** the attacker must be inside `FrontAngle` degrees, centred on where the blocker's body faces. The body turns with
   walking as usual; blocking does not turn it to the camera, but shift lock does (`movement.md`). Hits from behind land normally, and their stun drops the block.
 - **While blocking** the player walks at `WalkSpeedMultiplier` and cannot punch or dash. The button must be released first.
@@ -68,6 +69,7 @@ if Block.Check(target, attacker, attackerPosition) then
 	continue
 end
 ```
+- A punch-like attack must then also ask `LightningMode.TryDodge` (`lightning-mode.md`). Skills must not.
 - `Block.Check` takes the target Model, the attacker Model and the attacker's position (Vector3). It works for players and dummies.
   Call it once per target and hit, because it also fires `Block.Attacked`.
 - `Block.IsBlocking(character)` tells whether the block is up. Do not start an attack while it is.

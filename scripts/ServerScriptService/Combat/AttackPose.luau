@@ -13,6 +13,7 @@ local poseRemote = ReplicatedStorage.Remotes.DashPose :: UnreliableRemoteEvent
 
 type Pose = {
 	openUntil: number, -- reports are ignored after this
+	maxError: number, -- studs a report may differ from what the server sees
 	reportedAt: number,
 	cframe: CFrame?,
 }
@@ -22,8 +23,14 @@ local poses: { [Player]: Pose } = {}
 local AttackPose = {}
 
 -- Accepts reports from this player for a number of seconds. Called when the server accepts a dash.
-function AttackPose.Open(player: Player, seconds: number)
-	poses[player] = { openUntil = os.clock() + seconds, reportedAt = 0, cframe = nil }
+-- maxError replaces PoseMaxError, for a dash that goes farther.
+function AttackPose.Open(player: Player, seconds: number, maxError: number?)
+	poses[player] = {
+		openUntil = os.clock() + seconds,
+		maxError = maxError or config.PoseMaxError,
+		reportedAt = 0,
+		cframe = nil,
+	}
 end
 
 -- Returns the reported position and facing, or nil when there is no fresh, believable report.
@@ -36,7 +43,7 @@ function AttackPose.Get(character: Model): CFrame?
 		return nil
 	end
 	-- Written with "not" so that NaN is rejected too
-	if not ((pose.cframe.Position - root.Position).Magnitude <= config.PoseMaxError) then
+	if not ((pose.cframe.Position - root.Position).Magnitude <= pose.maxError) then
 		return nil
 	end
 	return pose.cframe

@@ -6,11 +6,12 @@ export type Skill = {
 	Id: string,
 	DisplayName: string, -- shown on the combat HUD
 }
-export type Kit = { [string]: Skill } -- slot "1" to "4"
+export type Kit = { [string]: Skill } -- slot "1" to "4" or "R"
 
 local KITS: { [string]: Kit } = {
 	Tesla = {
 		["1"] = { Id = "ShockGrab", DisplayName = "Shock Grab" },
+		["R"] = { Id = "LightningMode", DisplayName = "Lightning" },
 	},
 }
 

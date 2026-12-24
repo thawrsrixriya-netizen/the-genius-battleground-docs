@@ -38,6 +38,7 @@ end
 
 player:GetAttributeChangedSignal("MainDashReadyAt"):Connect(onDash)
 player:GetAttributeChangedSignal("SideDashReadyAt"):Connect(onDash)
+player:GetAttributeChangedSignal("LightningDashAt"):Connect(onDash)
 
 -- The server allowed an escape dash. The player was lying down, so this counts without any movement key
 escapeRemote.OnClientEvent:Connect(function()

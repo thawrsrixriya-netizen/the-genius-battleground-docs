@@ -51,7 +51,7 @@ function Hitbox.ShowAttached(root: BasePart, offset: CFrame, size: Vector3): () 
 end
 
 -- Checks the box once, at this moment. Returns each living character in it one time, without the attacker
--- and without characters that are knocked down or held by a skill. Pass hideBox = true when ShowAttached already shows
+-- and without characters that are knocked down, held by a skill or invisible in a lightning dash. Pass hideBox = true when ShowAttached already shows
 -- the box, and includeDown = true for an attack that may hit characters that are knocked down.
 function Hitbox.GetTargets(attacker: Model, cframe: CFrame, size: Vector3, hideBox: boolean?, includeDown: boolean?): { Model }
 	if CombatConfig.HitboxDebug.Visible and not hideBox then
@@ -70,7 +70,7 @@ function Hitbox.GetTargets(attacker: Model, cframe: CFrame, size: Vector3, hideB
 			continue
 		end
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		if not humanoid or humanoid.Health <= 0 or character:GetAttribute("Grabbed") then
+		if not humanoid or humanoid.Health <= 0 or character:GetAttribute("Grabbed") or character:GetAttribute("Vanished") then
 			continue
 		end
 		if includeDown or not Ragdoll.IsDown(character) then

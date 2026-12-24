@@ -18,6 +18,8 @@ local FILL = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local DESIGN_HEIGHT = 620 -- screen height at which the HUD has its design size
 local MIN_SCALE, MAX_SCALE = 0.6, 1.6
 local BOTTOM_MARGIN = 14
+local ACTIVE_COLOR = Color3.fromRGB(90, 200, 255) -- outline and seconds of a slot whose skill is on
+local ACTIVE_THICKNESS = 3
 local TOUCH_TOP_MARGIN = 6
 
 export type SlotName = "1" | "2" | "3" | "4" | "R"
@@ -26,6 +28,7 @@ export type Arrow = { Rotation: number, Ground: boolean? }
 
 type Icon = { frame: Frame, readyAt: number, duration: number }
 type SlotCooldown = { readyAt: number, duration: number }
+type SlotActive = { activeUntil: number, color: Color3, thickness: number, textColor: Color3 } -- the looks to put back
 
 local gui = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui"):WaitForChild("CombatHud") :: any
 local root = gui:WaitForChild("Root")
@@ -37,6 +40,7 @@ local slots = root:WaitForChild("Slots")
 local icons: { [string]: Icon } = {}
 local order: { string } = {} -- ids from left to right
 local slotCooldowns: { [SlotName]: SlotCooldown } = {}
+local slotActives: { [SlotName]: SlotActive } = {}
 
 local CombatHud = {}
 
@@ -113,6 +117,37 @@ function CombatHud.ShowSlotCooldown(slot: SlotName, readyAt: number, duration: n
 	end
 end
 
+-- Lights up a slot while its skill stays on, and shows the seconds left. nil turns it off early.
+function CombatHud.ShowSlotActive(slot: SlotName, activeUntil: number?)
+	local frame = slots["Slot" .. slot]
+	local active = slotActives[slot]
+	if activeUntil then
+		if active then
+			active.activeUntil = activeUntil
+			return
+		end
+		slotActives[slot] = {
+			activeUntil = activeUntil,
+			color = frame.UIStroke.Color,
+			thickness = frame.UIStroke.Thickness,
+			textColor = frame.TimeLeft.TextColor3,
+		}
+		frame.UIStroke.Color = ACTIVE_COLOR
+		frame.UIStroke.Thickness = ACTIVE_THICKNESS
+		frame.TimeLeft.TextColor3 = ACTIVE_COLOR
+	elseif active then
+		slotActives[slot] = nil
+		frame.UIStroke.Color = active.color
+		frame.UIStroke.Thickness = active.thickness
+		frame.TimeLeft.TextColor3 = active.textColor
+		frame.TimeLeft.Visible = false
+	end
+end
+
+local function formatSeconds(left: number): string
+	return if left >= 10 then tostring(math.ceil(left)) else string.format("%.1f", left)
+end
+
 -- Fills the ultimate bar. share: 0 (empty) to 1 (ready).
 function CombatHud.SetUltimate(share: number)
 	share = math.clamp(share, 0, 1)
@@ -148,11 +183,23 @@ RunService.PreRender:Connect(function()
 		frame.TimeLeft.Visible = left > 0
 		if left > 0 then
 			frame.Shade.Size = UDim2.fromScale(1, math.min(left / cooldown.duration, 1))
-			frame.TimeLeft.Text = if left >= 10 then tostring(math.ceil(left)) else string.format("%.1f", left)
+			frame.TimeLeft.Text = formatSeconds(left)
 		else
 			slotCooldowns[slot] = nil
 		end
 	end
+	for slot, active in slotActives do
+		local left = active.activeUntil - now
+		if left > 0 then
+			local label = slots["Slot" .. slot].TimeLeft
+			label.Visible = true
+			label.Text = formatSeconds(left)
+		else
+			CombatHud.ShowSlotActive(slot, nil)
+		end
+	end
+	-- This slot is too small for a name and a number
+	slots.SlotR.SkillName.Visible = not slots.SlotR.TimeLeft.Visible
 end)
 
 return CombatHud

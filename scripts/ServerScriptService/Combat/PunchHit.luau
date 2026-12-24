@@ -9,6 +9,7 @@ local Block = require(ServerScriptService.Combat.Block)
 local EscapeCooldown = require(ServerScriptService.Combat.EscapeCooldown)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Knockback = require(ServerScriptService.Combat.Knockback)
+local LightningMode = require(ServerScriptService.Combat.Skills.LightningMode)
 local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 local Stun = require(ServerScriptService.Combat.Stun)
 
@@ -41,10 +42,10 @@ end
 -- finisher turns the punch into the slam or the uppercut.
 function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, step: number, finisher: Finisher?)
 	local special = if finisher == "Slam" then config.Slam elseif finisher == "Uppercut" then config.Uppercut else nil
-	local damage = if special then special.Damage else config.Damage[step]
+	local damage = (if special then special.Damage else config.Damage[step]) * LightningMode.GetPunchMultiplier(attacker)
 	local ignoresBlock = special ~= nil and special.IgnoresBlock
 	local hitsDown = finisher == "Slam" and config.Slam.HitsDown
-	local wasBlocked = false
+	local wasBlocked, hasHit = false, false
 	for _, target in targets do
 		-- Block.Check is also called for an attack that ignores blocks, because it reports the attack to Block.Attacked
 		local isBlocked = Block.Check(target, attacker, origin.Position)
@@ -52,8 +53,12 @@ function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, ste
 			wasBlocked = true
 			continue
 		end
+		if LightningMode.TryDodge(target, attacker) then
+			continue
+		end
 		local dealt = HealthService.ApplyDamage(target, damage)
 		if dealt > 0 then
+			hasHit = true
 			EscapeCooldown.CountHit(target, attacker)
 		end
 		if dealt > 0 and (hitsDown or not Ragdoll.IsGettingUp(target)) then
@@ -67,6 +72,9 @@ function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, ste
 				Stun.Apply(target, config.HitStun)
 			end
 		end
+	end
+	if hasHit then
+		LightningMode.CountPunch(attacker)
 	end
 	if wasBlocked then
 		Stun.Apply(attacker, CombatConfig.Block.PunchStun)

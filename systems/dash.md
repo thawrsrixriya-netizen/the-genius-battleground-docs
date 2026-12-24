@@ -59,6 +59,11 @@ Details:
 **Known limit:** the client moves its own character. The server controls cooldowns for hits and attributes, but does not
 stop a cheating client from moving itself.
 
+## Lightning dashes
+In lightning mode, side and back dashes are farther, faster, invisible and without the normal cooldown, up to 3 times. See `lightning-mode.md`.
+`DashInput` sends them on the same remote with `true` as second argument. They set `Dashing` like normal dashes.
+`AttackPose.Open` has an optional third argument for them that replaces `PoseMaxError`.
+
 ## Escape dash
 The same button and directions, pressed while `KnockedDown` is set (from the launch until standing up). It does not work during a plain stun.
 It works the same after a slam or an uppercut (`punch-chain.md`), which have a longer `KnockedDown`. Out of an uppercut it also works in mid-air.
@@ -90,7 +95,7 @@ It works the same after a slam or an uppercut (`punch-chain.md`), which have a l
 | `ReplicatedStorage.Shared.PassThrough` | ModuleScript | `PassThrough.Start(character, radius)`: turns collisions with nearby characters off, returns a function that turns them on |
 | `ReplicatedStorage.Shared.CombatConfig` | ModuleScript | Numbers, under `Dash` |
 | `ReplicatedStorage.Inputs.CombatContext.Dash` | InputAction | Bindings `Keyboard` (Q) and `Touch` |
-| `ReplicatedStorage.Remotes.Dash` | RemoteEvent | Client to server, one string: the direction |
+| `ReplicatedStorage.Remotes.Dash` | RemoteEvent | Client to server: the direction, and `true` for a lightning dash |
 | `ReplicatedStorage.Remotes.EscapeDash` | RemoteEvent | Client to server: the requested direction. Server to client: the same string, when allowed |
 | `ReplicatedStorage.Remotes.DashPose` | UnreliableRemoteEvent | Client to server, one CFrame, up to 60 times per second |
 | `ReplicatedStorage.Animations.Dash` | Folder | `Forward`, `ForwardHit`, `Back`, `Left`, `Right`, with empty ids |
