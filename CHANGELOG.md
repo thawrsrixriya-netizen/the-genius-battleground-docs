@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 51): Shock Grab reaches farther and holds longer
+- Requested by the owner after playing it: the pull takes 0.4 seconds, the shock lasts 2 seconds, the area is 50% larger, and the total damage stays the same.
+- **Config keys changed** (`Skills.ShockGrab`): `AreaSide` 14 to 21 (reaches 30 studs instead of 20), `PullTime` 0.15 to 0.4, `HoldTime` 1 to 2. Our additions to match:
+  `ShockTicks` 4 to 8 (0.75 damage each, 6 in total as before) and `OthersFlyTime` 0.35 to 0.4, so that everyone is pulled for the same time.
+- The wind-up stays at 0.3 seconds. From the press to the throw it now takes about 2.8 seconds.
+- **Script changed:** `ReplicatedStorage.Shared.CombatConfig` only. The previous version is in `ServerStorage.Backups.Combat_v50`. **Remotes and attributes:** none.
+- **Tested in Play mode (one player, dummies):** one held and two others pulled from up to 28 studs, one target just outside the area, damage and times.
+- **Not tested:** the list under version 50 still applies.
+- **Impact:** the looped animations `Hold` and `Held` now run for 2.4 seconds.
+
 ## 2026-12-24 (place version 50): First skill, the Shock Grab, and a skill system
 - Requested by the owner. Pressing `1` shows a square area ahead for 0.3 seconds, then pulls everyone in it. The nearest is held and shocked for 1 second, thrown
   behind the user and lies for 2 seconds. The others fly behind the user and lie for 1 second. It also picks up targets that are lying, and it can be blocked.

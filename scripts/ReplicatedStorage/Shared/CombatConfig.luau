@@ -119,15 +119,15 @@ return {
 			WindUp = 0.3, -- seconds the area is shown before the pull. Being hit during it cancels the skill
 
 			-- The area is a square standing on one corner; that corner is the user
-			AreaSide = 14, -- studs, each side. The far corner is AreaSide * 1.41 = 20 studs ahead
+			AreaSide = 21, -- studs, each side. The far corner is AreaSide * 1.41 = 30 studs ahead
 			AreaHeight = 8, -- studs, half above and half below the user's centre
 
 			-- The nearest target that does not block is held
-			PullTime = 0.15, -- seconds until it is in front of the user
+			PullTime = 0.4, -- seconds until it is in front of the user
 			HoldDistance = 3, -- studs between the two centres while held
-			HoldTime = 1, -- seconds it is held and shocked, after PullTime
+			HoldTime = 2, -- seconds it is held and shocked, after PullTime
 			ShockDamage = 6, -- in total over HoldTime
-			ShockTicks = 4, -- how many hits ShockDamage is split into
+			ShockTicks = 8, -- how many hits ShockDamage is split into
 			ThrowDamage = 4,
 			ThrowKnockdownTime = 2, -- seconds from the throw until it gets up, flight included
 			ThrowSpeed = 35, -- studs per second, backwards
@@ -137,7 +137,7 @@ return {
 			-- Everyone else in the area
 			OthersDamage = 5,
 			OthersKnockdownTime = 1, -- seconds from the pull until they get up, flight included
-			OthersFlyTime = 0.35, -- seconds they need to arrive behind the user
+			OthersFlyTime = 0.4, -- seconds they need to arrive behind the user
 			OthersDistance = 10, -- studs behind the user
 			OthersSpread = 0.5, -- share of their sideways distance to the user that they keep (0 = all in one line)
 			OthersLift = 6, -- studs per second, upwards

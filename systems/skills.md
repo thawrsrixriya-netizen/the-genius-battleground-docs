@@ -11,7 +11,7 @@ Slots 2 to 4 are empty and have no keys.
 ## Shock Grab (`ShockGrab`)
 "Shock Grab" is a working name, not chosen by the owner.
 1. **Wind-up** (`WindUp`): the area is shown in red. It is a square standing on one corner, and that corner is the user, so it widens
-   ahead and ends in a point 20 studs away. The direction is where the body faces at the press.
+   ahead and ends in a point 30 studs away. The direction is where the body faces at the press.
 2. **Pull:** everyone in the area at the end of the wind-up is hit, also characters that are knocked down or getting up.
    - The **nearest** one who does not block is held: pulled in front of the user, shocked for `HoldTime`, then thrown behind the user.
      It lies for 2 seconds, counted from the throw.
@@ -58,7 +58,7 @@ Details:
 | `Skill1ReadyAt` | Player | When the skill in slot 1 is ready again, in `Workspace:GetServerTimeNow()` time | `SkillServer` |
 
 ## Config (`CombatConfig.Skills`)
-Chosen by the owner: `WindUp`, `HoldTime`, `ThrowKnockdownTime` and `OthersKnockdownTime`. `Cooldown`, the area and the damage were
+Chosen by the owner: `WindUp`, `AreaSide`, `PullTime`, `HoldTime`, `ThrowKnockdownTime` and `OthersKnockdownTime`. `Cooldown` and the damage were
 proposed and accepted for now. **Every other value is provisional.**
 
 | Key | Value | Meaning |
@@ -66,19 +66,19 @@ proposed and accepted for now. **Every other value is provisional.**
 | `BufferTime` | 0.3 | Seconds a press is kept while a punch or dash is still running. For all skills |
 | `ShockGrab.Cooldown` | 15 | Seconds, from the press |
 | `ShockGrab.WindUp` | 0.3 | Seconds from the press to the pull |
-| `ShockGrab.AreaSide` | 14 | Studs, each side of the square. The far corner is 1.41 times as far |
+| `ShockGrab.AreaSide` | 21 | Studs, each side of the square. The far corner is 1.41 times as far |
 | `ShockGrab.AreaHeight` | 8 | Studs, half above and half below the user's centre |
-| `ShockGrab.PullTime` | 0.15 | Seconds until the held target is in front of the user |
+| `ShockGrab.PullTime` | 0.4 | Seconds until the held target is in front of the user |
 | `ShockGrab.HoldDistance` | 3 | Studs between the two centres |
-| `ShockGrab.HoldTime` | 1 | Seconds of shocking, after `PullTime` |
+| `ShockGrab.HoldTime` | 2 | Seconds of shocking, after `PullTime` |
 | `ShockGrab.ShockDamage` | 6 | Total over `HoldTime` |
-| `ShockGrab.ShockTicks` | 4 | Parts `ShockDamage` is dealt in (1.5 each) |
+| `ShockGrab.ShockTicks` | 8 | Parts `ShockDamage` is dealt in (0.75 each) |
 | `ShockGrab.ThrowDamage` | 4 | Dealt at the throw |
 | `ShockGrab.ThrowKnockdownTime` | 2 | Seconds from the throw until the target stands up |
 | `ShockGrab.ThrowSpeed`, `ThrowLift`, `ThrowTime` | 35, 22, 0.25 | Studs per second backwards and upwards, seconds. It lands about 14 studs behind the user |
 | `ShockGrab.OthersDamage` | 5 | Damage to everyone who is pulled but not held |
 | `ShockGrab.OthersKnockdownTime` | 1 | Seconds from the pull until they stand up |
-| `ShockGrab.OthersFlyTime` | 0.35 | Seconds they are pushed |
+| `ShockGrab.OthersFlyTime` | 0.4 | Seconds they are pushed |
 | `ShockGrab.OthersDistance` | 10 | Studs behind the user where the push ends. They slide a few studs farther |
 | `ShockGrab.OthersSpread` | 0.5 | Share of their sideways distance they keep |
 | `ShockGrab.OthersLift`, `OthersEndSpeed` | 6, 12 | Studs per second upwards, and backwards when let go |
@@ -92,7 +92,7 @@ Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedSt
 | Name | On | Plays |
 |---|---|---|
 | `Cast` | user | Once, from the press. The pull comes 0.3 seconds in |
-| `Hold` | user | Looped, from the pull to the throw (1.15 seconds) |
+| `Hold` | user | Looped, from the pull to the throw (2.4 seconds) |
 | `Held` | target | Looped, for the same time |
 | `Throw` | user | Once, at the moment of the throw. The user can already move |
 
