@@ -24,9 +24,9 @@ Details:
 - Being stunned or dying during `HitDelay` cancels the punch.
 - The attacker walks at `WalkSpeedMultiplier` of normal speed for `SlowTime` after the start of each punch, hit or miss.
   Jumping is only stopped while the punch button is held.
-- **While down:** a target lying limp cannot be hit at all.
+- **While down:** a target lying limp cannot be hit by punches 1 to 3, a normal punch 4 or an uppercut. A slam does hit it.
 - **While getting up:** for `GetUpTime` after standing up, a hit deals its damage but does not stun or knock back.
-  This includes punch 4. The target can already walk, jump and punch back.
+  This includes a normal punch 4 and the uppercut, but not the slam, which has its full effect. The target can already walk, jump and punch back.
 - During or just after a dash the box follows the attacker for a short time instead of being checked once. See `dash.md`.
 - A press during a forward dash is kept and used when that dash ends with a hit. See `dash.md`.
 - Walls do not block a hit: there is no line-of-sight check.
@@ -42,14 +42,21 @@ The newest press before punch 4 decides, so a button released up to about 0.2 se
 
 ## Slam (punches 1 to 3, release, jump, punch)
 Punch 4 thrown while the attacker is in the air drives the target into the ground where it stands, instead of launching it.
-It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal punch 4) and cannot be hit meanwhile.
+It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal punch 4). Only another slam or a skill can hit it meanwhile.
 - **When:** the attacker must be in the air (jumping or falling) when the button is pressed. Punches 1 to 3 in the air stay normal punches.
   If the press comes too early and waits for the chain, a second press after jumping also makes it a slam.
 - **Server check:** the client's boolean is not enough. The server must also see the attacker off the ground, or more than 0.5 studs higher
   than at the press, at some moment between the press and the hit. Otherwise the punch is a normal punch 4.
 - **Hitbox:** taller and lower than a punch, because the attacker can be 7 studs up. It reaches from 2.5 studs above to 9.5 studs below
   the attacker's centre, so it also hits targets standing lower.
-- Everything else is as in punch 4: `HitDelay`, `FinisherRest`, and a target that is getting up takes the damage only.
+- **Hits targets on the ground** (`Slam.HitsDown`, owner's rule): a target that is lying or getting up takes the full damage, and its
+  `Slam.KnockdownTime` starts again from this hit. This holds whatever knocked it down, so it also hits a target in the air after an uppercut
+  or a throw, and one that has just used the escape dash. A target held by a skill (`Grabbed`) still cannot be hit.
+- `HitDelay` and `FinisherRest` are as in punch 4.
+- **Repeating it:** there is no limit.
+  - One attacker: missed punches count as steps, so the next slam can land about 2.4 seconds after the last one. The target stands up after 2,
+    so it has about 0.4 seconds in which it can move, dash or punch. Blocking does not help against the slam.
+  - Two or more attackers taking turns can keep a target down until it dies. Its only way out is the escape dash (30 seconds of cooldown).
 - **Goes through a block** (`Slam.IgnoresBlock`): a blocker is hit as if it did not block, and the attacker is not stunned.
   Punches 1 to 3 are still stopped by a block and stun the attacker.
 - **Escape dash:** works against a slam as against any knockdown, if it is off cooldown. See `dash.md`.
@@ -92,7 +99,7 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 | `Punching` | From the start of a punch until its hit check is over | `PunchServer` |
 
 ## Config (`CombatConfig`)
-`Punch.Damage`, `Punch.WalkSpeedMultiplier`, `Punch.Slam.KnockdownTime`, `Punch.Slam.IgnoresBlock` and `Punch.Uppercut.KnockdownTime` were chosen by the owner. **Every other value is provisional** and may change after playtesting.
+`Punch.Damage`, `Punch.WalkSpeedMultiplier`, `Punch.Slam.KnockdownTime`, `Punch.Slam.IgnoresBlock`, `Punch.Slam.HitsDown` and `Punch.Uppercut.KnockdownTime` were chosen by the owner. **Every other value is provisional** and may change after playtesting.
 
 | Key | Value | Meaning |
 |---|---|---|
@@ -112,11 +119,12 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 | `Punch.KnockbackLift` | 10 | Studs per second upwards |
 | `Punch.KnockbackTime` | 0.2 | Seconds the push lasts. The target lands about 15 studs away |
 | `Punch.KnockbackSpin` | 2.5 | Radians per second, tips the target over during the push |
-| `Punch.KnockdownTime` | 1.5 | Seconds from the hit until the target stands up. It is stunned for the same time and cannot be hit |
-| `Punch.GetUpTime` | 0.5 | Seconds after standing up in which hits deal damage but do not stun or knock back |
+| `Punch.KnockdownTime` | 1.5 | Seconds from the hit until the target stands up. It is stunned for the same time, and only a slam or a skill can hit it |
+| `Punch.GetUpTime` | 0.5 | Seconds after standing up in which hits deal damage but do not stun or knock back. The slam ignores this |
 | `Punch.Slam.Damage` | 4 | Damage of the slam, instead of the last entry of `Punch.Damage` |
 | `Punch.Slam.KnockdownTime` | 2 | Seconds from the hit until the target stands up |
 | `Punch.Slam.IgnoresBlock` | true | `false` lets a block stop the slam like any other punch |
+| `Punch.Slam.HitsDown` | true | `false` makes the slam miss lying targets and only damage those getting up, like any other punch |
 | `Punch.Slam.HitboxSize` | 5, 12, 5 | Width, height and depth in studs |
 | `Punch.Slam.HitboxDrop` | 3.5 | Studs the box centre is below the attacker's centre. `HitboxDistance` applies too |
 | `Punch.Slam.DownSpeed` | 30 | Studs per second downwards |
@@ -176,11 +184,12 @@ end
 ```
 - Characters with the attribute `Grabbed` (held by a skill) are never returned, and `includeDown = true` as the fifth argument also returns lying ones. See `skills.md`.
 - `Hitbox.GetTargets(attacker, cframe, size)` returns each living character in the box once, never the attacker
-  and never a character that is knocked down.
+  and never a character that is knocked down, unless `includeDown` is `true`. `Hitbox.Follow` takes `includeDown` as its last argument.
   It also draws the red box, unless the optional fourth argument is `true`. For attacks that check many times, see `dash.md`.
 - `Knockback.Launch(target, direction)` stuns the target, makes it limp and pushes it away, with the `Punch.Knock...` values.
   `direction` is a horizontal unit vector. Check `Ragdoll.IsGettingUp(target)` first.
 - `Knockback.Slam(target, direction)` is the same but slams the target down on the spot, with the `Punch.Slam` values.
+  It also works on a target that is lying or getting up.
 - `Knockback.Uppercut(target, direction)` throws the target up, with the `Punch.Uppercut` values.
 - `Knockback.Throw(...)` throws with any velocity, for skills. See `skills.md`.
 - `Stun`, `Ragdoll.Knockdown` and `Knockback` do nothing to a character with the attribute `SuperArmor`.

@@ -54,13 +54,21 @@ function Knockback.Launch(target: Model, direction: Vector3)
 	push(target, direction, speed, config.KnockbackSpin, config.KnockbackTime)
 end
 
--- Drives the target into the ground where it stands and keeps it down longer. Same rules as Launch.
+-- Drives the target into the ground where it stands and keeps it down longer. Also works on a target that is already
+-- lying (KnockdownTime starts again) or getting up.
 function Knockback.Slam(target: Model, direction: Vector3)
 	local slam = config.Slam
+	local root = target:FindFirstChild("HumanoidRootPart")
+	local old = root and root:FindFirstChild("KnockbackAttachment")
+	if old then
+		old:Destroy() -- two pushes at once would fight each other
+	end
+	-- The spin lays a standing body flat; a lying one would be tipped up again
+	local spin = if Ragdoll.IsDown(target) then 0 else slam.Spin
 	Stun.Apply(target, slam.KnockdownTime)
 	Ragdoll.Knockdown(target, slam.KnockdownTime)
 	local speed = direction * slam.PushSpeed - Vector3.yAxis * slam.DownSpeed
-	push(target, direction, speed, slam.Spin, slam.PushTime)
+	push(target, direction, speed, spin, slam.PushTime)
 end
 
 -- Throws the target almost straight up. KnockdownTime includes the flight. Same rules as Launch.

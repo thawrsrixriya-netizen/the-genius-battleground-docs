@@ -36,8 +36,9 @@ return {
 		-- The last punch thrown in the air: slams the target down on the spot instead of launching it
 		Slam = {
 			Damage = 4, -- replaces the last entry of Damage
-			KnockdownTime = 2, -- seconds the target lies limp before getting up; it cannot be hit
+			KnockdownTime = 2, -- seconds from the hit until the target gets up; only another slam or a skill can hit it meanwhile
 			IgnoresBlock = true, -- true: a block does not stop the slam
+			HitsDown = true, -- true: full effect on targets that are lying or getting up. false: like any other punch
 			HitboxSize = Vector3.new(5, 12, 5), -- studs: width, height, depth. Tall, to reach the ground from the top of a jump
 			HitboxDrop = 3.5, -- studs the centre of the box is below the attacker's centre
 			DownSpeed = 30, -- studs per second, downwards

@@ -65,7 +65,7 @@ It works the same after a slam or an uppercut (`punch-chain.md`), which have a l
 - The character gets up at once and dashes. Distance, duration and steering are those of the normal dash in that direction.
   `Q` alone is forward, where the camera looks.
 - It never punches, in any direction: no hit, no lock-on, no miss stun, and no slowing down at the end. A normal punch can be thrown during it.
-- After it starts, the normal rules of getting up apply: for `Punch.GetUpTime` hits deal damage but do not stun or knock back.
+- After it starts, the normal rules of getting up apply: for `Punch.GetUpTime` hits deal damage but do not stun or knock back, except the slam.
 - Its cooldown is separate. It does not use or start `MainCooldown` or `SideCooldown`.
 - **Shorter cooldown:** while the cooldown runs, every `HitsPerReduction` hits the player takes remove `ReductionTime` seconds, up to
   `MaxReduction` in total, so 30 seconds can become 20. Blocked hits and hits without damage do not count. Hits while the escape dash is ready

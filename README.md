@@ -18,12 +18,12 @@ for any AI assistant or developer working on the game. It is separate from every
 - `.github/ISSUE_TEMPLATE/change-report.md`: template for reporting a big change made by someone else
 
 ## Current state
-- Latest documented place version: 52 (2026-12-24).
+- Latest documented place version: 53 (2026-12-24).
 - Genre: open-arena PvP battlegrounds, free-for-all, no rounds.
 - Body type: R6 for every character, both players and dummies. Make animations for R6.
 - Built so far: R6 player spawning (`systems/player-spawning.md`), three training dummies (plain, blocking, blocking with a counter punch that knocks down) and a shared damage function that supports decimals (`systems/training-dummy.md`).
-- Normal attack: a four-hit punch chain (click or hold; no jumping while the button is held) with stun, a 50% slow while punching, ragdoll knockback, protection while knocked down and visible red hitboxes (`systems/punch-chain.md`). It has no animations yet, and its timings are provisional.
-- Slam: the fourth punch thrown in the air drives the target into the ground and keeps it down for 2 seconds instead of 1.5, even through a block (`systems/punch-chain.md`). No animation yet; its numbers are provisional.
+- Normal attack: a four-hit punch chain (click or hold; no jumping while the button is held) with stun, a 50% slow while punching, ragdoll knockback, protection while knocked down (except from the slam) and visible red hitboxes (`systems/punch-chain.md`). It has no animations yet, and its timings are provisional.
+- Slam: the fourth punch thrown in the air drives the target into the ground and keeps it down for 2 seconds instead of 1.5, even through a block. It also hits targets that are lying or getting up, with full effect (`systems/punch-chain.md`). No animation yet; its numbers are provisional.
 - Uppercut: the fourth punch while punch and jump are both held throws the target straight up and keeps it down for 2.2 seconds (`systems/punch-chain.md`). No animation yet; its other numbers are provisional.
 - Dash: forward with a punch, back, left and right, steered with the camera (`systems/dash.md`). No animations yet, and only partly tested.
 - Escape dash: a dash pressed while knocked down, with its own 30-second cooldown that gets shorter as the player is hit (`systems/dash.md`).

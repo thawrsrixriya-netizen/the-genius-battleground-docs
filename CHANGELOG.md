@@ -9,6 +9,22 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 53): Slam hits targets on the ground
+- Requested by the owner: the slam has its full effect (4 damage and a fresh 2 seconds down) on a target that is lying and on one that has just got up.
+  Before, it missed lying targets and only damaged those getting up. Punches 1 to 4 and the uppercut keep the old rules, and a target held by
+  the Shock Grab still cannot be hit.
+- A slam on a lying target does not spin it, because the spin would tip the body up again.
+- **Scripts changed:** `ServerScriptService.Combat.PunchServer`, `PunchHit`, `Hitbox` (`Hitbox.Follow` has a new optional last argument `includeDown`),
+  `Knockback` (`Slam`), `ReplicatedStorage.Shared.CombatConfig`. The previous versions are in `ServerStorage.Backups.Combat_v52`.
+- **Config key added:** `Punch.Slam.HitsDown` = true. **Remotes and attributes:** none.
+- **Tested in Play mode (one player; presses sent by a test script):** four slams in a row on the plain dummy, each repeat landing about 0.4 seconds after it
+  stood up; a slam on the dummy lying after a Shock Grab; an uppercut on it lying (misses); a slam with an open dash on a lying dummy; a slam through
+  the Block Dummy's block. With a dummy as the attacker, started by a test script: a player slammed three times while lying, normal punch and uppercut missing
+  the lying player, no hit while `Grabbed` is set, punch 4 while getting up (damage only), a slam while getting up (full), and the escape dash after three slams.
+- **Not tested:** player against player, two real attackers, network delay, the touch button, a slam on a target in the air, a live (published) server.
+- **Known:** there is no limit on repeating it. Two attackers taking turns can keep a target down until it dies, unless it uses the escape dash. See `systems/punch-chain.md`.
+- **Impact:** lying is no longer safe from every punch. New calls of `Knockback.Slam` do not need to check `Ragdoll.IsGettingUp`. Existing calls need no change.
+
 ## 2026-12-24 (place version 52): Shock Grab pulls faster, others stay down longer
 - Requested by the owner: the wind-up and the pull take 0.3 seconds each, and the targets that are not held lie for 1.3 seconds instead of 1.
 - **Config keys changed** (`Skills.ShockGrab`): `PullTime` 0.4 to 0.3, `OthersKnockdownTime` 1 to 1.3. `WindUp` was already 0.3.

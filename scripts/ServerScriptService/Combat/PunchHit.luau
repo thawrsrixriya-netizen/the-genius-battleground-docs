@@ -43,6 +43,7 @@ function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, ste
 	local special = if finisher == "Slam" then config.Slam elseif finisher == "Uppercut" then config.Uppercut else nil
 	local damage = if special then special.Damage else config.Damage[step]
 	local ignoresBlock = special ~= nil and special.IgnoresBlock
+	local hitsDown = finisher == "Slam" and config.Slam.HitsDown
 	local wasBlocked = false
 	for _, target in targets do
 		-- Block.Check is also called for an attack that ignores blocks, because it reports the attack to Block.Attacked
@@ -55,7 +56,7 @@ function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, ste
 		if dealt > 0 then
 			EscapeCooldown.CountHit(target, attacker)
 		end
-		if dealt > 0 and not Ragdoll.IsGettingUp(target) then
+		if dealt > 0 and (hitsDown or not Ragdoll.IsGettingUp(target)) then
 			if finisher == "Slam" then
 				Knockback.Slam(target, origin.LookVector)
 			elseif finisher == "Uppercut" then

@@ -117,17 +117,18 @@ local function punch(player: Player, state: PunchState)
 		finisher = "Slam"
 		drop, size = config.Slam.HitboxDrop, config.Slam.HitboxSize
 	end
+	local includeDown = finisher == "Slam" and config.Slam.HitsDown
 	local offset = CFrame.new(0, -drop, -config.HitboxDistance)
 	local origin = root.CFrame
 	local targets: { Model }
 	if AttackPose.Get(character) then
 		-- During or just after a dash the box follows the attacker for a moment instead of checking once
 		local endsAt = os.clock() + CombatConfig.Dash.PunchActiveTime
-		local followed, movedTo = Hitbox.Follow(character, offset, size, endsAt, getActiveRoot)
+		local followed, movedTo = Hitbox.Follow(character, offset, size, endsAt, getActiveRoot, nil, includeDown)
 		targets = followed
 		origin = movedTo or origin
 	else
-		targets = Hitbox.GetTargets(character, origin * offset, size)
+		targets = Hitbox.GetTargets(character, origin * offset, size, false, includeDown)
 	end
 
 	PunchHit.Apply(character, targets, origin, step, finisher)
