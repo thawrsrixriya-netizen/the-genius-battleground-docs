@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 61): Slower lightning dashes
+- Requested by the owner after playing it: the side and back dashes of the lightning mode were too fast.
+- **Config key changed:** `Skills.LightningMode.DashSpeedMultiplier` 2 to 1.5. The distance is unchanged, so a side dash now takes 0.3 seconds instead of 0.225 and a back dash 0.4 instead of 0.3.
+  The invisible and safe time follows automatically. The interval stays at 0.4 seconds, so two back dashes can now follow each other almost without a break.
+- **Script changed:** `ReplicatedStorage.Shared.CombatConfig` only. The previous version is in `ServerStorage.Backups.Combat_v59`. **Remotes and attributes:** none.
+- **Tested in Play mode (one player):** one side dash and two back dashes in a row, with distance, time, and the time in which no attack can hit measured.
+- **Not tested:** the list under version 58 still applies.
+- **Note:** version 60 was saved in the same Team Create session, but not by this change. All documented scripts were compared with `scripts/` afterwards and match.
+- **Impact:** none.
+
 ## 2026-12-24 (place version 59): Lightning mode lasts 20 seconds
 - Requested by the owner after playing it: 10 seconds ended too soon.
 - **Config key changed:** `Skills.LightningMode.Duration` 10 to 20. The cooldown stays at 25 seconds from the end of the mode, and so do all other rules and limits.

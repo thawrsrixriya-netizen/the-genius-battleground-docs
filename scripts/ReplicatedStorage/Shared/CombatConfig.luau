@@ -158,7 +158,7 @@ return {
 			DashCount = 3,
 			DashInterval = 0.4, -- seconds from the start of one to the start of the next
 			DashDistanceMultiplier = 1.5, -- of Dash.Back, Dash.Left and Dash.Right
-			DashSpeedMultiplier = 2,
+			DashSpeedMultiplier = 1.5,
 
 			PunchDamageMultiplier = 1.3, -- normal punches, slam, uppercut and the forward dash
 			PunchCount = 8, -- punches that hit someone; the last one ends the mode
