@@ -9,7 +9,7 @@ one automatic dodge. There is no character selection yet, so **every player has 
 `R`, or the on-screen `R` button left of the `1` button (shown only while `PreferredInput` is `Touch`). No gamepad binding yet.
 1. The user stands still for `WindUp` (0.6 seconds): no moving, turning, jumping, punching, dashing or blocking. In the air they stay at that height.
 2. Losing health, being stunned or being knocked down meanwhile cancels it. The mode does not start and the full cooldown begins.
-3. Otherwise the mode is on for `Duration` (10 seconds).
+3. Otherwise the mode is on for `Duration` (20 seconds).
 
 It cannot be started while stunned, knocked down, held, blocking or using a skill. As with other skills, a press up to `Skills.BufferTime` before a punch's
 hit check or a dash is over is kept. Pressing `R` again does not turn it off. The cooldown (25 seconds) starts when the mode ends and continues through death.
@@ -64,14 +64,14 @@ Details:
 | `Vanishing`, `LightningDashAt` | Player, own client only | This player is in a lightning dash; when the last one started | `DashInput` |
 
 ## Config (`CombatConfig.Skills.LightningMode`)
-The owner chose `WindUp`, `DashCount`, `DashInterval`, `PunchDamageMultiplier`, `PunchCount`, `SkillDamageMultiplier` and `BlockAngleMultiplier`.
+The owner chose `WindUp`, `Duration`, `DashCount`, `DashInterval`, `PunchDamageMultiplier`, `PunchCount`, `SkillDamageMultiplier` and `BlockAngleMultiplier`.
 The other values were proposed to the owner and can still change.
 
 | Key | Value | Meaning |
 |---|---|---|
 | `Cooldown` | 25 | Seconds, from the end of the mode or from the hit that cancels the wind-up |
 | `WindUp` | 0.6 | Seconds the user stands still |
-| `Duration` | 10 | Seconds, after `WindUp` |
+| `Duration` | 20 | Seconds, after `WindUp` |
 | `DashCount` | 3 | Lightning dashes |
 | `DashInterval` | 0.4 | Seconds from the start of one to the start of the next |
 | `DashDistanceMultiplier` | 1.5 | Of `Dash.Back`, `Dash.Left` and `Dash.Right` |
