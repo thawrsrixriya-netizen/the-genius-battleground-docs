@@ -9,6 +9,14 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 59): Lightning mode lasts 20 seconds
+- Requested by the owner after playing it: 10 seconds ended too soon.
+- **Config key changed:** `Skills.LightningMode.Duration` 10 to 20. The cooldown stays at 25 seconds from the end of the mode, and so do all other rules and limits.
+- **Script changed:** `ReplicatedStorage.Shared.CombatConfig` only. The previous version is in `ServerStorage.Backups.Combat_v58`. **Remotes and attributes:** none.
+- **Tested in Play mode (one player):** the mode ends by itself after 20 seconds, the 25-second cooldown starts then, and the HUD slot counts down from 20.
+- **Not tested:** the list under version 58 still applies.
+- **Impact:** none.
+
 ## 2026-12-24 (place version 58): Lightning mode on R
 - Requested by the owner. `R` turns on a 10-second mode after standing still for 0.6 seconds. In it: up to 3 side or back dashes that go 50% farther at twice the speed,
   invisible and safe from every attack; 8 punches (or forward dash hits) with 30% more damage; one skill with 50% more damage; a 30% wider block; one automatic dodge that
@@ -33,7 +41,7 @@ Entry format:
 - **Impact:** animation slot `ReplicatedStorage.Animations.Skills.LightningMode.Activate` (R6, once, 0.6 seconds). New punch-like attacks must call `LightningMode.TryDodge`, and new skills must
   multiply their damage by `context.DamageMultiplier`. `Run` of a skill gets a third argument, `context`. `Hitbox.GetTargets` no longer returns characters with `Vanished`.
 
-## 2026-12-24 (place version 58): The escape dash turns run mode on
+## 2026-12-24 (place version 57): The escape dash turns run mode on
 - Requested by the owner. Every escape dash the server allows turns run mode on, with or without a movement key held (our reading). `Ctrl` turns it off as before.
 - **Script changed:** `ReplicatedStorage.Client.RunInput` only. It also listens to the existing remote `EscapeDash`. The previous version is in
   `ServerStorage.Backups.Combat_v56`. **Config keys, remotes and attributes:** none.
