@@ -1,5 +1,5 @@
 --!strict
--- Launches a character away: limp, stunned and lying down for a while. Server only. Shared by every attack that knocks back.
+-- Launches a character away or slams it down: limp, stunned and lying for a while. Server only. Shared by every attack that knocks down.
 -- Strength and times are in CombatConfig.Punch.
 
 local Debris = game:GetService("Debris")
@@ -14,7 +14,8 @@ local config = CombatConfig.Punch
 
 local Knockback = {}
 
-local function push(target: Model, direction: Vector3)
+-- speed: studs per second. spinSpeed: radians per second, tips the body over in direction. duration: seconds.
+local function push(target: Model, direction: Vector3, speed: Vector3, spinSpeed: number, duration: number)
 	local root = target:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then
 		return
@@ -29,7 +30,7 @@ local function push(target: Model, direction: Vector3)
 	velocity.Attachment0 = attachment
 	velocity.RelativeTo = Enum.ActuatorRelativeTo.World
 	velocity.MaxForce = math.huge
-	velocity.VectorVelocity = direction * config.KnockbackSpeed + Vector3.yAxis * config.KnockbackLift
+	velocity.VectorVelocity = speed
 	velocity.Parent = attachment
 
 	-- Tips the body over, away from the attacker
@@ -37,16 +38,26 @@ local function push(target: Model, direction: Vector3)
 	spin.Attachment0 = attachment
 	spin.RelativeTo = Enum.ActuatorRelativeTo.World
 	spin.MaxTorque = math.huge
-	spin.AngularVelocity = Vector3.yAxis:Cross(direction) * config.KnockbackSpin
+	spin.AngularVelocity = Vector3.yAxis:Cross(direction) * spinSpeed
 	spin.Parent = attachment
-	Debris:AddItem(attachment, config.KnockbackTime)
+	Debris:AddItem(attachment, duration)
 end
 
 -- direction is a horizontal unit vector, away from the attacker. Check Ragdoll.IsGettingUp(target) before calling.
 function Knockback.Launch(target: Model, direction: Vector3)
 	Stun.Apply(target, config.KnockdownTime)
 	Ragdoll.Knockdown(target, config.KnockdownTime)
-	push(target, direction)
+	local speed = direction * config.KnockbackSpeed + Vector3.yAxis * config.KnockbackLift
+	push(target, direction, speed, config.KnockbackSpin, config.KnockbackTime)
+end
+
+-- Drives the target into the ground where it stands and keeps it down longer. Same rules as Launch.
+function Knockback.Slam(target: Model, direction: Vector3)
+	local slam = config.Slam
+	Stun.Apply(target, slam.KnockdownTime)
+	Ragdoll.Knockdown(target, slam.KnockdownTime)
+	local speed = direction * slam.PushSpeed - Vector3.yAxis * slam.DownSpeed
+	push(target, direction, speed, slam.Spin, slam.PushTime)
 end
 
 -- Ends a launch early: stops the push and the stun and puts the target on its feet.

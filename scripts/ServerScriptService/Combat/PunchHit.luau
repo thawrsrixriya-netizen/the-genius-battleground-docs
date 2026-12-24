@@ -18,9 +18,9 @@ local animations = ReplicatedStorage.Animations.Punch
 
 local PunchHit = {}
 
--- Plays ReplicatedStorage.Animations.Punch.Punch<step>. Does nothing while its AnimationId is empty.
-function PunchHit.PlayAnimation(character: Model, step: number)
-	local animation = animations:FindFirstChild("Punch" .. step) :: Animation?
+-- Plays ReplicatedStorage.Animations.Punch.Punch<step>, or Slam. Does nothing while its AnimationId is empty.
+function PunchHit.PlayAnimation(character: Model, step: number, isSlam: boolean?)
+	local animation = animations:FindFirstChild(if isSlam then "Slam" else "Punch" .. step) :: Animation?
 	local animator = character:FindFirstChild("Animator", true) :: Animator?
 	if not animation or animation.AnimationId == "" or not animator then
 		return
@@ -35,19 +35,23 @@ function PunchHit.PlayAnimation(character: Model, step: number)
 end
 
 -- step is the punch of the chain, 1 to 4. origin is where the attacker stands and faces.
-function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, step: number)
+-- isSlam turns the punch into the slam (CombatConfig.Punch.Slam).
+function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, step: number, isSlam: boolean?)
+	local damage = if isSlam then config.Slam.Damage else config.Damage[step]
 	local wasBlocked = false
 	for _, target in targets do
 		if Block.Check(target, attacker, origin.Position) then
 			wasBlocked = true
 			continue
 		end
-		local dealt = HealthService.ApplyDamage(target, config.Damage[step])
+		local dealt = HealthService.ApplyDamage(target, damage)
 		if dealt > 0 then
 			EscapeCooldown.CountHit(target, attacker)
 		end
 		if dealt > 0 and not Ragdoll.IsGettingUp(target) then
-			if step == lastStep then
+			if isSlam then
+				Knockback.Slam(target, origin.LookVector)
+			elseif step == lastStep then
 				Knockback.Launch(target, origin.LookVector)
 			else
 				Stun.Apply(target, config.HitStun)

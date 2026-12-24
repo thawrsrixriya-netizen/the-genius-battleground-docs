@@ -2,12 +2,12 @@
 
 ## Purpose
 The normal attack: four punches in a row. The first three hold the target in place, the fourth knocks it
-back limp (ragdoll) until it gets up. The attacker walks at 50% speed while punching.
+back limp (ragdoll) until it gets up. Thrown in the air, the fourth is a **slam** instead: see below. The attacker walks at 50% speed while punching.
 There are no animations yet. Each hitbox is drawn as a see-through red box so timing and reach can be checked.
 
 ## How it works
 1. **Input:** left mouse button, or the on-screen `PUNCH` button (shown only while `PreferredInput` is `Touch`).
-   There is no gamepad binding yet. The client only fires `ReplicatedStorage.Remotes.Punch`, with no arguments.
+   There is no gamepad binding yet. The client only fires `ReplicatedStorage.Remotes.Punch` with one boolean: is the player in the air.
 2. **Server:** `PunchServer` decides whether the punch is allowed and which punch of the chain it is. The client never
    sends a target, position or damage.
 3. After `HitDelay`, the server checks one box in front of the attacker, once. Every living character inside is hit one time.
@@ -29,20 +29,34 @@ Details:
 - A press during a forward dash is kept and used when that dash ends with a hit. See `dash.md`.
 - Walls do not block a hit: there is no line-of-sight check.
 
+## Slam (punches 1 to 3, jump, punch)
+Punch 4 thrown while the attacker is in the air drives the target into the ground where it stands, instead of launching it.
+It lies there for `Slam.KnockdownTime` (2.5 seconds, against 1.5 after a normal punch 4) and cannot be hit meanwhile.
+- **When:** the attacker must be in the air (jumping or falling) when the button is pressed. Punches 1 to 3 in the air stay normal punches.
+  If the press comes too early and waits for the chain, a second press after jumping also makes it a slam.
+- **Server check:** the client's boolean is not enough. The server must also see the attacker off the ground, or more than 0.5 studs higher
+  than at the press, at some moment between the press and the hit. Otherwise the punch is a normal punch 4.
+- **Hitbox:** taller and lower than a punch, because the attacker can be 7 studs up. It reaches from 2.5 studs above to 9.5 studs below
+  the attacker's centre, so it also hits targets standing lower.
+- Everything else is as in punch 4: `HitDelay`, `FinisherRest`, a block stops it and stuns the attacker, and a target that is
+  getting up takes the damage only.
+- **Escape dash:** works against a slam as against any knockdown, if it is off cooldown. See `dash.md`.
+- The Counter Dummy never slams.
+
 ## Where things are
 | Path | Type | Role |
 |---|---|---|
 | `ReplicatedStorage.Shared.CombatConfig` | ModuleScript | All numbers, under `Punch` and `HitboxDebug` |
 | `ReplicatedStorage.Client.PunchInput` | Script (RunContext Client) | Sends presses, shows the touch button |
 | `ReplicatedStorage.Inputs.CombatContext.Punch` | InputAction | Bindings `Mouse` and `Touch` |
-| `ReplicatedStorage.Remotes.Punch` | RemoteEvent | Client to server, no arguments |
-| `ReplicatedStorage.Animations.Punch` | Folder | `Punch1` to `Punch4`, Animation objects with empty ids |
+| `ReplicatedStorage.Remotes.Punch` | RemoteEvent | Client to server, one boolean: is the player in the air |
+| `ReplicatedStorage.Animations.Punch` | Folder | `Punch1` to `Punch4` and `Slam`, Animation objects with empty ids |
 | `StarterGui.CombatGui.PunchButton` | TextButton | Touch button |
 | `ServerScriptService.Combat.PunchServer` | Script | Chain, timing, hit check |
 | `ServerScriptService.Combat.PunchHit` | ModuleScript | `PunchHit.Apply` (block check, damage, stun, knockback) and `PunchHit.PlayAnimation`. Shared with the counter dummy |
 | `ServerScriptService.Combat.Hitbox` | ModuleScript | `Hitbox.GetTargets` |
 | `ServerScriptService.Combat.Stun` | ModuleScript | `Stun.Apply`, `Stun.Clear`, `Stun.IsStunned` |
-| `ServerScriptService.Combat.Knockback` | ModuleScript | `Knockback.Launch`, used by punch 4 and the forward dash. `Knockback.Recover`, used by the escape dash |
+| `ServerScriptService.Combat.Knockback` | ModuleScript | `Knockback.Launch`, used by punch 4 and the forward dash. `Knockback.Slam`, used by the slam. `Knockback.Recover`, used by the escape dash |
 | `ServerScriptService.Combat.MoveSpeed` | ModuleScript | `MoveSpeed.Set`, the only place that changes `WalkSpeed` |
 | `ServerScriptService.Combat.Ragdoll` | ModuleScript | `Ragdoll.Knockdown`, see `player-spawning.md` |
 
@@ -76,6 +90,14 @@ Details:
 | `Punch.KnockbackSpin` | 2.5 | Radians per second, tips the target over during the push |
 | `Punch.KnockdownTime` | 1.5 | Seconds from the hit until the target stands up. It is stunned for the same time and cannot be hit |
 | `Punch.GetUpTime` | 0.5 | Seconds after standing up in which hits deal damage but do not stun or knock back |
+| `Punch.Slam.Damage` | 4 | Damage of the slam, instead of the last entry of `Punch.Damage` |
+| `Punch.Slam.KnockdownTime` | 2.5 | Seconds from the hit until the target stands up |
+| `Punch.Slam.HitboxSize` | 5, 12, 5 | Width, height and depth in studs |
+| `Punch.Slam.HitboxDrop` | 3.5 | Studs the box centre is below the attacker's centre. `HitboxDistance` applies too |
+| `Punch.Slam.DownSpeed` | 30 | Studs per second downwards |
+| `Punch.Slam.PushSpeed` | 5 | Studs per second away from the attacker. The target lands 1 to 2 studs away |
+| `Punch.Slam.PushTime` | 0.15 | Seconds the push lasts |
+| `Punch.Slam.Spin` | 10 | Radians per second, lays the target flat during the push |
 | `HitboxDebug.Visible` | true | **Set to `false` to hide every red box.** Hits still work |
 | `HitboxDebug.ShowTime` | 0.15 | Seconds each red box stays visible |
 
@@ -86,7 +108,7 @@ Keep `SlowTime` longer than `Interval`, or the attacker speeds up briefly betwee
 ## Adding the animations
 1. Make them for **R6**. The moment of contact should be 0.15 seconds in (`HitDelay`).
    Punches 1 to 3 should read well within 0.4 seconds, because the next punch can start then.
-2. Put each asset id in the `AnimationId` of `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`.
+2. Put each asset id in the `AnimationId` of `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`, and `Slam`.
    The experience must have permission to use the animation asset, otherwise it will not play.
 3. No code change is needed. The server plays them at priority `Action`, not looped. An empty id is skipped.
 
@@ -122,6 +144,7 @@ end
   It also draws the red box, unless the optional fourth argument is `true`. For attacks that check many times, see `dash.md`.
 - `Knockback.Launch(target, direction)` stuns the target, makes it limp and pushes it away, with the `Punch.Knock...` values.
   `direction` is a horizontal unit vector. Check `Ragdoll.IsGettingUp(target)` first.
+- `Knockback.Slam(target, direction)` is the same but slams the target down on the spot, with the `Punch.Slam` values.
 - `Knockback.Recover(target)` ends a launch early: no more push or stun, and the target stands up.
 - `MoveSpeed.Set(humanoid, "MyEffect", 0.5)` slows a character, and `MoveSpeed.Set(humanoid, "MyEffect", nil)` ends it.
   Several effects multiply together. `"Punch"` and `"Stun"` are already used as names. **Do not write `WalkSpeed` directly.**

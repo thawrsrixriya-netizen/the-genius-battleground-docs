@@ -9,6 +9,23 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 42): Slam as an airborne fourth punch
+- Requested by the owner. After punches 1 to 3, jumping and punching again slams the target into the ground instead of launching it, and the
+  target lies longer. This is the "downslam" known from other battlegrounds games.
+- **All numbers are proposals and not approved yet:** 4 damage (same as punch 4) and 2.5 seconds on the ground (punch 4: 1.5).
+- **Scripts changed:** `ServerScriptService.Combat.PunchServer`, `PunchHit` (new optional argument `isSlam`), `Knockback` (new `Slam`),
+  `ReplicatedStorage.Client.PunchInput`, `ReplicatedStorage.Shared.CombatConfig`. The previous versions are in `ServerStorage.Backups.Combat_v39`.
+- **Config keys added:** everything under `Punch.Slam`. **Remote changed:** `ReplicatedStorage.Remotes.Punch` now carries one boolean, whether
+  the player is in the air. **Instance added:** `ReplicatedStorage.Animations.Punch.Slam` (empty id). **Attributes:** none.
+- **Tested in Play mode (one player):** the slam on the plain dummy with the jump 0.02 seconds after punch 3, shortly before punch 4 and at the
+  same moment as punch 4; the normal four-punch chain; a slam into the front of the Block Dummy; a slam on a target getting up (damage only);
+  a player being slammed, lying down and getting up; the escape dash out of a slam. The clicks were real input, but the jumps were started by a
+  test script, and the hits on the player and on the target getting up were made by calling `PunchHit.Apply`.
+- **Not tested:** player against player, network delay, the touch button, a slam during or just after a dash, uneven ground, a live (published) server.
+- Versions 39 to 41 have no entries here. At version 39 every script was still the same as in version 38.
+- **Impact:** a new animation slot, `ReplicatedStorage.Animations.Punch.Slam` (R6, contact 0.15 seconds in). Scripts that call
+  `PunchHit.Apply`, `PunchHit.PlayAnimation` or `Knockback.Launch` need no change.
+
 ## 2026-12-24 (place version 38): Escape dash while knocked down
 - Requested by the owner. Pressing dash while lying knocked down makes the player get up at once and dash away. It does not work during a plain stun.
   It never punches and has its own cooldown of 30 seconds. While that runs, every 5 hits the player takes remove 1 second, up to 10 seconds.

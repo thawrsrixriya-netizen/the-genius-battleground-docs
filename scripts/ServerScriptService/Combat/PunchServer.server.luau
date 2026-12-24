@@ -1,5 +1,6 @@
 --!strict
--- Runs the normal punch chain. Clients only send "I pressed punch"; timing, hits and damage are decided here.
+-- Runs the normal punch chain. Clients only send "I pressed punch" and whether they were in the air;
+-- timing, hits and damage are decided here. The last punch thrown in the air is a slam.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,11 +18,16 @@ local config = CombatConfig.Punch
 local lastStep = #config.Damage
 local punchRemote = ReplicatedStorage.Remotes.Punch :: RemoteEvent
 
+local JUMP_RISE = 0.5 -- studs the attacker must rise after the press to count as jumping
+
 type PunchState = {
 	step: number, -- last punch thrown, 0 before the first
 	startedAt: number, -- when that punch started
 	readyAt: number, -- when the next punch may start
 	queued: boolean, -- an early press is waiting for readyAt
+	pressedInAir: boolean, -- the client says it was in the air when it pressed
+	seenInAir: boolean, -- the server saw it in the air too, since the press
+	lowestY: number, -- lowest height of the attacker since the press
 }
 
 local states: { [Player]: PunchState } = {}
@@ -36,6 +42,21 @@ local function getActiveRoot(character: Model?): BasePart?
 		return nil
 	end
 	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- The server sees a jump a little later than the press, so this is checked again at every stage of the punch.
+local function lookForJump(character: Model?, state: PunchState)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not humanoid or not root then
+		return
+	end
+	-- FloorMaterial changes late on the server, so the start of a jump shows in the height first
+	local height = root.Position.Y
+	state.lowestY = math.min(state.lowestY, height)
+	if humanoid.FloorMaterial == Enum.Material.Air or height - state.lowestY > JUMP_RISE then
+		state.seenInAir = true
+	end
 end
 
 -- Every punch restarts the slow, so it lasts through the whole chain.
@@ -65,8 +86,11 @@ local function punch(player: Player, state: PunchState)
 	state.startedAt = now
 	state.readyAt = now + (if step == lastStep then config.FinisherRest else config.Interval)
 
+	local wantsSlam = step == lastStep and state.pressedInAir
+	lookForJump(character, state)
+
 	slowAttacker(character, state)
-	PunchHit.PlayAnimation(character, step)
+	PunchHit.PlayAnimation(character, step, wantsSlam)
 	character:SetAttribute("Punching", true) -- a block pressed now goes up after the hit check
 	task.wait(config.HitDelay)
 
@@ -77,20 +101,23 @@ local function punch(player: Player, state: PunchState)
 		return
 	end
 
-	local offset = CFrame.new(0, 0, -config.HitboxDistance)
+	lookForJump(character, state)
+	local isSlam = wantsSlam and state.seenInAir
+	local offset = CFrame.new(0, if isSlam then -config.Slam.HitboxDrop else 0, -config.HitboxDistance)
+	local size = if isSlam then config.Slam.HitboxSize else config.HitboxSize
 	local origin = root.CFrame
 	local targets: { Model }
 	if AttackPose.Get(character) then
 		-- During or just after a dash the box follows the attacker for a moment instead of checking once
 		local endsAt = os.clock() + CombatConfig.Dash.PunchActiveTime
-		local followed, movedTo = Hitbox.Follow(character, offset, config.HitboxSize, endsAt, getActiveRoot)
+		local followed, movedTo = Hitbox.Follow(character, offset, size, endsAt, getActiveRoot)
 		targets = followed
 		origin = movedTo or origin
 	else
-		targets = Hitbox.GetTargets(character, origin * offset, config.HitboxSize)
+		targets = Hitbox.GetTargets(character, origin * offset, size)
 	end
 
-	PunchHit.Apply(character, targets, origin, step)
+	PunchHit.Apply(character, targets, origin, step, isSlam)
 	character:SetAttribute("Punching", nil)
 end
 
@@ -100,13 +127,15 @@ local function isLunging(player: Player): boolean
 	return character ~= nil and character:GetAttribute("Dashing") == "Forward"
 end
 
-punchRemote.OnServerEvent:Connect(function(player: Player)
+punchRemote.OnServerEvent:Connect(function(player: Player, inAir: unknown)
 	local state = states[player]
 	if not state then
-		state = { step = 0, startedAt = 0, readyAt = 0, queued = false }
+		state = { step = 0, startedAt = 0, readyAt = 0, queued = false, pressedInAir = false, seenInAir = false, lowestY = math.huge }
 		states[player] = state
 	end
 	if state.queued then
+		-- Pressed again after jumping: the waiting punch counts as pressed in the air
+		state.pressedInAir = state.pressedInAir or inAir == true
 		return
 	end
 
@@ -114,6 +143,10 @@ punchRemote.OnServerEvent:Connect(function(player: Player)
 	if early > config.BufferTime then
 		return
 	end
+	state.pressedInAir = inAir == true
+	state.seenInAir = false
+	state.lowestY = math.huge
+	lookForJump(player.Character, state)
 	if early > 0 or isLunging(player) then
 		state.queued = true
 		if early > 0 then
