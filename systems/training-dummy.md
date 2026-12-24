@@ -7,7 +7,7 @@ Targets for testing attacks. They stand still, can be knocked around, and reset 
 |---|---|---|---|
 | Dummy | In front of the spawn | not set | Never blocks, never fights back |
 | Block Dummy | 20 studs to the right of it | `"Block"` | Blocks all the time, never fights back |
-| Counter Dummy | 20 studs to the left of it | `"BlockCounter"` | Blocks all the time and punches back once when attacked |
+| Counter Dummy | 20 studs to the left of it | `"BlockCounter"` | Blocks all the time and punches back once when attacked. The punch knocks the attacker down |
 
 This page also covers `HealthService`, the shared function for dealing damage to dummies and players.
 
@@ -15,8 +15,11 @@ This page also covers `HealthService`, the shared function for dealing damage to
 - R6 body, 100 health, in a row 20 studs in front of the spawn.
 - **Blocking** follows the rules in `block.md`: only the front is protected. A hit from behind lands, and the block returns when the stun ends.
 - **Counter punch:** `CounterDelay` after being attacked, blocked or not, the Counter Dummy lowers its block, turns to the attacker and throws
-  punch 1 (same timing, box, damage and stun as for a player). If it is stunned or lying down, it answers once it can act again.
-  Then it turns back and blocks. Its block is down for about 0.4 seconds, and a player can block the punch.
+  punch 4 of the chain (same wind-up, box, damage and knockdown as for a player: 4 damage, `Punch.KnockdownTime` = 1.5 seconds on the ground).
+  If it is stunned or lying down, it answers once it can act again.
+  Then it turns back and blocks. Its block is down for about 0.4 seconds.
+- **Can the counter be avoided?** After punching its block from the front, no: the attacker is still stunned (`Block.PunchStun`) when the counter
+  lands, so a block does not go up in time. After hitting it from behind there is time to block the counter.
 - Overhead display: the name in white, with a thin green health bar under it. No health number is shown.
 - **Death:** at 0 health it falls over (`Ragdoll.Apply`, see `player-spawning.md`), then a new dummy appears at the spawn point after 3 seconds.
 - **Reset:** after 15 seconds without losing health or being moved, it heals to full and returns to its spawn point.

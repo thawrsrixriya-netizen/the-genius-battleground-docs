@@ -13,6 +13,7 @@ local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 local Stun = require(ServerScriptService.Combat.Stun)
 
 local punchConfig = CombatConfig.Punch
+local counterStep = #punchConfig.Damage -- the last punch of the chain, which knocks down
 
 local BlockingDummy = {}
 
@@ -37,7 +38,8 @@ function BlockingDummy.Run(dummy: Model, counters: boolean)
 		return isAlive() and not Stun.IsStunned(dummy) and not Ragdoll.IsDown(dummy)
 	end
 
-	-- One punch, the same as punch 1 of a player. The block is down until the next punch would be allowed.
+	-- One punch, the same as the last punch of a player's chain, so it knocks the target down.
+	-- The block is down for punchConfig.Interval.
 	local function punchBack(target: Model)
 		local targetRoot = target:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not targetRoot then
@@ -45,12 +47,12 @@ function BlockingDummy.Run(dummy: Model, counters: boolean)
 		end
 		Block.Release(dummy)
 		face(dummy, root, targetRoot.Position - root.Position)
-		PunchHit.PlayAnimation(dummy, 1)
+		PunchHit.PlayAnimation(dummy, counterStep)
 		task.wait(punchConfig.HitDelay)
 		if canAct() then
 			local origin = root.CFrame
 			local box = origin * CFrame.new(0, 0, -punchConfig.HitboxDistance)
-			PunchHit.Apply(dummy, Hitbox.GetTargets(dummy, box, punchConfig.HitboxSize), origin, 1)
+			PunchHit.Apply(dummy, Hitbox.GetTargets(dummy, box, punchConfig.HitboxSize), origin, counterStep)
 			task.wait(punchConfig.Interval - punchConfig.HitDelay)
 		end
 		if canAct() then

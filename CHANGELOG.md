@@ -9,6 +9,17 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 36): Counter Dummy knocks the attacker down
+- Requested by the owner, as preparation for an escape dash. The counter punch of the `Counter Dummy` is now punch 4 of the chain instead of
+  punch 1: it launches the attacker and leaves them lying for 1.5 seconds. Its damage is therefore 4 instead of 3.
+- **Script changed:** `ServerScriptService.Dummy.BlockingDummy` (new local constant `counterStep`). **Config keys, remotes and attributes:** none.
+- **Tested in Play mode (one player):** a punch and a forward dash into its block, and a punch from behind, each followed by the knockdown and
+  getting up; blocking the counter after hitting from behind. Holding `F` after a punch into its block does not help: the attacker is still
+  stunned when the counter lands.
+- **Not tested:** the Block Dummy and plain dummy (their code did not change), network delay, a live (published) server.
+- The previous entry is for version 25. At version 34 every script was still identical to it; versions 26 to 33 have no entries here.
+- **Impact:** none. The counter follows the numbers of the last punch in `CombatConfig.Punch`.
+
 ## 2026-12-23 (place version 25): Block and two blocking dummies
 - Requested by the owner. Holding `F` blocks attacks from the front: no damage, stun or knockback. A punch into a block stuns the attacker
   for 0.5 seconds. A forward dash into a block counts as a missed dash and gives the miss stun. Hits from behind land normally.
