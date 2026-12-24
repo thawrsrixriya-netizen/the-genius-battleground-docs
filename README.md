@@ -18,7 +18,7 @@ for any AI assistant or developer working on the game. It is separate from every
 - `.github/ISSUE_TEMPLATE/change-report.md`: template for reporting a big change made by someone else
 
 ## Current state
-- Latest documented place version: 47 (2026-12-24).
+- Latest documented place version: 49 (2026-12-24).
 - Genre: open-arena PvP battlegrounds, free-for-all, no rounds.
 - Body type: R6 for every character, both players and dummies. Make animations for R6.
 - Built so far: R6 player spawning (`systems/player-spawning.md`), three training dummies (plain, blocking, blocking with a counter punch that knocks down) and a shared damage function that supports decimals (`systems/training-dummy.md`).
@@ -26,7 +26,8 @@ for any AI assistant or developer working on the game. It is separate from every
 - Slam: the fourth punch thrown in the air drives the target into the ground and keeps it down for 2 seconds instead of 1.5, even through a block (`systems/punch-chain.md`). No animation yet; its numbers are provisional.
 - Uppercut: the fourth punch while punch and jump are both held throws the target straight up and keeps it down for 2.2 seconds (`systems/punch-chain.md`). No animation yet; its other numbers are provisional.
 - Dash: forward with a punch, back, left and right, steered with the camera (`systems/dash.md`). No animations yet, and only partly tested.
-- Escape dash: a dash pressed while knocked down, with its own 30-second cooldown that gets shorter as the player is hit (`systems/dash.md`). No cooldown display yet.
+- Escape dash: a dash pressed while knocked down, with its own 30-second cooldown that gets shorter as the player is hit (`systems/dash.md`).
 - Block: hold `F` to stop attacks from the front and stun the attacker (`systems/block.md`). No animation yet; a blue shield shows it.
+- Combat HUD: dash cooldown icons, four skill slots, an `R` slot and an ultimate bar (`systems/combat-hud.md`). Only the dash icons show real values; the rest are placeholders.
 - Maximum health is 100 for now.
 - Not built yet: punch, slam, uppercut, dash and block animations, skills, ultimates, playable characters, money, kills and emotes.

@@ -99,7 +99,7 @@ It works the same after a slam or an uppercut (`punch-chain.md`), which have a l
 **Attribute** `Dashing` on a character Model: the direction string while dashing, `"Escape"` during an escape dash, otherwise not set. Written only by `DashServer`.
 
 **Attribute** `EscapeReadyAt` on the Player: when the escape dash is ready again, in `Workspace:GetServerTimeNow()` time. Not set before the first use.
-Written only by `EscapeCooldown`. Nothing displays it yet.
+Written only by `EscapeCooldown`. The combat HUD shows it (`combat-hud.md`), as it does the normal dash cooldowns.
 
 ## Config (`CombatConfig.Dash`)
 The distances, cooldowns, `ForwardDamage`, `ForwardMissStun`, `CatchSide` and the numbers under `Escape` were chosen or approved by the owner. **Every other value is provisional.**

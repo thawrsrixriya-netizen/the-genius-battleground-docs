@@ -306,6 +306,12 @@ local function waitForMissStun(character: Model, humanoid: Humanoid)
 	end
 end
 
+-- For the cooldown display (DashCooldownHud). The direction is set first, because the display reacts to ReadyAt.
+local function publishCooldown(id: string, direction: Direction, cooldown: number)
+	player:SetAttribute(id .. "Direction", direction)
+	player:SetAttribute(id .. "ReadyAt", Workspace:GetServerTimeNow() + cooldown)
+end
+
 dashAction.Pressed:Connect(function()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -334,11 +340,13 @@ dashAction.Pressed:Connect(function()
 			return
 		end
 		sideReadyAt = now + config.SideCooldown
+		publishCooldown("SideDash", direction, config.SideCooldown)
 	else
 		if now < mainReadyAt then
 			return
 		end
 		mainReadyAt = now + config.MainCooldown
+		publishCooldown("MainDash", direction, config.MainCooldown)
 	end
 
 	isDashing = true

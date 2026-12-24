@@ -9,6 +9,24 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 49): Combat HUD with dash cooldowns
+- Requested by the owner, from a sketch and a recording: skill slots, an `R` slot, an ultimate bar and a cooldown area at the bottom centre of the screen.
+- **Works now:** round cooldown icons for the forward/back dash, the side dash and the escape dash.
+- **Placeholders:** the four skill slots, the `R` slot and the ultimate bar. Nothing fills them and no keys are bound, because no skills or ultimates exist yet.
+- **Our choices, not approved yet:** the colours, the down arrow for a back dash, the arrow with a line under it for the escape dash, new icons
+  being added on the right, and the HUD at the top of the screen on touch.
+- **Scripts added:** `ReplicatedStorage.Client.CombatHud` (ModuleScript), `ReplicatedStorage.Client.DashCooldownHud`.
+- **Script changed:** `ReplicatedStorage.Client.DashInput` (only publishes its two cooldowns as attributes). The previous version is in `ServerStorage.Backups.Combat_v47`.
+- **Instance added:** `StarterGui.CombatHud`. **Attributes added** (Player, own client only): `MainDashReadyAt`, `MainDashDirection`, `SideDashReadyAt`,
+  `SideDashDirection`. **Config keys and remotes:** none.
+- **Tested in Play mode (one player):** icons after real forward, back, left, right and escape dashes with simulated keys, with all three showing at once; the wedge,
+  the shrinking, the sliding and the refill flash, by setting the attributes from a test script; a dash after dying and respawning; the
+  slot and ultimate functions with test values; the layout at 1920x1080 and on a simulated iPhone 7.
+- **Not tested:** the escape icon getting shorter from five real hits (only simulated), network delay, a real phone, tablets, gamepad, player against
+  player, a live (published) server.
+- Version 48 has no entry here.
+- **Impact:** new skills can show themselves through the functions in `systems/combat-hud.md`. Do not rename the instances inside `StarterGui.CombatHud`.
+
 ## 2026-12-24 (place version 47): No jumping while punch is held
 - Requested by the owner. While the punch button is held, the player cannot jump. Holding jump as well still gives the uppercut, now from the ground.
 - **Changes the slam input again:** a slam now needs the punch button released, then a jump, then a click in the air. Holding punch and
