@@ -123,7 +123,7 @@ return {
 			AreaHeight = 8, -- studs, half above and half below the user's centre
 
 			-- The nearest target that does not block is held
-			PullTime = 0.4, -- seconds until it is in front of the user
+			PullTime = 0.3, -- seconds until it is in front of the user
 			HoldDistance = 3, -- studs between the two centres while held
 			HoldTime = 2, -- seconds it is held and shocked, after PullTime
 			ShockDamage = 6, -- in total over HoldTime
@@ -136,8 +136,8 @@ return {
 
 			-- Everyone else in the area
 			OthersDamage = 5,
-			OthersKnockdownTime = 1, -- seconds from the pull until they get up, flight included
-			OthersFlyTime = 0.4, -- seconds they need to arrive behind the user
+			OthersKnockdownTime = 1.3, -- seconds from the pull until they get up, flight included
+			OthersFlyTime = 0.3, -- seconds they need to arrive behind the user
 			OthersDistance = 10, -- studs behind the user
 			OthersSpread = 0.5, -- share of their sideways distance to the user that they keep (0 = all in one line)
 			OthersLift = 6, -- studs per second, upwards

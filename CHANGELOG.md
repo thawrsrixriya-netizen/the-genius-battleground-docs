@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-24 (place version 52): Shock Grab pulls faster, others stay down longer
+- Requested by the owner: the wind-up and the pull take 0.3 seconds each, and the targets that are not held lie for 1.3 seconds instead of 1.
+- **Config keys changed** (`Skills.ShockGrab`): `PullTime` 0.4 to 0.3, `OthersKnockdownTime` 1 to 1.3. `WindUp` was already 0.3.
+  Our addition to match: `OthersFlyTime` 0.4 to 0.3, so that everyone is pulled for the same time.
+- From the press to the throw it now takes about 2.7 seconds. The others stand up about 1.1 seconds before the throw.
+- **Script changed:** `ReplicatedStorage.Shared.CombatConfig` only. The previous version is in `ServerStorage.Backups.Combat_v51`. **Remotes and attributes:** none.
+- **Tested in Play mode (one player, dummies):** one held and two others pulled from up to 28 studs, with the times measured.
+- **Not tested:** the list under version 50 still applies.
+- **Impact:** the looped animations `Hold` and `Held` now run for 2.3 seconds.
+
 ## 2026-12-24 (place version 51): Shock Grab reaches farther and holds longer
 - Requested by the owner after playing it: the pull takes 0.4 seconds, the shock lasts 2 seconds, the area is 50% larger, and the total damage stays the same.
 - **Config keys changed** (`Skills.ShockGrab`): `AreaSide` 14 to 21 (reaches 30 studs instead of 20), `PullTime` 0.15 to 0.4, `HoldTime` 1 to 2. Our additions to match:

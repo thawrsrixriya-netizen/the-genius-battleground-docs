@@ -15,7 +15,7 @@ Slots 2 to 4 are empty and have no keys.
 2. **Pull:** everyone in the area at the end of the wind-up is hit, also characters that are knocked down or getting up.
    - The **nearest** one who does not block is held: pulled in front of the user, shocked for `HoldTime`, then thrown behind the user.
      It lies for 2 seconds, counted from the throw.
-   - **Everyone else** flies past the user and lands behind. They lie for 1 second, counted from the pull.
+   - **Everyone else** flies past the user and lands behind. They lie for 1.3 seconds, counted from the pull.
 
 Details:
 - **Block:** works against it from the front. A blocker is not pulled and takes no damage, and the next nearest target is held instead.
@@ -68,7 +68,7 @@ proposed and accepted for now. **Every other value is provisional.**
 | `ShockGrab.WindUp` | 0.3 | Seconds from the press to the pull |
 | `ShockGrab.AreaSide` | 21 | Studs, each side of the square. The far corner is 1.41 times as far |
 | `ShockGrab.AreaHeight` | 8 | Studs, half above and half below the user's centre |
-| `ShockGrab.PullTime` | 0.4 | Seconds until the held target is in front of the user |
+| `ShockGrab.PullTime` | 0.3 | Seconds until the held target is in front of the user |
 | `ShockGrab.HoldDistance` | 3 | Studs between the two centres |
 | `ShockGrab.HoldTime` | 2 | Seconds of shocking, after `PullTime` |
 | `ShockGrab.ShockDamage` | 6 | Total over `HoldTime` |
@@ -77,8 +77,8 @@ proposed and accepted for now. **Every other value is provisional.**
 | `ShockGrab.ThrowKnockdownTime` | 2 | Seconds from the throw until the target stands up |
 | `ShockGrab.ThrowSpeed`, `ThrowLift`, `ThrowTime` | 35, 22, 0.25 | Studs per second backwards and upwards, seconds. It lands about 14 studs behind the user |
 | `ShockGrab.OthersDamage` | 5 | Damage to everyone who is pulled but not held |
-| `ShockGrab.OthersKnockdownTime` | 1 | Seconds from the pull until they stand up |
-| `ShockGrab.OthersFlyTime` | 0.4 | Seconds they are pushed |
+| `ShockGrab.OthersKnockdownTime` | 1.3 | Seconds from the pull until they stand up. About 1.1 seconds before the throw, so they can attack the user meanwhile |
+| `ShockGrab.OthersFlyTime` | 0.3 | Seconds they are pushed |
 | `ShockGrab.OthersDistance` | 10 | Studs behind the user where the push ends. They slide a few studs farther |
 | `ShockGrab.OthersSpread` | 0.5 | Share of their sideways distance they keep |
 | `ShockGrab.OthersLift`, `OthersEndSpeed` | 6, 12 | Studs per second upwards, and backwards when let go |
@@ -92,7 +92,7 @@ Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedSt
 | Name | On | Plays |
 |---|---|---|
 | `Cast` | user | Once, from the press. The pull comes 0.3 seconds in |
-| `Hold` | user | Looped, from the pull to the throw (2.4 seconds) |
+| `Hold` | user | Looped, from the pull to the throw (2.3 seconds) |
 | `Held` | target | Looped, for the same time |
 | `Throw` | user | Once, at the moment of the throw. The user can already move |
 
