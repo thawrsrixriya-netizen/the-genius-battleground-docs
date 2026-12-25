@@ -86,7 +86,9 @@ function Knockback.Uppercut(target: Model, direction: Vector3)
 		end)
 	end
 	local speed = direction * uppercut.PushSpeed + Vector3.yAxis * uppercut.UpSpeed
-	push(target, direction, speed, uppercut.Spin, uppercut.PushTime)
+	if push(target, direction, speed, uppercut.Spin, uppercut.PushTime) then
+		impactRemote:FireAllClients("Uppercut", target) -- rocks and dust when it falls back to the ground, looks only
+	end
 end
 
 -- For skills: throws the target with any velocity (studs per second) and slows it to endVelocity before letting go.

@@ -9,6 +9,17 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 103): rocks when the target of an uppercut lands
+- Requested by the owner: rocks for the uppercut too, when the target falls to the ground, but only the inner ones.
+- **Now:** where the target lands, 10 rocks and a little dust scatter, once. No pebble ring. Nothing at the launch. The slam looks as before. Looks only.
+- **Our choices, not approved yet:** the dust stays with the rocks; the values start as a copy of the slam's. There are no rocks when the target is caught or grabbed in the air by a skill, or gets away with an escape dash. A target slammed out of the air makes only the slam's effect.
+- **Scripts changed:** `Knockback`, `ReplicatedStorage.Client.GroundImpact`. The previous `Knockback` is in `ServerStorage.Backups.Combat_v102`; the previous `GroundImpact` is only in this repository (version 102).
+- **Instances added:** `ReplicatedStorage.Effects.Uppercut`, with its own attributes, `Rocks` and `Burst`. **Remote:** `GroundImpact` now also sends `"Uppercut"`. **Config keys:** none.
+- **Tested in Play mode (one player and dummies, no simulated delay):** two real punch chains ending in an uppercut and one followed by the Volt Rush in the air, which gave no rocks (remotes fired by a test script).
+  With `Knockback` called by a test script: the player as target, a dead target, a slam in the air (only the slam's 24 pieces), a target that recovers in the air and one given `Grabbed` in the air (no rocks); how it looks, in screenshots.
+- **Not tested:** a real Shock Grab or Storm Field catching the target in the air (in four tries neither reached it, so `Grabbed` was set by hand), the escape dash with its key, a low ceiling, a second player, a real phone, simulated delay, a live (published) server.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 102): pebbles around the slam rocks
 - Requested by the owner: small bits of rock flying up around the outside as well.
 - **Now:** 14 pebbles, much smaller than the rocks, fly up in a ring 3 to 4.5 studs around the impact. The 10 rocks and the dust are unchanged. Looks only.

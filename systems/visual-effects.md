@@ -2,10 +2,11 @@
 
 ## Purpose
 Effects that only change how the game looks. The first one: when a **slam** drives its target into the ground, a few rocks and some dust scatter from that spot, with small pebbles flying up in a ring around it.
+When the target of an **uppercut** falls back to the ground, the same rocks and dust scatter there, without the pebbles.
 (The lightning of the skills is older and works on its own, see `skills.md`.)
 
 ## Changing the look in Studio (no code)
-Everything is in `ReplicatedStorage.Effects.Slam`. Changes apply the next time Play starts.
+Each move has its own folder with the same contents: `ReplicatedStorage.Effects.Slam` and `ReplicatedStorage.Effects.Uppercut`. Changing one does not change the other. The tables below name `Slam`; `Uppercut` works the same and starts with the same values, but has no `Pebble...` attributes. Changes apply the next time Play starts.
 
 | To change | Where |
 |---|---|
@@ -32,14 +33,15 @@ Everything is in `ReplicatedStorage.Effects.Slam`. Changes apply the next time P
 All values are provisional.
 
 ## How it works
-1. **Server:** `Knockback.Slam` fires `ReplicatedStorage.Remotes.GroundImpact` to all clients with `"Slam"` and the target. This covers every slam, also those of the Attack Dummy.
+1. **Server:** `Knockback.Slam` and `Knockback.Uppercut` fire `ReplicatedStorage.Remotes.GroundImpact` to all clients with `"Slam"` or `"Uppercut"` and the target. This covers every slam and uppercut, also those of the Attack Dummy.
 2. **Client:** `ReplicatedStorage.Client.GroundImpact` waits until it sees the body reach the ground, then plays the effect on the ground below it.
-   So a target slammed in the air (for example after an uppercut) makes the rocks when it lands, not when it is hit.
+   So a target slammed in the air (for example after an uppercut) makes the rocks when it lands, not when it is hit. If it was in the air from an uppercut, only the effect of the slam plays.
 3. The rocks are moved by the script, not by physics. They bounce once, lie still and fade. They touch nothing and no hitbox or raycast finds them.
 
 There is no effect when:
-- the slam misses, is dodged, or the target has `SuperArmor` (for example floating in a Storm Field);
-- the target gets up before it lands, for example with an escape dash, or finds no ground within 2 seconds;
+- the attack misses, is dodged, or the target has `SuperArmor` (for example floating in a Storm Field);
+- the target gets up before it lands, for example with an escape dash or because a Volt Rush catches it, or finds no ground within 2.5 seconds;
+- a skill grabs the target before it lands (attribute `Grabbed`);
 - the impact is more than 200 studs from the camera, or the target is not streamed in.
 
 At most 120 rocks and pebbles are on screen at once. Impacts beyond that make fewer of them, or only dust.

@@ -11,7 +11,7 @@ local impactRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Gro
 
 local MAX_DISTANCE = 200 -- studs from the camera; farther impacts are not drawn
 local MAX_ROCKS = 120 -- rocks and pebbles on screen at once, to stay light on phones
-local LAND_TIMEOUT = 2 -- seconds to wait for the body to reach the ground
+local LAND_TIMEOUT = 2.5 -- seconds to wait for the body to reach the ground
 local LAND_HEIGHT = 1.7 -- studs from the ground to the centre of a body that has landed
 local SETTLE_TIME = 0.8 -- after this many seconds a body that lies still counts as landed too,
 local SETTLE_HEIGHT = 5 -- if the ground is this close (it may lie on somebody else)
@@ -56,6 +56,8 @@ type Rock = {
 
 local random = Random.new()
 local activeRocks = 0
+-- Counts the impacts of each body, so that a newer one can take over. Weak keys: forgets bodies that are gone
+local newestImpact: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 -- An attribute that was deleted or has the wrong type falls back to the default.
 local function read<T>(effect: Instance, name: string, default: T): T
@@ -86,17 +88,20 @@ local function findGround(from: Vector3, depth: number): RaycastResult?
 	return nil
 end
 
--- Waits until the body reaches the ground. Returns nil if it does not, for example after an escape dash in the air.
+-- Waits until the body reaches the ground. Returns nil if it does not, for example after an escape dash in the air,
+-- when a skill catches it, or when a newer impact of the same body takes over (an uppercut followed by a slam).
 local function waitForLanding(character: Model): RaycastResult?
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then
 		return nil -- far away characters may not be streamed in
 	end
+	local impact = (newestImpact[character] or 0) + 1
+	newestImpact[character] = impact
 	local startedAt = os.clock()
 	local wasDown = false
 	while root:IsDescendantOf(Workspace) do
 		local isDown = character:GetAttribute("KnockedDown") == true
-		if wasDown and not isDown then
+		if wasDown and not isDown or character:GetAttribute("Grabbed") or newestImpact[character] ~= impact then
 			return nil
 		end
 		wasDown = isDown
