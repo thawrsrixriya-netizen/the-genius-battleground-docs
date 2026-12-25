@@ -82,17 +82,20 @@ Details:
   stun, move or knock down (punch 4, slam and uppercut included). They stay up until the fling.
   - `1` on floating targets deals 5 damage to each and holds nobody. `2` deals its 6 damage and restarts the punch chain.
   - The automatic dodge of the lightning mode still works against punches, as it does for any stunned character.
+- **Punch chain:** when somebody is caught, the next punch is punch 1 and the rest after punch 4 does not apply, as after a Volt Rush. A miss or a block does not restart it.
+  All 4 punches fit before the fling: walking up first (0.4 seconds) and then punching, the last one hits about 0.7 seconds before it. Punching while walking up slows the user, and then 3 hit.
 - **Latecomers:** anyone else within `LateRadius` studs of the place (a red disc on the ground) is pulled in, takes the shocks that are left and is flung with the rest. Not in the last `PullTime` seconds.
   Blocking towards the user or towards the place prevents it. Nobody is caught twice by one field, and never the user.
 - **Block:** a blocker is not pulled and takes no damage. If somebody blocked and nobody was caught, the user is stunned for `BlockedStun`. A plain miss does not stun.
 - **Floating targets** cannot act or use the escape dash. After the fling the escape dash works as after any knockdown.
-- A user who is holding someone with the Shock Grab cannot be pulled and only takes one shock (2 damage).
+- A user who is holding someone with the Shock Grab cannot be pulled and only takes one shock (1.2 damage).
 - A ForceField protects completely. A wall ahead brings the place closer, and a ceiling makes it lower.
 - **Cooldown:** starts at the press. Missing, being blocked or being interrupted costs all of it.
 - The whole field counts as one hit for the escape dash cooldown; punches on top count as usual.
-- In lightning mode each shock is 3 instead of 2 (18 in total) and the mode ends at the press.
+- In lightning mode each shock is 1.8 instead of 1.2 (18 in total) and the mode ends at the press.
 - **Combo:** `3` can follow punches 1 to 3, if pressed within about 0.15 seconds of the hit (punch stun 0.6, wind-up 0.4; calculated, not measured), or a Volt Rush.
-  Punches 1 to 3, `2`, punches 1 to 3, `3`, one punch, `1` dealt 52 damage in 8 seconds. The target can only get away with the escape dash, after the fling.
+  Highest combo measured: 4 punches (the last an uppercut), `2`, 4 punches, `3` on the lying target, 4 punches, `1`: 70 damage in 10.5 seconds. With 3 punches before `2` and before `3`: 62 damage in 9 seconds.
+  Starting the first one in lightning mode would give about 77 (calculated). The target can only get away with the escape dash, while it is knocked down.
   It cannot be repeated because of the cooldowns (20, 15 and 12 seconds). Two attackers were not checked.
 
 ## Where things are
@@ -126,7 +129,7 @@ Details:
 | `UsingSkill` | character | The skill id from the press until the user may act again | `SkillServer` |
 | `Grabbed` | character | `true` while held or floating. `Hitbox` skips such characters, except for the owner given to `Hitbox.SetFloating` | the skill |
 | `SuperArmor` | character | `true` while it cannot be stunned or knocked down. `Stun`, `Ragdoll` and `Knockback` check it | the skill |
-| `RestartPunchChain` | character | `true` after a Volt Rush that stunned someone. `PunchServer` then starts at punch 1 and clears it | `VoltRush`, `PunchServer` |
+| `RestartPunchChain` | character | `true` after a Volt Rush that stunned someone or a Storm Field that caught someone. `PunchServer` then starts at punch 1 and clears it | `VoltRush`, `StormField`, `PunchServer` |
 | `Vanished` | character | `true` during the dash. `Hitbox` skips such characters and `VanishEffect` hides them from others (`lightning-mode.md`) | `DashServer`, `VoltRush` |
 | `SkillHidden` | character | `true` while the user is hidden on their own screen | `VoltRush` |
 | `Uppercut` | character | `true` on a target thrown up by an uppercut, until it gets up | `Knockback` |
@@ -176,8 +179,8 @@ proposed and accepted for now. **Every other value is provisional.**
 | `StormField.PullTime` | 0.3 | Seconds until the targets float in place |
 | `StormField.PullDistance` | 10 | Studs ahead of the user |
 | `StormField.FloatHeight` | 4 | Studs above standing. Lowered from 12 by the owner so that punches from the ground reach |
-| `StormField.ShockTime` | 1.5 | Seconds, after `PullTime` |
-| `StormField.Damage`, `ShockTicks` | 12, 6 | Total damage, and the parts it is dealt in (2 every 0.25 seconds) |
+| `StormField.ShockTime` | 2.5 | Seconds, after `PullTime` |
+| `StormField.Damage`, `ShockTicks` | 12, 10 | Total damage, and the parts it is dealt in (1.2 every 0.25 seconds) |
 | `StormField.LateRadius` | 8 | Studs around the place in which latecomers are pulled in |
 | `StormField.FlingAngle` | 120 | Degrees of the fan |
 | `StormField.FlingSpeed`, `FlingLift`, `FlingTime` | 38, 5, 0.25 | Studs per second outwards and upwards, seconds. They slide a few studs after landing |
@@ -185,7 +188,7 @@ proposed and accepted for now. **Every other value is provisional.**
 | `StormField.KnockdownTime` | 1.5 | Seconds from the fling until they stand up |
 | `StormField.BlockedStun` | 0.5 | Seconds the user is stunned when blocked with nobody caught |
 
-For the Storm Field the owner accepted `Cooldown`, `WindUp`, `AreaSide`, `PullDistance`, `ShockTime`, `Damage`, `ShockTicks` and `KnockdownTime` from a proposal and asked for a lower `FloatHeight`.
+For the Storm Field the owner accepted `Cooldown`, `WindUp`, `AreaSide`, `PullDistance`, `ShockTime`, `Damage`, `ShockTicks` and `KnockdownTime` from a proposal and later asked for a lower `FloatHeight` and a longer `ShockTime` with the same total `Damage`.
 For the Volt Rush the owner chose `Cooldown`, `WindUp`, `Distance`, `Damage`, `HitStun` and `BlockedStun` from a proposal, and later set `WindUp` to 0.3.
 
 The red area follows `HitboxDebug.Visible`. If that is turned off, all three skills need another way to show their area during the wind-up.
@@ -203,7 +206,7 @@ In `ReplicatedStorage.Animations.Skills.VoltRush`, both on the user: `Cast` play
 from the start of the dash and is stopped when the user may act again (0.3 to 0.7 seconds). The user is invisible during the dash, so `Dash` is hardly seen.
 
 In `ReplicatedStorage.Animations.Skills.StormField`: `Cast` plays once on the user from the press (the pull starts 0.4 seconds in, and the user can move 0.3 seconds later), and `Held` is looped on
-each target from the pull to the fling (1.8 seconds, less for latecomers).
+each target from the pull to the fling (2.8 seconds, less for latecomers).
 
 ## Adding a skill
 1. Add its numbers to `CombatConfig.Skills.<Id>`. `Cooldown` is required.

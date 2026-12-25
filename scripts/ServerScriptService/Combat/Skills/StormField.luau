@@ -348,6 +348,8 @@ function StormField.Run(character: Model, defer: SkillCast.Defer, context: any)
 		end
 	end)
 
+	character:SetAttribute("RestartPunchChain", true) -- PunchServer: the next punch is punch 1, without the rest after punch 4
+
 	-- During the pull hits still hurt the user, but do not interrupt
 	character:SetAttribute("SuperArmor", true)
 	defer(function()

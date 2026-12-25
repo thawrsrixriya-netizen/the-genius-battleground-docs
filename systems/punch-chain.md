@@ -22,7 +22,7 @@ There are no animations yet. Each hitbox is drawn as a see-through red box so ti
 Details:
 - A punch into the front of a blocker (except a slam) does nothing to it and stuns the attacker. A blocking player cannot punch. See `block.md`.
 - A missed punch still counts as a step of the chain.
-- After a Volt Rush that stunned someone, the next punch is punch 1 and `FinisherRest` does not apply (attribute `RestartPunchChain`, `skills.md`).
+- After a Volt Rush that stunned someone, or a Storm Field that caught someone, the next punch is punch 1 and `FinisherRest` does not apply (attribute `RestartPunchChain`, `skills.md`).
 - A press up to `BufferTime` too early is kept and used as soon as the next punch is allowed. Earlier presses are ignored.
 - Being stunned or dying during `HitDelay` cancels the punch.
 - The attacker walks at `WalkSpeedMultiplier` of normal speed for `SlowTime` after the start of each punch, hit or miss.

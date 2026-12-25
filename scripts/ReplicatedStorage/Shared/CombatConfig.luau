@@ -180,9 +180,9 @@ return {
 			PullTime = 0.3, -- seconds until the targets float in place. The user can move again after it
 			PullDistance = 10, -- studs ahead of the user where they float. It stays there when the user walks away
 			FloatHeight = 4, -- studs above standing. Low enough that a punch from the ground touches the body
-			ShockTime = 1.5, -- seconds of shocking, after PullTime
+			ShockTime = 2.5, -- seconds of shocking, after PullTime
 			Damage = 12, -- in total over ShockTime
-			ShockTicks = 6, -- how many hits Damage is split into
+			ShockTicks = 10, -- how many hits Damage is split into
 			LateRadius = 8, -- studs around that place in which anyone who comes near later is pulled in too
 
 			FlingAngle = 120, -- degrees of the fan, away from the user, that the targets are spread over

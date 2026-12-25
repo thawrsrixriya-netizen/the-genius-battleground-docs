@@ -9,6 +9,17 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 80): Storm Field shocks longer and restarts the punch chain
+- Requested by the owner, for the Storm Field (`3`): the punch chain restarts as after a Volt Rush, and the shock lasts 2.5 seconds instead of 1.5, so that there is time to punch. The total damage stays 12.
+- **Now:** when somebody is caught, the next punch is punch 1 and the rest after punch 4 does not apply. A miss does not restart the chain. The damage is 10 shocks of 1.2 instead of 6 of 2; latecomers still take only the shocks that are left.
+- **Scripts changed:** `CombatConfig`, `Skills.StormField`. The previous versions are in `ServerStorage.Backups.Combat_v77`. **Config keys changed** (`Skills.StormField`): `ShockTime` 1.5 to 2.5, `ShockTicks` 6 to 10.
+  **Remotes and attributes:** none added; `StormField` now also sets `RestartPunchChain`.
+- **Tested in Play mode (one player and a dummy, remotes fired by a test script, no simulated delay):** 12 damage in total; all 4 punches hit before the fling when walking up first, 3 when punching while walking up; no waiting after punch 4 when `3` follows it;
+  a miss does not restart the chain; two full combos, 62 and 70 damage (the most measured before was 52, with fewer punches). The combos are in `systems/skills.md`.
+- **Not tested:** latecomers and lightning mode with the new times, and the same as in version 77.
+- **Note:** versions 78 and 79 appeared without a save by us.
+- **Impact:** the `Held` animation of the Storm Field now loops for 2.8 seconds.
+
 ## 2026-12-25 (place version 77): Storm Field on 3
 - Requested by the owner: a skill that pulls everyone in an area like the Shock Grab's to a place ahead, keeps them floating and shocked for 1.5 seconds, and flings them apart.
   The user can move and hit them meanwhile, nobody else can, and whoever comes near is pulled in too. 12 damage, 20 seconds of cooldown, 0.4 seconds of wind-up. Full rules: `systems/skills.md`.
