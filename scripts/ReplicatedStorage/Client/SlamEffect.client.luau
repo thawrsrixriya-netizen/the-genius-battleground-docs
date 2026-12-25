@@ -1,6 +1,6 @@
 --!strict
--- The lightning of the slam: ragged bolts trail behind the right hand on its whole way, from above down in front and once
--- around the tipped body, small lightning flickers around them, and bolts run over the ground where the hand lands.
+-- The lightning of the slam: ragged bolts trail behind the right hand while it comes down for the attack, and small lightning
+-- flickers around them. It is gone before the landing. Where the hand lands, a few small rocks scatter (Effects.SlamLanding).
 -- Looks only. The server fires SlamSwipe when a player starts a slam, hit or miss.
 -- What it looks like is in ReplicatedStorage.Effects.SlamSwipe: the parts, the light and the attributes there.
 -- An attacker in lightning mode (character attribute Mode) has a stronger one: ReplicatedStorage.Effects.SlamSwipeLightning
@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local SlamPose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("SlamPose"))
 local effect = ReplicatedStorage:WaitForChild("Effects"):WaitForChild("SlamSwipe")
 local lightningEffect = ReplicatedStorage:WaitForChild("Effects"):WaitForChild("SlamSwipeLightning")
+local scatterRocks = ReplicatedStorage:WaitForChild("Client"):WaitForChild("GroundImpact"):WaitForChild("PlayAt") :: BindableEvent
 local slamRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SlamSwipe") :: RemoteEvent
 
 local MAX_DISTANCE = 200 -- studs from the camera; farther slams are not drawn
@@ -24,6 +25,8 @@ local BRANCH_SEGMENTS = 3 -- pieces of a fork
 local ARC_SEGMENTS = 4 -- pieces of a small lightning
 local STRIKE_SEGMENTS = 7 -- pieces of a long lightning
 local HAND = 0.9 -- studs from the middle of the arm to the hand
+local LAND_FADE = 0.06 -- seconds in which lightning that is left at the landing disappears
+local HAND_DOWN = 0.08 -- seconds from the start of the landing pose until the hand is on the ground
 local HIDDEN = CFrame.new(0, -5000, 0)
 
 type Bolt = { cores: { BasePart }, glows: { BasePart } }
@@ -50,12 +53,12 @@ type Effect = {
 	light: PointLight?,
 	brightness: number,
 	endedAt: number?, -- when the hand stopped drawing
-	ground: Vector3?, -- where the hand came down
 	nextStepAt: number,
 }
 
 local random = Random.new()
 local active: { Effect } = {}
+local landings: { { slam: SlamPose.Slam, arm: BasePart } } = {} -- slams whose hand is not on the ground yet
 
 local container = Instance.new("Folder")
 container.Name = "SlamEffects"
@@ -127,7 +130,7 @@ local function randomVector(): Vector3
 	return Vector3.new(random:NextNumber(-1, 1), random:NextNumber(-1, 1), random:NextNumber(-1, 1))
 end
 
--- Draws a zigzag through the parts. flat: it stays at the height where it starts
+-- Draws a zigzag through the parts
 local function zigzag(
 	cores: { BasePart },
 	glows: { BasePart }?,
@@ -135,17 +138,12 @@ local function zigzag(
 	direction: Vector3,
 	length: number,
 	width: number,
-	glowWidth: number,
-	flat: boolean?
+	glowWidth: number
 )
 	local step = length / #cores
 	local from = start
 	for index, core in cores do
-		local stray = randomVector() * 0.9
-		if flat then
-			stray *= Vector3.new(1, 0, 1)
-		end
-		local to = from + (direction + stray) * step
+		local to = from + (direction + randomVector() * 0.9) * step
 		local thinner = 1 - 0.6 * (index - 1) / #cores
 		place(core, from, to, width * thinner)
 		if glows then
@@ -192,7 +190,6 @@ local function newEffect(slam: SlamPose.Slam, arm: BasePart)
 		light = nil,
 		brightness = 0,
 		endedAt = nil,
-		ground = nil,
 		nextStepAt = 0,
 	}
 	local light = settings:FindFirstChild("Light") or effect:FindFirstChild("Light")
@@ -211,18 +208,13 @@ local function pointAt(sample: Sample, reach: number): Vector3
 	return sample.hand * Vector3.new(0, -HAND - reach, 0)
 end
 
--- Notes where the hand is, until it lies on the ground
+-- Notes where the hand is, until the attack is over
 local function follow(entry: Effect, now: number, fadeTime: number)
 	local slam, samples = entry.slam, entry.samples
 	if not entry.endedAt then
-		local crouchedAt = slam.crouchedAt
-		if slam.isOver or slam.cancelledAt then
+		local isAttackOver = slam.turned >= math.rad(readFrom(entry.settings, "AttackAngle", 200))
+		if isAttackOver or slam.crouchedAt or slam.isOver or slam.cancelledAt then
 			entry.endedAt = now
-		elseif crouchedAt and now - crouchedAt > 0.09 then
-			entry.endedAt = now
-			local hand = entry.arm.CFrame * Vector3.new(0, -HAND, 0)
-			local ground = slam.root.Position.Y - 2.9 -- a little above the ground, so that the bolts do not sink in
-			entry.ground = Vector3.new(hand.X, ground, hand.Z)
 		elseif now - slam.startedAt > 0.05 then
 			local newest = samples[#samples]
 			if not newest or now - newest.time >= fadeTime / SEGMENTS then
@@ -242,8 +234,10 @@ local function draw(entry: Effect, now: number, fadeTime: number)
 		entry.nextStepAt = now + STEP_TIME
 	end
 	local size = readFrom(settings, "Size", 1)
-	local width = readFrom(settings, "ClawWidth", 0.17) * size
-	local glowWidth = readFrom(settings, "GlowWidth", 0.48) * size
+	local crouchedAt = entry.slam.crouchedAt
+	local left = if crouchedAt then math.clamp(1 - (now - crouchedAt) / LAND_FADE, 0, 1) else 1
+	local width = readFrom(settings, "ClawWidth", 0.17) * size * left
+	local glowWidth = readFrom(settings, "GlowWidth", 0.48) * size * left
 	local jitter = readFrom(settings, "Jitter", 0.36) * size
 	local gaps = readFrom(settings, "Gaps", 0.07)
 
@@ -278,15 +272,10 @@ local function draw(entry: Effect, now: number, fadeTime: number)
 		end
 	end
 
-	local ground = entry.ground
-	local sinceEnd = now - (entry.endedAt or now)
-	local groundFade = math.clamp(sinceEnd / math.max(readFrom(settings, "GroundTime", 0.35), 0.01), 0, 1)
-	entry.lamp.CFrame = if ground
-		then CFrame.new(ground + Vector3.yAxis)
-		else CFrame.new(entry.arm.CFrame * Vector3.new(0, -HAND, 0))
+	entry.lamp.CFrame = CFrame.new(entry.arm.CFrame * Vector3.new(0, -HAND, 0))
 	if entry.light then
-		local fade = if ground then groundFade else math.clamp(sinceEnd / 0.15, 0, 1)
-		entry.light.Brightness = if #samples > 0 or ground then entry.brightness * (1 - fade) else 0
+		local fade = math.clamp((now - (entry.endedAt or now)) / fadeTime, 0, 1)
+		entry.light.Brightness = if #samples > 0 then entry.brightness * (1 - fade) * left else 0
 	end
 	if not isNewShape then
 		return
@@ -324,22 +313,9 @@ local function draw(entry: Effect, now: number, fadeTime: number)
 		end
 	end
 
-	-- Long lightning: away from the body while the hand moves, then over the ground from where it lands
+	-- Long lightning, away from the body
 	local strikeLength = readFrom(settings, "StrikeLength", 3.2) * size
-	local groundLength = readFrom(settings, "GroundLength", 5) * size
-	for index, strike in entry.strikes do
-		if ground then
-			if random:NextNumber() < 0.1 + 0.9 * groundFade then
-				hideBolt(strike)
-			else
-				local angle = (index + random:NextNumber(-0.4, 0.4)) / #entry.strikes * 2 * math.pi
-				local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
-				local thinner = 1 - 0.6 * groundFade
-				local length = groundLength * random:NextNumber(0.6, 1.15)
-				zigzag(strike.cores, strike.glows, ground, direction, length, width * thinner, glowWidth * thinner, true)
-			end
-			continue
-		end
+	for _, strike in entry.strikes do
 		local sample, strength = randomCorner()
 		if sample and random:NextNumber() < 0.6 * strength then
 			local start = pointAt(sample, randomReach())
@@ -351,7 +327,7 @@ local function draw(entry: Effect, now: number, fadeTime: number)
 	end
 
 	for _, arc in entry.handArcs do
-		if #samples == 0 and not (ground and groundFade < 0.8) then
+		if entry.endedAt or #samples == 0 then
 			arc.CFrame = HIDDEN
 			continue
 		end
@@ -363,12 +339,23 @@ end
 
 RunService.PreRender:Connect(function()
 	local now = os.clock()
+	for index = #landings, 1, -1 do
+		local slam, arm = landings[index].slam, landings[index].arm
+		local crouchedAt = slam.crouchedAt
+		if slam.isOver or slam.cancelledAt or not arm:IsDescendantOf(Workspace) then
+			table.remove(landings, index)
+		elseif crouchedAt and now - crouchedAt >= HAND_DOWN then
+			table.remove(landings, index)
+			scatterRocks:Fire("SlamLanding", arm.CFrame * Vector3.new(0, -HAND, 0))
+		end
+	end
 	for index = #active, 1, -1 do
 		local entry = active[index]
-		local fadeTime = math.max(readFrom(entry.settings, "FadeTime", 0.42), 0.05)
+		local fadeTime = math.max(readFrom(entry.settings, "FadeTime", 0.18), 0.05)
 		local isGone = not entry.arm:IsDescendantOf(Workspace) or entry.slam.character:GetAttribute("Vanished") ~= nil
-		local longest = math.max(fadeTime, if entry.ground then readFrom(entry.settings, "GroundTime", 0.35) else 0)
-		if isGone or entry.endedAt and now - entry.endedAt > longest then
+		local crouchedAt = entry.slam.crouchedAt
+		local isFaded = entry.endedAt and now - entry.endedAt > fadeTime or crouchedAt and now - crouchedAt > LAND_FADE
+		if isGone or isFaded then
 			entry.folder:Destroy()
 			table.remove(active, index)
 			continue
@@ -390,7 +377,10 @@ slamRemote.OnClientEvent:Connect(function(character: Model?)
 		return
 	end
 	local slam = SlamPose.Start(character)
-	if slam and arm and arm:IsA("BasePart") and #active < MAX_SLAMS then
-		newEffect(slam, arm)
+	if slam and arm and arm:IsA("BasePart") then
+		table.insert(landings, { slam = slam, arm = arm })
+		if #active < MAX_SLAMS then
+			newEffect(slam, arm)
+		end
 	end
 end)

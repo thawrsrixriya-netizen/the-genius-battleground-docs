@@ -1,5 +1,6 @@
 --!strict
 -- Scatters rocks and dust where a character is driven into the ground. Looks only: nothing here touches gameplay.
+-- Other client scripts can play an effect at a place: PlayAt (BindableEvent in this script), with the effect name and a position.
 -- What it looks like is in ReplicatedStorage.Effects.<effect name>: the parts, the particles and the attributes there.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -277,9 +278,7 @@ local function emitParticles(effect: Instance, folder: Folder, hit: RaycastResul
 	return longest
 end
 
-impactRemote.OnClientEvent:Connect(function(effectName: string, character: Model?)
-	local effect = effects:FindFirstChild(effectName)
-	local hit = if effect and character then waitForLanding(character) else nil
+local function play(effect: Instance?, hit: RaycastResult?)
 	local camera = Workspace.CurrentCamera
 	if not effect or not hit or not camera or (camera.CFrame.Position - hit.Position).Magnitude > MAX_DISTANCE then
 		return
@@ -293,4 +292,14 @@ impactRemote.OnClientEvent:Connect(function(effectName: string, character: Model
 	throwRocks(effect, folder, hit)
 	task.wait(math.max(particleTime - (os.clock() - startedAt), 0))
 	folder:Destroy()
+end
+
+impactRemote.OnClientEvent:Connect(function(effectName: string, character: Model?)
+	local effect = effects:FindFirstChild(effectName)
+	play(effect, if effect and character then waitForLanding(character) else nil)
+end)
+
+local playAt = script:WaitForChild("PlayAt") :: BindableEvent
+playAt.Event:Connect(function(effectName: string, position: Vector3)
+	play(effects:FindFirstChild(effectName), findGround(position + Vector3.yAxis, 4))
 end)

@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 140): slam lightning only during the attack, small rocks at the landing
+- Requested by the owner: the electricity stayed on the hand until the landing. It should stand out only during the attack; a few small rocks are enough when the attacker lands.
+- **Now:** the right hand draws lightning until the arm has come down (200 degrees of the roll, about 0.2 seconds after the start). It fades in 0.18 seconds, and what is left at the landing disappears at once. The lightning over the ground is gone; six small rocks scatter where the hand lands instead. In lightning mode the same, with the stronger lightning. The electricity on the arms and legs in that mode is separate and stays.
+- Unchanged: the motion, the rocks, pebbles and dust where the target lands, damage, hitboxes and all times of the attack.
+- **Our choices, not approved yet:** all values.
+- **Scripts changed:** `ReplicatedStorage.Client.SlamEffect`, `ReplicatedStorage.Client.GroundImpact` (can now also play an effect at a place). **Instances added:** `ReplicatedStorage.Client.GroundImpact.PlayAt` (BindableEvent), `ReplicatedStorage.Effects.SlamLanding`. **Attributes** of `ReplicatedStorage.Effects.SlamSwipe` and `SlamSwipeLightning`: `FadeTime` 0.42 to 0.18 and 0.5 to 0.22, `AttackAngle` (200) added to the first, `GroundTime` and `GroundLength` removed. **Config keys, remotes:** none. The previous versions are in `ServerStorage.Backups.Combat_v139`.
+- **Tested in Play mode (one player, no simulated delay):** three punches and a slam on the Dummy with real mouse input, the jump started by a test script (damage 3, 3, 4, 4; hit 0.15 seconds after the start; target down for 2 seconds; its rocks still appear). Started by a test script, looks only: a slam on the ground with the attribute `Mode` set, and one cut short by a stun (no small rocks). Still pictures of the sequence from behind. No errors, nothing left behind.
+- **Not tested:** video of the movement at real speed, a second player, simulated delay, a phone, slams on slopes or from high places.
+- **Impact:** none. Client scripts can use `PlayAt` for rocks at any place, see `systems/visual-effects.md`.
+
 ## 2026-12-25 (place version 139): the slam rolls around the body's own axis
 - Requested by the owner: no flip. The body stays tipped as in the drawing and turns around its own long axis, the line from the head to the hips, until it reaches the ground, and then lands normally.
 - **Now:** the attacker tips 70 degrees to the left with the right arm up and stays tipped while rolling once around that line. The roll itself brings the right arm down in front for the hit, and the lightning follows the hand around the body. Then the body straightens and lands with the right hand on the ground. This replaces the cartwheel of version 138.

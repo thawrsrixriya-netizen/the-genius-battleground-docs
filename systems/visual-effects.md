@@ -54,7 +54,7 @@ None start where there is no ground, so a slam on a small platform has fewer peb
 1. Copy the folder `ReplicatedStorage.Effects.Slam`, rename the copy and change it.
 2. On the server, when the target is knocked down: `ReplicatedStorage.Remotes.GroundImpact:FireAllClients("<folder name>", targetCharacter)`.
 
-It always plays where a character lands. An effect at another place needs its own code.
+It then plays where that character lands. To play it at a place instead, from a client script: `ReplicatedStorage.Client.GroundImpact.PlayAt:Fire("<folder name>", position)`. It needs ground within about 3 studs below the position.
 
 # Dash: rocks and wind
 
@@ -233,7 +233,7 @@ The look is chosen when the swipe starts and stays until it has faded, also when
 
 # Slam: tilted roll and lightning
 
-The attacker tips over sideways in the air (head to the left, right arm up) and, still tipped, rolls once around its own long axis, the line from the head to the hips. The roll brings the right arm down in front for the hit. The attacker lands low with the right hand on the ground. Ragged bolts follow the right hand on its whole way; where it lands, bolts run over the ground. The rocks and dust where the **target** lands are a separate effect, see the top of this page.
+The attacker tips over sideways in the air (head to the left, right arm up) and, still tipped, rolls once around its own long axis, the line from the head to the hips. The roll brings the right arm down in front for the hit. The attacker lands low with the right hand on the ground. Ragged bolts follow the right hand while it comes down for the attack and are gone when the attacker lands. Where the hand lands, a few small rocks scatter. The rocks and dust where the **target** lands are a separate effect, see the top of this page.
 
 ## Changing the look in Studio (no code)
 Everything is in `ReplicatedStorage.Effects.SlamSwipe`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
@@ -255,12 +255,11 @@ Everything is in `ReplicatedStorage.Effects.SlamSwipe`. Changes apply the next t
 | `ArcCount` | 18 | 24 | Small lightning around the way of the hand, 0 to 30 |
 | `ArcSpread` | 2.4 | 3 | Studs from the way of the hand within which it appears |
 | `ArcLength` | 2 | 2.5 | Studs, its usual length |
-| `StrikeCount` | 8 | 12 | Long lightning: outwards during the slam, over the ground after the landing. 0 to 16 |
-| `StrikeLength` | 3.2 | 4.2 | Studs, usual length during the slam |
-| `GroundLength` | 5 | 7 | Studs, usual length over the ground |
-| `GroundTime` | 0.35 | 0.45 | Seconds the lightning over the ground lasts |
+| `StrikeCount` | 8 | 12 | Long lightning that shoots outwards, 0 to 16 |
+| `StrikeLength` | 3.2 | 4.2 | Studs, its usual length |
 | `HandArcCount` | 8 | 10 | Short sparks around the hand |
-| `FadeTime` | 0.42 | 0.5 | Seconds until a piece behind the hand is gone |
+| `FadeTime` | 0.18 | 0.22 | Seconds until a piece behind the hand is gone. What is left at the landing disappears within 0.06 seconds |
+| `AttackAngle` | 200 | Not set | Degrees of the roll after which the hand draws no more lightning. The arm is in front at 90 and down at 180 |
 | `Size` | 1 | 1.15 | Size of the whole effect |
 
 The motion, only in `SlamSwipe`:
@@ -278,17 +277,20 @@ The motion, only in `SlamSwipe`:
 
 `SlamSwipeLightning` is used while the attacker is in lightning mode; what is missing in it comes from `SlamSwipe`. Its `Light` has brightness 9 and range 28 in place of 6 and 22. All values are provisional.
 
+**Rocks at the hand:** `ReplicatedStorage.Effects.SlamLanding` works like `Slam` at the top of this page, without pebbles and dust: `RockCount` 6, `RockScale` 0.25 to 0.5, `RockSpeed` 4 to 9, `RockLift` 9 to 17, `RockTime` 0.8, `MatchGround` true. They are the same in lightning mode.
+
 ## How it works
 1. **Server:** `PunchHit.PlayAnimation` fires `ReplicatedStorage.Remotes.SlamSwipe` to all clients with the attacker when a slam starts, hit or miss. The attacker's own client also waits for it, so with delay the motion starts late, together with the hit.
    A slam that the server then does not accept (see `punch-chain.md`) hits like a normal punch 4 but has shown the slam.
 2. **Body:** `ReplicatedStorage.Client.SlamPose` moves all six joints. It measures the fall and rolls just fast enough to be round at the landing, within `TurnTimeMin` and `TurnTimeMax`. When the feet touch the ground first, the turn ends there with a small hop. Without ground it gives up after 3 seconds.
    It lies on top of standing, walking, jumping and the swipe: `SwipePose.Restore` and `SwipePose.Update` call it, so a script that writes the same joints needs only those two.
    Only `Motor6D.Transform` is changed, on the clients. The root part does not turn, so movement, hitboxes and camera do not notice it, and the player is not locked.
-3. **Lightning:** `ReplicatedStorage.Client.SlamEffect` notes where the right arm is in every frame and draws the bolts along it. They touch nothing, and no hitbox or raycast finds them. At most 6 slams are on screen at once, none farther than 200 studs from the camera. One slam uses 503 parts, 673 in lightning mode.
+3. **Lightning:** `ReplicatedStorage.Client.SlamEffect` notes where the right arm is in every frame and draws the bolts along it. They touch nothing, and no hitbox or raycast finds them. At most 6 slams are on screen at once, none farther than 200 studs from the camera. One slam uses about 500 parts, about 670 in lightning mode.
+4. **Landing:** when the hand is on the ground, `SlamEffect` fires the BindableEvent `ReplicatedStorage.Client.GroundImpact.PlayAt`, which scatters the rocks of `ReplicatedStorage.Effects.SlamLanding` there.
 
 The motion ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill`, `Vanished` or `Dashing`, or dies.
 
-**Real animation:** put an id into `ReplicatedStorage.Animations.Punch.Slam`. The scripted motion is then off and the lightning follows the hand of the animation. The lightning over the ground still comes at the time the scripted motion would land.
+**Real animation:** put an id into `ReplicatedStorage.Animations.Punch.Slam`. The scripted motion is then off and the lightning follows the hand of the animation. The lightning and the small rocks still follow the times of the scripted motion.
 
 # Lightning mode: electricity on the arms and legs
 
