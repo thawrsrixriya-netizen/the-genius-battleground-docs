@@ -11,6 +11,7 @@ local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 local Stun = require(ServerScriptService.Combat.Stun)
 
 local config = CombatConfig.Punch
+local impactRemote = ReplicatedStorage.Remotes.GroundImpact :: RemoteEvent
 local THROW_BRAKE_TIME = 0.06 -- seconds Knockback.Throw holds endSpeed, so that it reaches every screen
 
 local Knockback = {}
@@ -68,7 +69,9 @@ function Knockback.Slam(target: Model, direction: Vector3)
 	Stun.Apply(target, slam.KnockdownTime)
 	Ragdoll.Knockdown(target, slam.KnockdownTime)
 	local speed = direction * slam.PushSpeed - Vector3.yAxis * slam.DownSpeed
-	push(target, direction, speed, spin, slam.PushTime)
+	if push(target, direction, speed, spin, slam.PushTime) then
+		impactRemote:FireAllClients("Slam", target) -- rocks and dust once it reaches the ground, looks only
+	end
 end
 
 -- Throws the target almost straight up. KnockdownTime includes the flight. Same rules as Launch.

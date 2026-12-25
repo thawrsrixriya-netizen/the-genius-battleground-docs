@@ -9,6 +9,19 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 101): rocks scatter when a slam lands
+- Requested by the owner: some rock debris when the slam hits the ground. This is the first effect the owner can edit in Studio without code.
+- **Now:** where the target of a slam reaches the ground, 10 small rocks and a little dust scatter and are gone after 1.2 seconds. The rocks take the colour of the ground. Looks only: damage, timing and hit detection are unchanged. Full rules: `systems/visual-effects.md`.
+- **Our choices, not approved yet:** all numbers and shapes; no effect on a missed slam; a target slammed in the air makes the rocks when it lands; at most 60 rocks at once and none beyond 200 studs from the camera.
+- **Script added:** `ReplicatedStorage.Client.GroundImpact`. **Script changed:** `Knockback`. The previous version is in `ServerStorage.Backups.Combat_v97`.
+- **Remote added:** `GroundImpact` (server to clients: effect name, target character). **Instances added:** `ReplicatedStorage.Effects.Slam` with `Rocks` and `Burst`.
+- **Attributes added:** on `Effects.Slam`: `RockCount`, `RockScale`, `RockSpeed`, `RockLift`, `RockTime`, `MatchGround`; on its emitter `Dust`: `EmitCount`. **Config keys:** none.
+- **Tested in Play mode (one player and dummies, no simulated delay):** a real punch chain ending in a slam (remotes fired by a test script; there the rocks came 0.1 seconds too early, fixed afterwards and checked in the cases below); the Attack Dummy slamming the player; how it looks, in screenshots.
+  With `Knockback.Slam` called by a test script: standing, lying and dead targets, after an uppercut, from 60 studs up, on a green Grass platform, a target with `SuperArmor` and one that recovers in the air (no effect, as intended), nine slams at once (60 rocks, no slower than without them on the laptop), nothing left over afterwards.
+- **Not tested:** the real punch chain again after that fix, a missed slam (follows from the code), how it looks to a second player, a real phone, simulated delay, Terrain, slopes and platform edges, a target lying on another character, a live (published) server. After the last test only the fallback value of `RockSpeed` in the script was changed to match the attribute.
+- **Note:** versions 98 to 100 appeared without a save by us.
+- **Impact:** none for other scripts. To add a similar effect to another attack, see `systems/visual-effects.md`.
+
 ## 2026-12-25 (place version 97): Volt Counter winds up its final punch
 - Requested by the owner: the final hit came too fast, and the user should draw back a fist first.
 - **Now:** after the last dash the user reappears 3 studs in front of the attacker (8 before), draws back the right fist for 0.5 seconds and punches. The explosion and the throw come with the punch. The user may act 0.25 seconds after it.
