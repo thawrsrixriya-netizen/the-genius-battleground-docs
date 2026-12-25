@@ -1,7 +1,7 @@
 # Skills
 
 ## Purpose
-Runs the skills in slots `1` to `4` and `R`. Built so far, both for the first character (Tesla): slot 1, the **Shock Grab**, slot 2, the **Volt Rush** (both on this page),
+Runs the skills in slots `1` to `4` and `R`. Built so far, all for the first character (Tesla): slot 1, the **Shock Grab**, slot 2, the **Volt Rush**, slot 3, the **Storm Field** (all on this page),
 and slot `R`, the **lightning mode** (`lightning-mode.md`).
 There is no character selection yet, so **every player has Tesla's skills**. There are no animations yet.
 
@@ -9,7 +9,8 @@ There is no character selection yet, so **every player has Tesla's skills**. The
 `1`, or the on-screen `1` button above `DASH` (shown only while `PreferredInput` is `Touch`). There is no gamepad binding yet.
 `2`, or the on-screen `2` button above the `1` button, for the Volt Rush.
 `R` turns on the lightning mode.
-Slots 3 and 4 are empty and have no keys.
+`3`, or the on-screen `3` button above the `2` button, for the Storm Field.
+Slot 4 is empty and has no key.
 
 ## Shock Grab (`ShockGrab`)
 "Shock Grab" is a working name, not chosen by the owner.
@@ -64,6 +65,36 @@ Details:
 - A ForceField protects completely: the dash ignores that character. In lightning mode the damage is 9 and the mode ends at the press. The automatic dodge does not work against it.
 - **Network delay:** the server works out the dash itself, so the hit does not depend on delay. The user can act again, and be hit again, once the server has seen them arrive, at most 0.5 seconds later. On their own screen they reappear on arrival.
 
+## Storm Field (`StormField`)
+"Storm Field" is a working name, not chosen by the owner. Slot 3, key `3`.
+1. **Wind-up** (`WindUp`): the area is shown in red. Same shape as the Shock Grab, a square standing on the corner where the user is, about 25% larger: the far corner is 37 studs away.
+2. **Pull** (`PullTime`): everyone in the area who does not block is pulled to one place `PullDistance` studs ahead of the user, also characters that are lying or getting up.
+3. **Shock** (`ShockTime`): they float there, `FloatHeight` studs above standing, and take `Damage` in `ShockTicks` parts. The place does not move when the user walks away.
+4. **Fling:** all of them are thrown outwards in a fan of `FlingAngle` degrees, away from where the user is at that moment, come down about 25 studs away and lie until `KnockdownTime` is over.
+   A single target flies straight away from the user. If the user stands right below them, "away" is where the user faces.
+
+Details:
+- **The user** cannot move or act during the wind-up and the pull (0.7 seconds). After that the user is free: walking, punching, dashing and other skills all work while the field goes on.
+  In the air they fall, as with every skill.
+- **Being hit** during the wind-up cancels the skill. During the pull the user takes damage but cannot be stunned or knocked down (`SuperArmor`). After the pull the user can be stunned and knocked down
+  as usual, and the field goes on by itself. If the user dies or leaves, everybody is let go at once without a fling.
+- **Only the user can hit floating targets.** They count as standing on the ground below, so every punch and skill of the user reaches them. Attacks deal their damage but do not
+  stun, move or knock down (punch 4, slam and uppercut included). They stay up until the fling.
+  - `1` on floating targets deals 5 damage to each and holds nobody. `2` deals its 6 damage and restarts the punch chain.
+  - The automatic dodge of the lightning mode still works against punches, as it does for any stunned character.
+- **Latecomers:** anyone else within `LateRadius` studs of the place (a red disc on the ground) is pulled in, takes the shocks that are left and is flung with the rest. Not in the last `PullTime` seconds.
+  Blocking towards the user or towards the place prevents it. Nobody is caught twice by one field, and never the user.
+- **Block:** a blocker is not pulled and takes no damage. If somebody blocked and nobody was caught, the user is stunned for `BlockedStun`. A plain miss does not stun.
+- **Floating targets** cannot act or use the escape dash. After the fling the escape dash works as after any knockdown.
+- A user who is holding someone with the Shock Grab cannot be pulled and only takes one shock (2 damage).
+- A ForceField protects completely. A wall ahead brings the place closer, and a ceiling makes it lower.
+- **Cooldown:** starts at the press. Missing, being blocked or being interrupted costs all of it.
+- The whole field counts as one hit for the escape dash cooldown; punches on top count as usual.
+- In lightning mode each shock is 3 instead of 2 (18 in total) and the mode ends at the press.
+- **Combo:** `3` can follow punches 1 to 3, if pressed within about 0.15 seconds of the hit (punch stun 0.6, wind-up 0.4; calculated, not measured), or a Volt Rush.
+  Punches 1 to 3, `2`, punches 1 to 3, `3`, one punch, `1` dealt 52 damage in 8 seconds. The target can only get away with the escape dash, after the fling.
+  It cannot be repeated because of the cooldowns (20, 15 and 12 seconds). Two attackers were not checked.
+
 ## Where things are
 | Path | Type | Role |
 |---|---|---|
@@ -74,29 +105,32 @@ Details:
 | `ServerScriptService.Combat.SkillServer` | Script | Permission, cooldown, starts the skill, cleans up after it |
 | `ServerScriptService.Combat.Skills.ShockGrab` | ModuleScript | The skill itself |
 | `ServerScriptService.Combat.Skills.VoltRush` | ModuleScript | The skill itself |
+| `ServerScriptService.Combat.Skills.StormField` | ModuleScript | The skill itself. `Run` returns after the pull; the field runs on in its own thread |
 | `ReplicatedStorage.Client.SkillCamera` | Script (RunContext Client) | Turns the camera when a skill turns its user around |
 | `ServerScriptService.Combat.SkillCast` | ModuleScript | Shared by skills: `Freeze(character, defer, look)` stops moving, turning and jumping but not falling, turns the user to `look` if given, and returns the facing and the Attachment with its constraints, `WindUp(character, seconds)` returns false when a hit cancels it, `WaitWhile`, `IsAlive` |
 | `ServerScriptService.Combat.CombatAnimation` | ModuleScript | `CombatAnimation.Play(character, animation, looped)`. Skips an empty id |
 | `ReplicatedStorage.Inputs.CombatContext.Skill1` | InputAction | Bindings `Keyboard` (1) and `Touch` |
 | `ReplicatedStorage.Inputs.CombatContext.Skill2` | InputAction | Bindings `Keyboard` (2) and `Touch` |
+| `ReplicatedStorage.Inputs.CombatContext.Skill3` | InputAction | Bindings `Keyboard` (3) and `Touch` |
 | `ReplicatedStorage.Remotes.TurnCamera` | RemoteEvent | Server to the user's client: Vector3, the direction the camera should look |
 | `ReplicatedStorage.Remotes.Skill` | RemoteEvent | Client to server: the slot as a string, `"1"` to `"4"` or `"R"`, and optionally a Vector3, the direction of "back" while the player holds back |
 | `ReplicatedStorage.Remotes.SkillEffect` | RemoteEvent | Server to all clients: user Model, target Model, seconds. Draws lightning between them |
 | `ReplicatedStorage.Animations.Skills.ShockGrab` | Folder | `Cast`, `Hold`, `Held`, `Throw`, with empty ids |
 | `ReplicatedStorage.Animations.Skills.VoltRush` | Folder | `Cast`, `Dash`, with empty ids |
-| `StarterGui.CombatGui.Skill1Button`, `Skill2Button` | TextButton | Touch buttons |
+| `ReplicatedStorage.Animations.Skills.StormField` | Folder | `Cast`, `Held`, with empty ids |
+| `StarterGui.CombatGui.Skill1Button`, `Skill2Button`, `Skill3Button` | TextButton | Touch buttons |
 
 **Attributes**
 | Attribute | On | Meaning | Written only by |
 |---|---|---|---|
 | `UsingSkill` | character | The skill id from the press until the user may act again | `SkillServer` |
-| `Grabbed` | character | `true` while held. `Hitbox` skips such characters | the skill |
+| `Grabbed` | character | `true` while held or floating. `Hitbox` skips such characters, except for the owner given to `Hitbox.SetFloating` | the skill |
 | `SuperArmor` | character | `true` while it cannot be stunned or knocked down. `Stun`, `Ragdoll` and `Knockback` check it | the skill |
 | `RestartPunchChain` | character | `true` after a Volt Rush that stunned someone. `PunchServer` then starts at punch 1 and clears it | `VoltRush`, `PunchServer` |
 | `Vanished` | character | `true` during the dash. `Hitbox` skips such characters and `VanishEffect` hides them from others (`lightning-mode.md`) | `DashServer`, `VoltRush` |
 | `SkillHidden` | character | `true` while the user is hidden on their own screen | `VoltRush` |
 | `Uppercut` | character | `true` on a target thrown up by an uppercut, until it gets up | `Knockback` |
-| `Skill1ReadyAt`, `Skill2ReadyAt` | Player | When the skill in that slot is ready again, in `Workspace:GetServerTimeNow()` time | `SkillServer` |
+| `Skill1ReadyAt`, `Skill2ReadyAt`, `Skill3ReadyAt` | Player | When the skill in that slot is ready again, in `Workspace:GetServerTimeNow()` time | `SkillServer` |
 
 ## Config (`CombatConfig.Skills`)
 Chosen by the owner: `WindUp`, `AreaSide`, `PullTime`, `HoldTime`, `ThrowKnockdownTime` and `OthersKnockdownTime`. `Cooldown` and the damage were
@@ -136,10 +170,25 @@ proposed and accepted for now. **Every other value is provisional.**
 | `VoltRush.HitboxWidth`, `HitboxReach` | 4, 4 | Studs: width, and how far ahead of the user it reaches |
 | `VoltRush.HitboxUp`, `HitboxDown` | 14, 10 | Studs the box reaches above and below the user's centre |
 | `VoltRush.AirHeight` | 5 | Studs. An uppercut victim can be hit while no ground is this close below its centre |
+| `StormField.Cooldown` | 20 | Seconds, from the press |
+| `StormField.WindUp` | 0.4 | Seconds from the press to the pull |
+| `StormField.AreaSide`, `AreaHeight` | 26, 8 | Studs, as for the Shock Grab |
+| `StormField.PullTime` | 0.3 | Seconds until the targets float in place |
+| `StormField.PullDistance` | 10 | Studs ahead of the user |
+| `StormField.FloatHeight` | 4 | Studs above standing. Lowered from 12 by the owner so that punches from the ground reach |
+| `StormField.ShockTime` | 1.5 | Seconds, after `PullTime` |
+| `StormField.Damage`, `ShockTicks` | 12, 6 | Total damage, and the parts it is dealt in (2 every 0.25 seconds) |
+| `StormField.LateRadius` | 8 | Studs around the place in which latecomers are pulled in |
+| `StormField.FlingAngle` | 120 | Degrees of the fan |
+| `StormField.FlingSpeed`, `FlingLift`, `FlingTime` | 38, 5, 0.25 | Studs per second outwards and upwards, seconds. They slide a few studs after landing |
+| `StormField.FlingSpin` | 4 | Radians per second, tips them over |
+| `StormField.KnockdownTime` | 1.5 | Seconds from the fling until they stand up |
+| `StormField.BlockedStun` | 0.5 | Seconds the user is stunned when blocked with nobody caught |
 
+For the Storm Field the owner accepted `Cooldown`, `WindUp`, `AreaSide`, `PullDistance`, `ShockTime`, `Damage`, `ShockTicks` and `KnockdownTime` from a proposal and asked for a lower `FloatHeight`.
 For the Volt Rush the owner chose `Cooldown`, `WindUp`, `Distance`, `Damage`, `HitStun` and `BlockedStun` from a proposal, and later set `WindUp` to 0.3.
 
-The red area follows `HitboxDebug.Visible`. If that is turned off, both skills need another way to show their area during the wind-up.
+The red area follows `HitboxDebug.Visible`. If that is turned off, all three skills need another way to show their area during the wind-up.
 
 ## Adding the animations
 Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedStorage.Animations.Skills.ShockGrab`. No code change is needed.
@@ -152,6 +201,9 @@ Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedSt
 
 In `ReplicatedStorage.Animations.Skills.VoltRush`, both on the user: `Cast` plays once from the press (the dash starts 0.3 seconds in), and `Dash` plays once
 from the start of the dash and is stopped when the user may act again (0.3 to 0.7 seconds). The user is invisible during the dash, so `Dash` is hardly seen.
+
+In `ReplicatedStorage.Animations.Skills.StormField`: `Cast` plays once on the user from the press (the pull starts 0.4 seconds in, and the user can move 0.3 seconds later), and `Held` is looped on
+each target from the pull to the fling (1.8 seconds, less for latecomers).
 
 ## Adding a skill
 1. Add its numbers to `CombatConfig.Skills.<Id>`. `Cooldown` is required.
@@ -171,4 +223,5 @@ Every skill must follow the rules for attacks: `Block.Check` (`block.md`), `Heal
 Useful here:
 - `Hitbox.GetTargets(attacker, cframe, size, hideBox, includeDown)`: `includeDown = true` also returns characters that are knocked down.
 - `Knockback.Throw(target, speed, endSpeed, pushTime, spin, knockdownTime)` throws with any velocity. It also works on a lying target.
+- `Hitbox.SetFloating(target, owner, lift)`: lets only `owner` hit a `Grabbed` target that floats `lift` studs up, as if it stood on the ground. `Hitbox.SetFloating(target)` ends it.
 - `Knockback.Drop(target, height, speed)` brings a standing target in the air down by `height` studs.

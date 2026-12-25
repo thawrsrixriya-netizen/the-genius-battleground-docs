@@ -54,7 +54,7 @@ It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal pu
   the attacker's centre, so it also hits targets standing lower.
 - **Hits targets on the ground** (`Slam.HitsDown`, owner's rule): a target that is lying or getting up takes the full damage, and its
   `Slam.KnockdownTime` starts again from this hit. This holds whatever knocked it down, so it also hits a target in the air after an uppercut
-  or a throw, and one that has just used the escape dash. A target held by a skill (`Grabbed`) still cannot be hit.
+  or a throw, and one that has just used the escape dash. A target held by a skill (`Grabbed`) still cannot be hit, except by the user of the Storm Field it floats in: then every punch deals only its damage (`skills.md`).
 - `HitDelay` and `FinisherRest` are as in punch 4.
 - **Repeating it:** there is no limit.
   - One attacker: missed punches count as steps, so the next slam can land about 2.7 seconds after the last one. The target stands up after 2,
@@ -188,7 +188,7 @@ for _, target in Hitbox.GetTargets(character, boxCFrame, Vector3.new(5, 5, 5)) d
 	end
 end
 ```
-- Characters with the attribute `Grabbed` (held by a skill) are never returned, and `includeDown = true` as the fifth argument also returns lying ones. See `skills.md`.
+- Characters with the attribute `Grabbed` (held by a skill) are never returned, except to the user of a Storm Field they float in, and `includeDown = true` as the fifth argument also returns lying ones. See `skills.md`.
 - `Hitbox.GetTargets(attacker, cframe, size)` returns each living character in the box once, never the attacker
   and never a character that is knocked down, unless `includeDown` is `true`. `Hitbox.Follow` takes `includeDown` as its last argument.
   It also draws the red box, unless the optional fourth argument is `true`. For attacks that check many times, see `dash.md`.

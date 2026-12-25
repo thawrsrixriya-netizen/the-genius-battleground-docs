@@ -20,6 +20,7 @@ Hold `F`, or the on-screen `BLOCK` button (shown only while `PreferredInput` is 
 | Normal punch, all four | Attacker stunned for `Block.PunchStun`. The punch still counts as a step of the chain |
 | Forward dash | Counts as a missed dash: the dash ends and the attacker is stunned for `Dash.ForwardMissStun` |
 | Volt Rush (skill, `skills.md`) | The dash stops in front of the blocker. The attacker is stunned for `Skills.VoltRush.BlockedStun` |
+| Storm Field (skill, `skills.md`) | The blocker is not pulled, neither at the start nor when near the field later. The attacker is stunned for `Skills.StormField.BlockedStun` only if nobody is caught |
 | Shock Grab (skill, `skills.md`) | The blocker is not pulled. The attacker is stunned for `Skills.ShockGrab.BlockedStun` only if nobody else is held |
 
 Details:

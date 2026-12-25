@@ -168,6 +168,33 @@ return {
 			HitboxReach = 4, -- studs ahead of the user's centre
 		},
 
+		-- Tesla, slot 3: pulls everyone in a square ahead to one place, shocks them in the air and flings them apart
+		StormField = {
+			Cooldown = 20, -- seconds, from the press, also when it hits nobody or is interrupted
+			WindUp = 0.4, -- seconds the area is shown before the pull. Being hit during it cancels the skill
+
+			-- A square standing on one corner, like ShockGrab
+			AreaSide = 26, -- studs, each side. The far corner is AreaSide * 1.41 = 37 studs ahead
+			AreaHeight = 8, -- studs, half above and half below the user's centre
+
+			PullTime = 0.3, -- seconds until the targets float in place. The user can move again after it
+			PullDistance = 10, -- studs ahead of the user where they float. It stays there when the user walks away
+			FloatHeight = 4, -- studs above standing. Low enough that a punch from the ground touches the body
+			ShockTime = 1.5, -- seconds of shocking, after PullTime
+			Damage = 12, -- in total over ShockTime
+			ShockTicks = 6, -- how many hits Damage is split into
+			LateRadius = 8, -- studs around that place in which anyone who comes near later is pulled in too
+
+			FlingAngle = 120, -- degrees of the fan, away from the user, that the targets are spread over
+			FlingSpeed = 38, -- studs per second, outwards. They come down about 25 studs away and slide a little
+			FlingLift = 5, -- studs per second, upwards
+			FlingTime = 0.25, -- seconds the push lasts
+			FlingSpin = 4, -- radians per second, tips them over
+			KnockdownTime = 1.5, -- seconds from the fling until they get up, flight included
+
+			BlockedStun = 0.5, -- seconds the user is stunned when it was blocked and nobody is caught
+		},
+
 		-- Tesla, slot R: a mode that makes the user stronger for a while
 		LightningMode = {
 			Cooldown = 25, -- seconds, from the end of the mode, or from the hit that cancels the wind-up

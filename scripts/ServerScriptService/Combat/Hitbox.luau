@@ -12,7 +12,21 @@ local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local AttackPose = require(ServerScriptService.Combat.AttackPose)
 local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
 
+local BODY_HALF = Vector3.new(1, 3, 0.5) -- studs from the centre of a standing R6 body to its sides
+
+type Floating = {
+	owner: Model, -- the only one who can hit the character
+	lift: number, -- studs it floats above where it would stand
+}
+local floating: { [Model]: Floating } = {}
+
 local Hitbox = {}
+
+-- For a skill that lifts a character with the attribute Grabbed: its owner can still hit it, and hits it as if it stood on the
+-- ground below, so punches reach it. Nobody else can. Call it without an owner when the character is let go.
+function Hitbox.SetFloating(character: Model, owner: Model?, lift: number?)
+	floating[character] = if owner then { owner = owner, lift = lift or 0 } else nil
+end
 
 local function newBox(cframe: CFrame, size: Vector3): Part
 	local box = Instance.new("Part")
@@ -54,6 +68,7 @@ end
 -- Checks the box once, at this moment. Returns each living character in it one time, without the attacker
 -- and without characters that are knocked down, held by a skill or invisible in a lightning dash. Pass hideBox = true when ShowAttached already shows
 -- the box, and includeDown = true for an attack that may hit characters that are knocked down.
+-- A character set with SetFloating is returned to its owner when the place below it is in the box.
 function Hitbox.GetTargets(attacker: Model, cframe: CFrame, size: Vector3, hideBox: boolean?, includeDown: boolean?): { Model }
 	if CombatConfig.HitboxDebug.Visible and not hideBox then
 		Debris:AddItem(newBox(cframe, size), CombatConfig.HitboxDebug.ShowTime)
@@ -71,11 +86,27 @@ function Hitbox.GetTargets(attacker: Model, cframe: CFrame, size: Vector3, hideB
 			continue
 		end
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		if not humanoid or humanoid.Health <= 0 or character:GetAttribute("Grabbed") or character:GetAttribute("Vanished") then
+		if not humanoid or humanoid.Health <= 0 or character:GetAttribute("Vanished") then
+			continue
+		end
+		local lifted = floating[character]
+		if character:GetAttribute("Grabbed") and not (lifted and lifted.owner == attacker) then
 			continue
 		end
 		if includeDown or not Ragdoll.IsDown(character) then
 			found[character] = true
+			table.insert(targets, character)
+		end
+	end
+	for character, lifted in floating do
+		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if lifted.owner ~= attacker or found[character] or not root or not humanoid or humanoid.Health <= 0 then
+			continue
+		end
+		local offset = cframe:PointToObjectSpace(root.Position - Vector3.yAxis * lifted.lift)
+		local reach = size / 2 + BODY_HALF
+		if math.abs(offset.X) <= reach.X and math.abs(offset.Y) <= reach.Y and math.abs(offset.Z) <= reach.Z then
 			table.insert(targets, character)
 		end
 	end

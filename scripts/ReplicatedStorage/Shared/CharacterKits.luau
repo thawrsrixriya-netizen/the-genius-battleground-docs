@@ -12,6 +12,7 @@ local KITS: { [string]: Kit } = {
 	Tesla = {
 		["1"] = { Id = "ShockGrab", DisplayName = "Shock Grab" },
 		["2"] = { Id = "VoltRush", DisplayName = "Volt Rush" },
+		["3"] = { Id = "StormField", DisplayName = "Storm Field" },
 		["R"] = { Id = "LightningMode", DisplayName = "Lightning" },
 	},
 }

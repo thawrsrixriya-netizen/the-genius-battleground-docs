@@ -9,6 +9,26 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 77): Storm Field on 3
+- Requested by the owner: a skill that pulls everyone in an area like the Shock Grab's to a place ahead, keeps them floating and shocked for 1.5 seconds, and flings them apart.
+  The user can move and hit them meanwhile, nobody else can, and whoever comes near is pulled in too. 12 damage, 20 seconds of cooldown, 0.4 seconds of wind-up. Full rules: `systems/skills.md`.
+- **Float height:** first 12 studs, as high as an uppercut. The owner found that too high to punch, so it is now 4. The uppercut is unchanged.
+- **Our choices, not approved yet:** the name; latecomers are caught within 8 studs, not in the last 0.3 seconds, and blocking towards the user or the field prevents it; a floating target takes damage from the user's attacks but nothing moves or stuns it
+  (so `1` only deals 5 damage to it, and punch 4 does not launch it); hits on the user after the pull do not stop the field; if the user dies or leaves, everybody is let go;
+  the user is stunned for 0.5 seconds when somebody blocked and nobody was caught; the fan is 120 degrees wide.
+- **Script added:** `ServerScriptService.Combat.Skills.StormField`. **Scripts changed:** `CombatConfig`, `CharacterKits`, `Hitbox`. The previous versions are in `ServerStorage.Backups.Combat_v74`.
+- **Function added:** `Hitbox.SetFloating(character, owner?, lift?)`. **Config keys added:** everything under `Skills.StormField`. **Remotes:** none. **Attribute added:** `Skill3ReadyAt` (Player).
+- **Instances added:** `Inputs.CombatContext.Skill3`, `Animations.Skills.StormField` (`Cast`, `Held`, empty ids), `StarterGui.CombatGui.Skill3Button`.
+- **Tested in Play mode (one player and dummies; the `3` key once, otherwise remotes fired by a test script):**
+  - With the final height of 4: one and three targets; walking up and landing four punches from the ground, with the target's body inside the real punch box; a latecomer moving in; use in a jump;
+    a combo with `2` and `1` (52 damage); the HUD slot.
+  - Only with the earlier height of 12: nine targets; blockers at the start, near the field and letting go of the block; another character's hitbox does not find a floating target; the user hit in the wind-up, hit in the pull, knocked down and killed during the field; targets dying or removed in the air;
+    `1` and `2` on floating targets; lightning mode (18 damage); a target with `SuperArmor`; a miss; only a blocker. In all of them everybody came down.
+- **Not tested:** player against player, two attackers, a slam or an uppercut on a floating target, simulated delay, walls and ceilings, the touch button, the user leaving the game, the dodge of a floating target in lightning mode, a live (published) server.
+- **Known limit:** when used high in the air (tried from 20 studs), it can miss targets on the ground, because the area is only 8 studs high.
+- **Note:** versions 75 and 76 appeared during this work without a save by us.
+- **Impact:** animation slots `Animations.Skills.StormField.Cast` (user) and `Held` (targets), R6. `Hitbox.GetTargets` can now return a `Grabbed` character to the one attacker who lifted it. Such a target has `SuperArmor`, so stuns and knockback do nothing to it.
+
 ## 2026-12-25 (place version 74): Volt Rush wind-up 0.3 seconds
 - Requested by the owner: 0.4 seconds left too little time to press `2` in a combo. The punch stun stays at 0.6 seconds.
 - **Script changed:** `ReplicatedStorage.Shared.CombatConfig`. **Config key changed:** `Skills.VoltRush.WindUp`, 0.4 to 0.3. Remotes and attributes: none.
