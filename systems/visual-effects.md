@@ -92,7 +92,43 @@ All values are provisional.
 - Rocks are placed by the distance covered, so a dash that is cut short has fewer of them. They are anchored, touch nothing, and no hitbox or raycast finds them.
 
 There is no effect for:
-- lightning dashes (`Vanished`), because the player is invisible, and the dashes of skills 2 and 4;
+- lightning dashes (`Vanished`), which have their own effect (below), and the dashes of skills 2 and 4;
 - a character that is knocked down, or more than 200 studs from the camera.
 
 There are no rocks where the ground is more than 4.5 studs below the character's centre (it is 3 when standing). At most 120 dash rocks are on screen at once, counted apart from the rocks of impacts.
+
+# Lightning dash: static and lightning
+
+The side and back dashes of lightning mode (`lightning-mode.md`). Start: the body turns into static like an old TV and collapses into a line. During the dash: a bolt follows the path of the hidden body. End: static covers the body and thins out.
+
+## Changing the look in Studio (no code)
+Everything is in `ReplicatedStorage.Effects.LightningDash`. Changes apply the next time Play starts.
+
+| To change | Where |
+|---|---|
+| Colour of the bolt and of the glow around it | `Color` of the parts `Bolt` and `Glow`. `Transparency` of `Glow`: lower is stronger |
+| Light on the surroundings | `Light`, a PointLight: `Color`, `Brightness`, `Range` |
+| Colours of the static | The parts in `Pixels`, used in equal numbers. Add or delete parts for other colours |
+| Colour of the figure under the static | `Color` of the part `Body` |
+
+| Attribute of `LightningDash` | Value | Meaning |
+|---|---|---|
+| `BoltWidth` | 0.4 | Studs, thickness of the main bolt |
+| `GlowWidth` | 1.2 | Studs, thickness of the glow |
+| `Jitter` | 1.3 | How jagged the bolt is. 0: smooth |
+| `Strands` | 2 | Thin bolts around the main one, 0 to 5 |
+| `ArcCount` | 7 | Short sparks around the hidden body. 0 also removes the light |
+| `BoltFadeTime` | 0.25 | Seconds the bolt stays after the dash while it gets thinner |
+| `StaticTime` | 0.25 | Seconds of static, at the start and again at the end. 0: none |
+| `StaticCount` | 170 | Pixels of the static, at most 300 |
+| `StaticWidth` | 0.15 to 0.7 | Studs, width of a pixel |
+
+All values are provisional.
+
+## How it works
+`ReplicatedStorage.Client.LightningDashEffect` runs on every client. There is no remote.
+- **This player:** the Player attributes `Vanishing` and `LightningDashAt`, set by `DashInput`, so it starts at once.
+- **Other players:** the character attributes `Vanished` together with `Dashing`. `ModeDashesLeft` tells two dashes in a row apart. It ends when `VanishEffect` shows the body again.
+- `VanishEffect` still hides and shows the real body. The static is made of separate parts placed over it, so this script never changes the character.
+- The static does not delay the dash: at the start it stays behind where the body was; at the end the body can already be hit.
+- At most 10 bolts and 600 pixels are on screen at once, and nothing more than 200 studs from the camera is drawn.

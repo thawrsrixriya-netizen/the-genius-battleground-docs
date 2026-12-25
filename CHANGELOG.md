@@ -9,6 +9,18 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 113): static and lightning for the dashes of lightning mode
+- Requested by the owner: the dash after pressing `R` becomes lightning, clearer than the lightning of skill 4. At the start the body turns into static like an old TV and disappears into lightning; the same at the end.
+- **Now:** where a side or back dash of lightning mode starts, a figure of static stands for 0.25 seconds and collapses into a line, like a TV that is turned off. A bright bolt with a blue glow follows the path of the hidden body. At the end static covers the body for 0.25 seconds and thins out. The bolt is 0.4 studs thick plus the glow (skill 4: 0.15, no glow).
+- Looks only. Distance, speed, the 0.4 seconds between two dashes and the time the user cannot be hit are unchanged. The static at the end is drawn over a body that can already be hit. The dash is now easy to see for opponents, as the owner asked.
+- **Our choices, not approved yet:** the forward dash in lightning mode keeps the rocks and wind. All values are provisional.
+- **Script added:** `ReplicatedStorage.Client.LightningDashEffect`. No existing script was changed. **Instances added:** `ReplicatedStorage.Effects.LightningDash` with its attributes, `Bolt`, `Glow`, `Body`, `Light` and `Pixels`. **Config keys, remotes, attributes on characters or players:** none.
+- **Tested in Play mode (one player, no simulated delay, real key presses):** dashes right (27 studs) and back (37.5 studs), two back dashes in a row, left, dying during a dash (the body is visible again, nothing left over), the forward dash in the mode (rocks and wind only) and skill 2 (no effect).
+  How it looks: screenshots of a side dash, with a test script moving the character. The laptop held 60 frames per second in that loop.
+- **Tested only in part:** what other players see. A temporary copy of an earlier version of the script treated the own character as another player's and drew every dash; how that looks was not checked in screenshots.
+- **Not tested:** two real players, several lightning dashes at once, a real phone, simulated delay, a live (published) server.
+- **Impact:** none for other scripts.
+
 ## 2026-12-25 (place version 111): rocks and wind for the dash
 - Requested by the owner: rocks lined up along the path of the dash, and wind that follows the player.
 - **Now:** small rocks pop up from the ground in two rows, left and right of the path, as the character passes. They sink back after 0.9 seconds. Six pale streaks of wind trail behind the character during the dash. Looks only: distance, speed, timing and hits of the dash are unchanged.
