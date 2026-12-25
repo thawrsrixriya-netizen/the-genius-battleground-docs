@@ -1,13 +1,14 @@
 # Training dummies and health
 
 ## Purpose
-Targets for testing attacks. They stand still, can be knocked around, and reset themselves. There are three kinds:
+Targets for testing attacks. They stand still, can be knocked around, and reset themselves. There are four kinds:
 
 | Name | Position | `DummyType` | Behaviour |
 |---|---|---|---|
 | Dummy | In front of the spawn | not set | Never blocks, never fights back |
 | Block Dummy | 20 studs to the right of it | `"Block"` | Blocks all the time, never fights back |
 | Counter Dummy | 20 studs to the left of it | `"BlockCounter"` | Blocks all the time and punches back once when attacked. The punch knocks the attacker down |
+| Attack Dummy | 40 studs to the right of it | `"Attack"` | Punches every player who comes close, at a steady rhythm. Never blocks |
 
 This page also covers `HealthService`, the shared function for dealing damage to dummies and players.
 
@@ -20,6 +21,9 @@ This page also covers `HealthService`, the shared function for dealing damage to
   Then it turns back and blocks. Its block is down for about 0.4 seconds.
 - **Can the counter be avoided?** After punching its block from the front, no: the attacker is still stunned (`Block.PunchStun`) when the counter
   lands, so a block does not go up in time. After hitting it from behind there is time to block the counter.
+- **Attack Dummy:** for practising blocks and counters. It turns to the nearest player within `AttackRange` and punches every `AttackInterval` seconds. Its name turns red `AttackWarning` seconds before the hit.
+  It throws punches 1 to 4 with the damage, boxes and effects of a player's. The fourth is in turn the normal one, a slam and an uppercut (thrown from the ground). The slam goes through a block, as always.
+  It waits while the player is lying, does not walk, and leaves everyone farther away alone. Stunned, held or lying it cannot punch, and it goes on afterwards from where it stands, until the reset brings it back.
 - Overhead display: the name in white, with a thin green health bar under it. No health number is shown.
 - **Death:** at 0 health it falls over (`Ragdoll.Apply`, see `player-spawning.md`), then a new dummy appears at the spawn point after 3 seconds.
 - **Reset:** after 15 seconds without losing health or being moved, it heals to full and returns to its spawn point.
@@ -34,10 +38,11 @@ This page also covers `HealthService`, the shared function for dealing damage to
 | `ServerScriptService.Combat.HealthService` | ModuleScript | `ApplyDamage` |
 | `ServerScriptService.Dummy.DummyServer` | Script | Spawns, resets and respawns dummies |
 | `ServerScriptService.Dummy.BlockingDummy` | ModuleScript | `BlockingDummy.Run(dummy, counters)`: blocking and the counter punch |
+| `ServerScriptService.Dummy.AttackingDummy` | ModuleScript | `AttackingDummy.Run(dummy, label)`: the punches of the Attack Dummy |
 | `ServerStorage.Templates.Dummy` | Model (R6) | Template that is cloned; edit it to change the look |
 | `ServerStorage.Backups.Dummy_R15` | Model | Old R15 template, unused |
 | `ServerStorage.Templates.Dummy.Head.Overhead` | BillboardGui | `NameLabel`, and `Bar` containing `Fill` |
-| `Workspace.DummySpawns` | Folder | Each part in it spawns one dummy (`DummySpawn1` to `DummySpawn3`). Its attribute `DummyType` picks the kind |
+| `Workspace.DummySpawns` | Folder | Each part in it spawns one dummy (`DummySpawn1` to `DummySpawn4`). Its attribute `DummyType` picks the kind |
 | `Workspace.Dummies` | Folder | Living dummies, filled at runtime |
 
 There are no RemoteEvents. The only attribute is `DummyType` on the spawn parts.
@@ -49,6 +54,9 @@ There are no RemoteEvents. The only attribute is `DummyType` on the spawn parts.
 | `Dummy.RespawnTime` | 3 | Seconds from death to respawn |
 | `Dummy.ResetDelay` | 15 | Seconds without a hit or movement before the reset |
 | `Dummy.CounterDelay` | 0.2 | Seconds from being attacked until the counter punch starts (provisional) |
+| `Dummy.AttackRange` | 7 | Studs from the Attack Dummy within which it punches (provisional) |
+| `Dummy.AttackInterval` | 1.5 | Seconds from one of its punches to the next (provisional) |
+| `Dummy.AttackWarning` | 0.6 | Seconds its name is red before the hit (provisional) |
 
 `DummyServer` also has two internal constants: `CHECK_INTERVAL` (0.1 s) and `MOVE_TOLERANCE` (0.5 studs).
 Because of the check interval, timings can be about 0.1 s late.

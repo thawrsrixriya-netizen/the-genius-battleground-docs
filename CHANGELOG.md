@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 83): Attack Dummy
+- Requested by the owner, who could not try the Volt Counter alone: a dummy that attacks. It stands 40 studs to the right of the plain dummy and punches any player within 7 studs every 1.5 seconds. Full rules: `systems/training-dummy.md`.
+- **Our choices, not approved yet:** the position, the range, the rhythm, the red name 0.6 seconds before each hit, that it does not walk, and that its fourth punch is in turn the normal one, a slam and an uppercut.
+- **Script added:** `ServerScriptService.Dummy.AttackingDummy`. **Scripts changed:** `CombatConfig`, `DummyServer`. The previous versions are in `ServerStorage.Backups.Combat_v82`.
+- **Config keys added:** `Dummy.AttackRange`, `Dummy.AttackInterval`, `Dummy.AttackWarning`. **Remotes:** none. **Attribute value added:** `DummyType` = `"Attack"`. **Instance added:** `Workspace.DummySpawns.DummySpawn4`.
+- **Tested in Play mode (one player):** 12 punches in a row with the right damage and rhythm, all three kinds of fourth punch; a player who stays away is left alone; blocking with the `F` key stops it and stuns it for 0.5 seconds; the Volt Counter with the `4` key (15 damage);
+  the Volt Counter against its normal fourth punch, slam and uppercut (skill started by a test script), which were not tested in version 82; the return to its place with full health. The other three dummies stand as before.
+- **Not tested:** two players near it, killing it, a live (published) server.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 82): Volt Counter on 4
 - Requested by the owner: a counter skill. The user stands in a stance for 1 second. Whoever hits them in it is held while the user, invisible, dashes through them 5 times in 1.2 seconds (2 damage each),
   and is then blown away by an explosion (5 damage, 12 studs, 2 seconds down). People near take half the damage and can block it. Without a hit the user is stunned for 0.5 seconds. 25 seconds of cooldown. Full rules: `systems/skills.md`.

@@ -8,6 +8,9 @@ return {
 		RespawnTime = 3, -- seconds from death to respawn
 		ResetDelay = 15, -- seconds without being hit or moved before full heal + return to spawn
 		CounterDelay = 0.2, -- seconds from being attacked until the counter dummy starts its punch
+		AttackRange = 7, -- studs from the attack dummy within which it punches a player
+		AttackInterval = 1.5, -- seconds from one of its punches to the next, always the same so that it is easy to time
+		AttackWarning = 0.6, -- seconds its name is red before the punch hits
 	},
 
 	Punch = {

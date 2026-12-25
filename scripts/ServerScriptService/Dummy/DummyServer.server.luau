@@ -1,6 +1,6 @@
 --!strict
 -- Spawns one training dummy on every part in Workspace.DummySpawns and keeps it alive.
--- The part's attribute DummyType picks the kind: "Block", "BlockCounter", or not set for the plain dummy.
+-- The part's attribute DummyType picks the kind: "Block", "BlockCounter", "Attack", or not set for the plain dummy.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local Ragdoll = require(ServerScriptService.Combat.Ragdoll)
+local AttackingDummy = require(ServerScriptService.Dummy.AttackingDummy)
 local BlockingDummy = require(ServerScriptService.Dummy.BlockingDummy)
 
 local CHECK_INTERVAL = 0.1 -- seconds between idle checks
@@ -56,6 +57,10 @@ local function runLife(spawnPart: BasePart)
 		dummy.Name = blockingName
 		overhead.NameLabel.Text = blockingName
 		task.spawn(BlockingDummy.Run, dummy, dummyType == "BlockCounter")
+	elseif dummyType == "Attack" then
+		dummy.Name = "Attack Dummy"
+		overhead.NameLabel.Text = "Attack Dummy"
+		task.spawn(AttackingDummy.Run, dummy, overhead.NameLabel)
 	end
 
 	local lastDisturbed = os.clock()
