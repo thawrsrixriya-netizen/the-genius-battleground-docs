@@ -229,9 +229,10 @@ function MovementPose.Jump(settings: Instance): (Pose, Pose, Pose)
 	local armUp = number(settings, "ArmUp", 135)
 	local lean = number(settings, "Lean", 36)
 	local crouch = number(settings, "LandCrouch", 65)
-	local rise = { lean, 0, 12, LEG, front, back, -35, armUp, 32, 14, 0 }
-	local fall = { 4, -8, -14, LEG, -12, 36, armUp * 0.78, -35, 18, 45, 0 }
-	local land = { 34, 0, 6, 0, crouch * 0.75, -crouch * 1.15, 15, 35, 28, 24, 0 }
+	local spread = number(settings, "ArmSpread", 0.6) -- how far the arms are away from the body: 0 close, 1 wide
+	local rise = { lean, 0, 12, LEG, front, back, -35, armUp, 32 * spread, 14 * spread, 0 }
+	local fall = { 4, -8, -14, LEG, -12, 36, armUp * 0.78, -35, 18 * spread, 45 * spread, 0 }
+	local land = { 34, 0, 6, 0, crouch * 0.75, -crouch * 1.15, 15, 35, 28 * spread, 24 * spread, 0 }
 	return rise, fall, land
 end
 

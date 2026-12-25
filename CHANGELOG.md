@@ -9,6 +9,14 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 128): arms closer to the body in the jump
+- Requested by the owner: the arms spread too wide in the jump.
+- **Now:** the sideways angles of both arms going up, coming down and landing are 60 % of what they were (the widest was 45 degrees and is now 27). How high the arms go, the legs and the jump height are unchanged. Looks only.
+- **Script changed:** `ReplicatedStorage.Client.MovementPose` (only `Jump`). **New attribute** on `ReplicatedStorage.Effects.Movement.Jump`: `ArmSpread` (0.6; 1 is the old width). **Config keys, remotes:** none. The previous script and values are in `ServerStorage.Backups.Combat_v127`.
+- **Tested in Play mode (one player, no simulated delay):** video of jumps while walking and from standing still, from the front and the back, compared with the old width. With real keys: jump from standing, walking and running. No errors.
+- **Not tested:** long falls, other avatars and outfits, attacks and skills in the air, a second player, a phone.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 127): the arm with the hand in the pocket swings a little
 - Requested by the owner: the walk looked odd because the hand in the pocket did not move at all.
 - **Now:** the left arm keeps a quarter of its normal swing, in time with the steps and opposite to the right arm. The hand stays at the pocket and moves about 0.25 studs to the front and back. The right arm, the torso, the run and the speeds are unchanged. Looks only.

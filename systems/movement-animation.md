@@ -33,6 +33,8 @@ On the folder itself: `Enabled` (true; off: the default Roblox walk), `TurnLean`
 | `Snap` | 0.4 | 0.5 | 0.7 | Higher: the arms hold both ends longer and swing through faster. Above about 1 it looks like stuttering |
 | `Pocket` | 1 | 1 | 0 | 1: the left hand is in the pocket. 0: the left arm swings |
 
+`ArmSpread` (0.6) on `Jump` is how far the arms are away from the body during the jump and the landing: 0 is close, 1 is as wide as before place version 128.
+
 The folder `Pocket` holds where the left arm is while its hand is in the pocket, measured from the torso: the end of the hand is `Side` (0.72) studs to the left of, `Down` (0.82) studs below and `Back` (0.32) studs behind the middle of the torso, and `ShoulderBack` (0.1) studs is how far the shoulder moves back. The arm points from the shoulder to the hand. It also swings a little with the steps: `Swing` (0.25) is the share of the normal arm swing it keeps (0: stiff), and `SwingPivot` (1.2) is how many studs from the finger tips the point lies that it turns around (0: the finger tips, 1.5: the shoulder). Look from the front, side and back after a change: the hand easily pokes out while the leg swings.
 
 | Attribute of `Stop` | Value | | Attribute of `Jump` | Value |
