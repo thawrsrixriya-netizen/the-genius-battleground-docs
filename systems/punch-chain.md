@@ -5,7 +5,7 @@
 ## Purpose
 The normal attack: four punches in a row. The first three hold the target in place, the fourth knocks it
 back limp (ragdoll) until it gets up. Thrown in the air, the fourth is a **slam** instead, and while punch and jump are both held it is an **uppercut**: see below. The attacker walks at 50% speed while punching.
-Punches 1 to 4 look like swipes of the right hand with electric claw marks, moved by a client script (`visual-effects.md`). There are no uploaded animations yet. Each hitbox is drawn as a see-through red box so timing and reach can be checked.
+Punches 1 to 4 look like swipes of the right hand with ragged lightning that hints at claw marks, moved by a client script (`visual-effects.md`). There are no uploaded animations yet. Each hitbox is drawn as a see-through red box so timing and reach can be checked.
 
 ## How it works
 1. **Input:** left mouse button, or the on-screen `PUNCH` button (shown only while `PreferredInput` is `Touch`).

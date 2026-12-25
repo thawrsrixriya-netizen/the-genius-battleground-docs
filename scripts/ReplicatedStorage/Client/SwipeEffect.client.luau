@@ -1,5 +1,6 @@
 --!strict
--- The normal punch looks like a swipe with electric claws: marks of lightning follow the hand, stay for a moment and fade.
+-- The normal punch looks like a swipe with electricity: ragged bolts follow the hand like the marks of a claw, fork, and fade,
+-- and small lightning flickers all around them. No two swipes look the same.
 -- Looks only. The server fires PunchSwipe for each normal punch, not for the slam and the uppercut.
 -- What it looks like is in ReplicatedStorage.Effects.Swipe: the parts, the light and the attributes there.
 -- The movement of the body is in SwipePose.
@@ -16,6 +17,8 @@ local MAX_DISTANCE = 200 -- studs from the camera; farther swipes are not drawn
 local MAX_SWIPES = 10 -- on screen at once, to stay light on phones
 local STEP_TIME = 0.035 -- seconds between two shapes of the lightning
 local SEGMENTS = 12 -- pieces of one claw mark
+local BRANCH_SEGMENTS = 3 -- pieces of a fork
+local ARC_SEGMENTS = 4 -- pieces of a lightning around the swipe
 local HIDDEN = CFrame.new(0, -5000, 0)
 -- Any of these ends the marks early. Blocked punches still show them, because the attacker is stunned after the swing
 local INTERRUPTS = { "KnockedDown", "Grabbed", "Vanished", "Stunned" }
@@ -27,7 +30,9 @@ type Claw = {
 	cores: { BasePart },
 	glows: { BasePart },
 	jitter: { Vector3 }, -- for each corner, from -1 to 1
+	widths: { number }, -- for each piece, a multiple of the normal thickness. 0: a gap
 }
+type Arc = { cores: { BasePart }, glows: { BasePart } }
 type Swipe = {
 	character: Model,
 	root: BasePart,
@@ -37,7 +42,8 @@ type Swipe = {
 	travel: Vector3, -- direction of the hand, seen from the attacker
 	scale: number,
 	claws: { Claw },
-	sparks: { BasePart },
+	branches: { { BasePart } },
+	arcs: { Arc },
 	handArcs: { BasePart },
 	light: PointLight?,
 	brightness: number,
@@ -93,6 +99,27 @@ local function randomVector(): Vector3
 	return Vector3.new(random:NextNumber(-1, 1), random:NextNumber(-1, 1), random:NextNumber(-1, 1))
 end
 
+-- Draws a zigzag through the parts
+local function zigzag(cores: { BasePart }, glows: { BasePart }?, start: Vector3, direction: Vector3, length: number, width: number, glowWidth: number)
+	local step = length / #cores
+	local from = start
+	for index, core in cores do
+		local to = from + (direction + randomVector() * 0.9) * step
+		local thinner = 1 - 0.6 * (index - 1) / #cores
+		place(core, from, to, width * thinner)
+		if glows then
+			place(glows[index], from, to, glowWidth * thinner)
+		end
+		from = to
+	end
+end
+
+local function hide(parts: { BasePart })
+	for _, part in parts do
+		part.CFrame = HIDDEN
+	end
+end
+
 local function newSwipe(character: Model, root: BasePart, step: number)
 	if #swipes >= MAX_SWIPES then
 		return
@@ -101,23 +128,32 @@ local function newSwipe(character: Model, root: BasePart, step: number)
 	folder.Name = "Swipe"
 	local angle = SwipePose.GetAngle(step)
 	local scale = math.clamp(SwipePose.Read(SwipePose.GetSettings(step), "Scale", 1), 0.1, 5)
-	local count = math.clamp(math.floor(read("ClawCount", 4)), 1, 8)
+	local count = math.clamp(math.floor(read("ClawCount", 3)), 1, 8)
 	local half = math.rad(math.clamp(read("ClawLength", 120), 10, 300)) / 2
 
 	local claws: { Claw } = {}
 	for index = 1, count do
-		-- -1 to 1 from the first claw to the last. The outer ones are shorter and start later, like the fingers of a hand
+		-- -1 to 1 from the first claw to the last. Each starts and ends somewhere else, so they do not look like a drawn claw
 		local side = if count > 1 then (index - 1) / (count - 1) * 2 - 1 else 0
-		local shorter = half * (0.28 * side * side + random:NextNumber(0, 0.08))
 		local claw: Claw = {
-			offset = side * (count - 1) / 2 * read("ClawSpacing", 0.75) * scale,
-			from = -half + shorter,
-			to = half - shorter * 0.7,
+			offset = (side * (count - 1) / 2 + random:NextNumber(-0.35, 0.35)) * read("ClawSpacing", 0.8) * scale,
+			from = -half * random:NextNumber(0.5, 1),
+			to = half * random:NextNumber(0.55, 1),
 			cores = cloneParts("Bolt", SEGMENTS, folder),
 			glows = cloneParts("Glow", SEGMENTS, folder),
 			jitter = table.create(SEGMENTS + 1, Vector3.zero),
+			widths = table.create(SEGMENTS, 1),
 		}
 		table.insert(claws, claw)
+	end
+
+	local branches: { { BasePart } } = {}
+	for _ = 1, math.clamp(math.floor(read("BranchCount", 7)), 0, 20) do
+		table.insert(branches, cloneParts("Bolt", BRANCH_SEGMENTS, folder))
+	end
+	local arcs: { Arc } = {}
+	for _ = 1, math.clamp(math.floor(read("ArcCount", 16)), 0, 30) do
+		table.insert(arcs, { cores = cloneParts("Bolt", ARC_SEGMENTS, folder), glows = cloneParts("Glow", ARC_SEGMENTS, folder) })
 	end
 
 	local light = effect:FindFirstChild("Light")
@@ -133,7 +169,8 @@ local function newSwipe(character: Model, root: BasePart, step: number)
 		travel = Vector3.new(-math.cos(angle), -math.sin(angle), 0),
 		scale = scale,
 		claws = claws,
-		sparks = cloneParts("Bolt", math.clamp(math.floor(read("SparkCount", 8)), 0, 40), folder),
+		branches = branches,
+		arcs = arcs,
 		handArcs = cloneParts("Bolt", math.clamp(math.floor(read("HandArcCount", 5)), 0, 20), folder),
 		light = nil,
 		brightness = 0,
@@ -153,16 +190,17 @@ end
 
 local function draw(swipe: Swipe, now: number)
 	local progress = SwipePose.GetProgress(now - swipe.startedAt)
-	local fade = math.clamp((now - swipe.endsAt) / math.max(read("FadeTime", 0.22), 0.01), 0, 1)
+	local fade = math.clamp((now - swipe.endsAt) / math.max(read("FadeTime", 0.28), 0.01), 0, 1)
 	local isNewShape = now >= swipe.nextStepAt
 	if isNewShape then
 		swipe.nextStepAt = now + STEP_TIME
 	end
 
 	local radius = read("ClawRadius", 4.2) * swipe.scale
-	local width = read("ClawWidth", 0.16) * swipe.scale * (1 - fade)
-	local glowWidth = read("GlowWidth", 0.42) * swipe.scale * (1 - fade)
-	local jitter = read("Jitter", 0.12) * (1 + 2 * fade)
+	local width = read("ClawWidth", 0.11) * swipe.scale * (1 - fade)
+	local glowWidth = read("GlowWidth", 0.3) * swipe.scale * (1 - fade)
+	local jitter = read("Jitter", 0.34) * (1 + fade)
+	local gaps = read("Gaps", 0.07)
 	local forward = Vector3.new(0, 0, -1)
 	local across = forward:Cross(swipe.travel)
 	local function pointAt(claw: Claw, share: number, bend: Vector3): Vector3
@@ -178,6 +216,10 @@ local function draw(swipe: Swipe, now: number)
 			for corner = 1, SEGMENTS + 1 do
 				claw.jitter[corner] = randomVector()
 			end
+			for index = 1, SEGMENTS do
+				-- More and more of the bolt breaks away while it fades
+				claw.widths[index] = if random:NextNumber() < gaps + 0.5 * fade then 0 else random:NextNumber(0.45, 1.35)
+			end
 		end
 		for index = 1, SEGMENTS do
 			local from = math.clamp((index - 1) / SEGMENTS, tail, progress)
@@ -189,22 +231,43 @@ local function draw(swipe: Swipe, now: number)
 			end
 			local start = pointAt(claw, from, claw.jitter[index])
 			local finish = pointAt(claw, to, claw.jitter[index + 1])
-			-- Pointed at both ends and thickest after the middle, like the mark of a claw
-			local taper = math.max(math.sin(math.pi * ((index - 0.5) / SEGMENTS) ^ 1.3), 0.12)
+			-- Only a little thinner at both ends, and uneven in between
+			local taper = (0.5 + 0.5 * math.sin(math.pi * (index - 0.5) / SEGMENTS)) * claw.widths[index]
 			place(claw.cores[index], start, finish, width * taper)
 			place(claw.glows[index], start, finish, glowWidth * taper)
 		end
 	end
 
 	if isNewShape then
-		for _, spark in swipe.sparks do
-			if progress <= 0.05 or random:NextNumber() < fade then
-				spark.CFrame = HIDDEN
+		-- Forks start at a corner of a bolt and run on along the swipe
+		local travel = swipe.center:VectorToWorldSpace(swipe.travel)
+		for _, branch in swipe.branches do
+			local claw = swipe.claws[random:NextInteger(1, #swipe.claws)]
+			local corner = random:NextInteger(1, SEGMENTS)
+			local share = (corner - 1) / SEGMENTS
+			if share < tail or share > progress or progress <= 0.05 or random:NextNumber() < fade then
+				hide(branch)
 				continue
 			end
-			local claw = swipe.claws[random:NextInteger(1, #swipe.claws)]
-			local start = pointAt(claw, random:NextNumber(math.min(tail, progress), progress), Vector3.zero)
-			place(spark, start, start + randomVector() * 1.1 * swipe.scale, width * 0.35)
+			local direction = travel * 0.5 + randomVector()
+			zigzag(branch, nil, pointAt(claw, share, claw.jitter[corner]), direction, 1.7 * swipe.scale, width * 0.6, 0)
+		end
+
+		-- Lightning in the air all around the swipe. Each one stays for one or a few shapes, so they flicker out of step
+		local spread = read("ArcSpread", 2.2) * swipe.scale
+		local arcLength = read("ArcLength", 1.8) * swipe.scale
+		for _, arc in swipe.arcs do
+			if progress <= 0.05 or random:NextNumber() < 0.25 + 0.6 * fade then
+				hide(arc.cores)
+				hide(arc.glows)
+			elseif random:NextNumber() < 0.65 then
+				local claw = swipe.claws[random:NextInteger(1, #swipe.claws)]
+				local middle = pointAt(claw, random:NextNumber(0, progress), Vector3.zero)
+				local start = middle + random:NextUnitVector() * random:NextNumber(0.4, 1) * spread
+				local thickness = random:NextNumber(0.4, 0.8)
+				local length = arcLength * random:NextNumber(0.6, 1.3)
+				zigzag(arc.cores, arc.glows, start, random:NextUnitVector(), length, width * thickness, glowWidth * thickness)
+			end
 		end
 		local hand = swipe.hand
 		for _, arc in swipe.handArcs do
@@ -237,7 +300,7 @@ RunService.PreRender:Connect(function()
 		local isGone = not swipe.root:IsDescendantOf(Workspace)
 		-- Hit before the swing began: no marks at all
 		local isStopped = now < swipe.endsAt and SwipePose.GetProgress(now - swipe.startedAt) < 0.5 and isInterrupted(swipe)
-		if isGone or isStopped or now - swipe.endsAt > read("FadeTime", 0.22) then
+		if isGone or isStopped or now - swipe.endsAt > read("FadeTime", 0.28) then
 			swipe.folder:Destroy()
 			table.remove(swipes, index)
 			continue

@@ -135,7 +135,7 @@ All values are provisional.
 
 # Normal punch: swipe with electric claws
 
-Punches 1 to 4 are swipes with the right hand. Claw marks of lightning follow the hand, stay for a moment and fade. The slam, the uppercut and the punch of the forward dash do not have it.
+Punches 1 to 4 are swipes with the right hand. Ragged bolts of lightning follow the hand and only hint at the marks of a claw; they fork, break apart and fade. Small lightning flickers in the air around them. The slam, the uppercut and the punch of the forward dash do not have it.
 
 ## Changing the look in Studio (no code)
 Everything is in `ReplicatedStorage.Effects.Swipe`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
@@ -148,16 +148,20 @@ Everything is in `ReplicatedStorage.Effects.Swipe`. Changes apply the next time 
 
 | Attribute of `Swipe` | Value | Meaning |
 |---|---|---|
-| `ClawCount` | 4 | Claw marks per swipe, 1 to 8 |
-| `ClawSpacing` | 0.75 | Studs between two marks |
-| `ClawWidth` | 0.16 | Studs, thickness of a mark in its thickest place |
-| `GlowWidth` | 0.42 | Studs, thickness of the glow |
-| `ClawLength` | 120 | Degrees, how much of a circle around the attacker a mark covers |
+| `ClawCount` | 3 | Bolts that follow the hand, 1 to 8 |
+| `ClawSpacing` | 0.8 | Studs between two of them, on average |
+| `ClawWidth` | 0.11 | Studs, thickness of a bolt. Each piece differs |
+| `GlowWidth` | 0.3 | Studs, thickness of the glow |
+| `ClawLength` | 120 | Degrees, how much of a circle around the attacker a bolt covers at most |
 | `ClawRadius` | 4.2 | Studs from the attacker to the marks |
-| `Jitter` | 0.12 | How jagged the marks are. 0: smooth |
-| `SparkCount` | 8 | Short sparks along the marks |
+| `Jitter` | 0.34 | Studs, how far the bolts stray. Lower: a clearer claw shape (0.12 in version 129). Higher: wilder |
+| `Gaps` | 0.07 | Share of each bolt that is missing. It grows while it fades |
+| `BranchCount` | 7 | Forks, 0 to 20 |
+| `ArcCount` | 16 | Small lightning around the swipe, 0 to 30 |
+| `ArcSpread` | 2.2 | Studs from the swipe within which it appears |
+| `ArcLength` | 1.8 | Studs, its usual length |
 | `HandArcCount` | 5 | Short sparks around the hand |
-| `FadeTime` | 0.22 | Seconds the marks take to fade after the swing |
+| `FadeTime` | 0.28 | Seconds the lightning takes to fade after the swing |
 | `WindUp` | 0.06 | Seconds the hand is drawn back |
 | `SwingTime` | 0.1 | Seconds of the swing. `WindUp` + `SwingTime` should stay close to `Punch.HitDelay` (0.15), the moment of the hit |
 | `HoldTime` | 0.08 | Seconds the arm stays at the end of the swing |

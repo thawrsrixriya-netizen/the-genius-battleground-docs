@@ -9,6 +9,15 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 131): the swipe is raw electricity instead of clear claw marks
+- Requested by the owner: version 129 looked too much like a drawn claw. It should look like electricity without such a clear shape, with lightning scattered around.
+- **Now:** three ragged bolts follow the hand. Each starts, ends and lies somewhere else in every swipe, is uneven in thickness, has gaps and forks, and breaks apart while it fades. Up to 16 small bolts flicker in the air around the swipe. Looks only; the movement of the body, damage, timing and hitboxes are unchanged.
+- **Script changed:** `ReplicatedStorage.Client.SwipeEffect`. **Attributes** on `ReplicatedStorage.Effects.Swipe`: new `Gaps` (0.07), `BranchCount` (7), `ArcCount` (16), `ArcSpread` (2.2), `ArcLength` (1.8); removed `SparkCount`; changed `ClawCount` 4 to 3, `ClawSpacing` 0.75 to 0.8, `ClawWidth` 0.16 to 0.11, `GlowWidth` 0.42 to 0.3, `Jitter` 0.12 to 0.34, `FadeTime` 0.22 to 0.28. All provisional. **Config keys, remotes:** none. The previous script and values are in `ServerStorage.Backups.Combat_v129`.
+- **Tested in Play mode (one player, no simulated delay):** held combos with real input on the Dummy (damage 3, 3, 4, 4) and while walking, looked at in video frames. No errors, nothing left behind. At most 452 parts at once with one attacker, and no measurable change in frame time on the PC.
+- **Not tested:** several attackers at once, a phone (there are more parts than before; lower `ArcCount` if it is slow), and everything listed as not tested for version 129.
+- **Note:** version 130 appeared without a save by us.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 129): normal punches are swipes with electric claws
 - Requested by the owner: an electric effect for the normal attack that looks like claws, done with one hand, as a swipe instead of a punch.
 - **Now:** punches 1 to 4 swipe with the right hand, and four jagged claw marks of lightning follow the hand and fade. Sparks play around the hand, and the surroundings light up. The left arm and the legs go on standing or walking, so the left hand stays in the pocket. Looks only: damage, timing, hitboxes and chain rules are unchanged.
