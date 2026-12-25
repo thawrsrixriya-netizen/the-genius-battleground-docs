@@ -9,6 +9,14 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 127): the arm with the hand in the pocket swings a little
+- Requested by the owner: the walk looked odd because the hand in the pocket did not move at all.
+- **Now:** the left arm keeps a quarter of its normal swing, in time with the steps and opposite to the right arm. The hand stays at the pocket and moves about 0.25 studs to the front and back. The right arm, the torso, the run and the speeds are unchanged. Looks only.
+- **Scripts changed:** `ReplicatedStorage.Client.MovementPose` (`Build`; type `Direction` has the new fields `pocketSwing` and `pocketPivot`) and `ReplicatedStorage.Client.MovementAnimation` (reads the two attributes). **New attributes** on `ReplicatedStorage.Effects.Movement.Pocket`: `Swing` (0.25) and `SwingPivot` (1.2). **Config keys, remotes:** none. The previous scripts and values are in `ServerStorage.Backups.Combat_v125`.
+- **Tested in Play mode (one player, no simulated delay):** video of walking from the left side, the front left, the front and the back left; the arm turns at most 3.1 degrees per frame. With real keys: walk, jump, run mode on and off, block and stop. No errors.
+- **Not tested:** other avatars and outfits, attacks and skills after this change, a second player, a phone.
+- **Impact:** none. A script that calls `MovementPose.Build` itself must pass the two new fields; only `MovementAnimation` does so now.
+
 ## 2026-12-25 (place version 125): pocket hand further out
 - Requested by the owner: the hand in the pocket sank into the body completely; the front-to-back position was right.
 - **Now:** the arm, the wrist and the back of the hand are visible beside the jacket, and only the fingers are inside. The front-to-back position is unchanged. Looks only.

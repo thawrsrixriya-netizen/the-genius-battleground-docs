@@ -240,6 +240,8 @@ export type Direction = {
 	turn: number, -- radians the hips turn towards that
 	head: number, -- share of the torso's lean, roll and twist the head follows: 0 stays level, 1 is fixed to the torso
 	pocket: CFrame, -- the left arm from the torso while its hand is in the pocket, see Pocket
+	pocketSwing: number, -- share of the normal arm swing the left arm keeps while its hand is in the pocket
+	pocketPivot: number, -- studs from the finger tips to the point that arm turns around: 0 the finger tips, 1.5 the shoulder
 }
 
 local HIP_R, HIP_L = CFrame.new(0.5, -1, 0), CFrame.new(-0.5, -1, 0)
@@ -309,10 +311,12 @@ function MovementPose.Build(pose: Pose, direction: Direction, isGrounded: boolea
 		* CFrame.identity:Lerp(sway, direction.head)
 		* HEAD_CENTRE
 
-	-- The pocket is part of the body, so this arm moves with the torso instead of swinging
+	-- The pocket is part of the body, so this arm moves with the torso and only swings a little
 	local armL = arm(SHOULDER_L, pose[8], -pose[10])
 	if pose[11] > 0 then
-		armL = armL:Lerp(torso * direction.pocket, pose[11])
+		local pivot = CFrame.new(direction.pocket * Vector3.new(0, direction.pocketPivot - 1, 0))
+		local swing = CFrame.Angles(math.rad(pose[8] * arms * direction.pocketSwing), 0, 0)
+		armL = armL:Lerp(torso * pivot * swing * pivot:Inverse() * direction.pocket, pose[11])
 	end
 
 	return torso, head, armL, arm(SHOULDER_R, pose[7], pose[9]), leg(HIP_L, legL), leg(HIP_R, legR)

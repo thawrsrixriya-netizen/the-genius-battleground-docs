@@ -71,7 +71,8 @@ type State = {
 local states: { [Player]: State } = {}
 -- Reused every frame instead of making new tables
 local scratch: MovementPose.Pose = table.clone(STANDING)
-local direction: MovementPose.Direction = { angle = 0, turn = 0, head = 0, pocket = CFrame.identity }
+local direction: MovementPose.Direction =
+	{ angle = 0, turn = 0, head = 0, pocket = CFrame.identity, pocketSwing = 0, pocketPivot = 0 }
 local parts: { CFrame } = {}
 
 -- Settings -----------------------------------------------------------------------------------------------------------
@@ -88,6 +89,8 @@ type Shapes = {
 	turnLean: number,
 	headFollow: number,
 	pocket: CFrame,
+	pocketSwing: number,
+	pocketPivot: number,
 	isEnabled: boolean,
 }
 
@@ -123,6 +126,8 @@ local function loadShapes(): Shapes
 		turnLean = readNumber(settings, "TurnLean", 8),
 		headFollow = math.clamp(readNumber(settings, "HeadFollow", 0.5), 0, 1),
 		pocket = MovementPose.Pocket(settings:WaitForChild("Pocket")),
+		pocketSwing = readNumber(settings:WaitForChild("Pocket"), "Swing", 0.25),
+		pocketPivot = readNumber(settings:WaitForChild("Pocket"), "SwingPivot", 1.2),
 		isEnabled = settings:GetAttribute("Enabled") ~= false,
 	}
 end
@@ -410,6 +415,8 @@ local function write(state: State, weight: number)
 	direction.turn = turnAhead + (turnBack - turnAhead) * state.backwards
 	direction.head = shapes.headFollow
 	direction.pocket = shapes.pocket
+	direction.pocketSwing = shapes.pocketSwing
+	direction.pocketPivot = shapes.pocketPivot
 	state.pose[MovementPose.ROLL] += state.bank
 
 	local torso, head, armL, armR, legL, legR = MovementPose.Build(state.pose, direction, state.air < 0.5)
