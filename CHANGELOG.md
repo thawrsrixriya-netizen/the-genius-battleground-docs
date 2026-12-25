@@ -9,6 +9,19 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 116): walking, running, stopping and jumping
+- Requested by the owner: movement like in a reference clip, made directly in Studio.
+- **Now:** players have their own walk, run, stop, jump and landing, also sideways and backwards. The run leans far forward with both arms swinging. Looks only: speed, hitboxes, damage and hit detection are unchanged. Full rules: `systems/movement-animation.md`.
+- **Our choices, not approved yet:** all numbers; normal walking (16) looks like the jog of the clip; attacks, block and dashes without an animation still show the default Roblox walk; no slowing steps when stopping, because the character stops at once.
+- **Scripts added:** `ReplicatedStorage.Client.MovementAnimation`, `ReplicatedStorage.Client.MovementPose`. **Script changed:** `StarterPlayer.StarterPlayerScripts.TGBStandingIdle`, which we did not make: two lines turn its run off, its standing pose is unchanged. The previous version is in `ServerStorage.Backups.Combat_v113`. In `scripts/` one data name in it is shortened to `Run3`, because it contained what looks like a username.
+- **Instances added:** `ReplicatedStorage.Effects.Movement` with its attributes; the empty animation slots `Walk`, `Stop` and `Jump` in `ReplicatedStorage.Animations.Movement`. **Attribute read:** `OldRun` on `TGBStandingIdle` (not set). **Config keys, remotes:** none.
+- **Tested in Play mode (one player, no simulated delay):** run mode, jump and stop with real keys; block, back dash, lightning mode with its dash, skills 1 to 4 and a held punch chain with real keys: the run gives way and comes back, no errors; knockdown, death and respawn, caused by a test script.
+  The root stays at its height, and the torso stays on the root on the server. While running forward the planted foot slides about 2 of 24 studs per second (median), sideways and backwards about 4. 60 frames per second on the laptop with one player.
+  How it looks: pictures of the run, walk, stop, jump, sideways, diagonal and backwards, the main ones compared with stills of the clip. Test ids in the slots `Stop` and `Jump`, and `Enabled` off; Studio showed one message about an empty animation id when the test cleared an id during Play.
+- **Not tested:** how it looks to a second player, several players at once, a real phone, shift lock with its key (facing was set by a test script), the slot `Walk`, the slot `Run` with real run mode, slopes and stairs, simulated delay, a live (published) server.
+- **Note:** versions 114 and 115 appeared without a save by us.
+- **Impact:** a real animation for walking, running, stopping or jumping goes into its slot and replaces that move. A new attack without an animation should set one of the attributes listed in `systems/movement-animation.md`, or the character keeps running during it. Client scripts should not measure from the torso, head or limbs of a moving player.
+
 ## 2026-12-25 (place version 113): static and lightning for the dashes of lightning mode
 - Requested by the owner: the dash after pressing `R` becomes lightning, clearer than the lightning of skill 4. At the start the body turns into static like an old TV and disappears into lightning; the same at the end.
 - **Now:** where a side or back dash of lightning mode starts, a figure of static stands for 0.25 seconds and collapses into a line, like a TV that is turned off. A bright bolt with a blue glow follows the path of the hidden body. At the end static covers the body for 0.25 seconds and thins out. The bolt is 0.4 studs thick plus the glow (skill 4: 0.15, no glow).

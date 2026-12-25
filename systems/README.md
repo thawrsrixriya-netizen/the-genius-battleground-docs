@@ -9,5 +9,6 @@ One page per game system: purpose, how it works, scripts, config values, and how
 - [Combat HUD](combat-hud.md)
 - [Block](block.md)
 - [Run mode and shift lock](movement.md)
+- [Movement animation](movement-animation.md)
 - [Visual effects](visual-effects.md)
 - [Player spawning and ragdoll](player-spawning.md)

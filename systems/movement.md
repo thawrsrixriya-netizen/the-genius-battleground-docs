@@ -25,7 +25,7 @@ Both are presses, not holds. Keys typed into a text box or the chat do nothing. 
 
 ### Animation slot
 `ReplicatedStorage.Animations.Movement.Run` (R6, looped, empty for now). Set its `AnimationId` and it plays while the player really runs: run mode on,
-moving, on the ground and not slowed down. Priority `Movement`: above the default walk, below every attack. While it is empty, the default walk plays.
+moving, on the ground and not slowed down. Priority `Movement`: above the default walk, below every attack. While it is empty, the run of `movement-animation.md` plays. The slots `Walk`, `Stop` and `Jump` beside it are described there too.
 
 ## Shift lock
 - The mouse is locked to the centre of the screen and its arrow is hidden. A white chevron marks that point, and the character stands to its left.
