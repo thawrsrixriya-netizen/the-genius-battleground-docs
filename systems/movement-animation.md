@@ -10,14 +10,14 @@ Nothing is uploaded: a client script moves the joints, so there is no animation 
 | Run mode (24) | The sprint of the clip: leans 43 degrees, straightens as the legs pass under it, back leg kicks up level with the ground, both arms swing wide |
 | Slower (8 or less, a thumbstick barely moved) | A calm walk with small steps |
 | Stopping | Front foot planted, body tipped back, then upright. 0.6 seconds from a run, shorter from a walk. The character itself still stops at once, so there are no slowing steps as in the clip |
-| Sideways and backwards (shift lock) | Legs swing along the movement, hips turn towards it, head keeps looking ahead |
+| Sideways and backwards (shift lock) | Legs swing along the movement, hips turn towards it, head mostly keeps looking ahead |
 | Jump | Split legs with one arm up, legs swap on the way down, crouch on landing. Smaller from standing still |
 | Standing | Not from here: `StarterPlayer.StarterPlayerScripts.TGBStandingIdle`, as before |
 
 ## Changing the look in Studio (no code)
 Attributes in `ReplicatedStorage.Effects.Movement`. During Play they can be changed on the client and show at once, but such changes are lost when Play stops. All values are provisional.
 
-On the folder itself: `Enabled` (true; off: the default Roblox walk) and `TurnLean` (8 degrees of leaning into a turn).
+On the folder itself: `Enabled` (true; off: the default Roblox walk), `TurnLean` (8 degrees of leaning into a turn) and `HeadFollow` (0.5: the share of the body's lean and twist that the head follows. 0: stays level and seems to float; 1: fixed to the body).
 
 | Attribute of `Slow`, `Walk`, `Run` | Slow | Walk | Run | Meaning |
 |---|---|---|---|---|

@@ -71,7 +71,7 @@ type State = {
 local states: { [Player]: State } = {}
 -- Reused every frame instead of making new tables
 local scratch: MovementPose.Pose = table.clone(STANDING)
-local direction: MovementPose.Direction = { angle = 0, turn = 0 }
+local direction: MovementPose.Direction = { angle = 0, turn = 0, head = 0 }
 local parts: { CFrame } = {}
 
 -- Settings -----------------------------------------------------------------------------------------------------------
@@ -86,6 +86,7 @@ type Shapes = {
 	stopDuration: number,
 	landDuration: number,
 	turnLean: number,
+	headFollow: number,
 	isEnabled: boolean,
 }
 
@@ -119,6 +120,7 @@ local function loadShapes(): Shapes
 		stopDuration = math.max(readNumber(stop, "Time", 0.6), 0.05),
 		landDuration = math.max(readNumber(jump, "LandTime", 0.28), 0.05),
 		turnLean = readNumber(settings, "TurnLean", 8),
+		headFollow = math.clamp(readNumber(settings, "HeadFollow", 0.5), 0, 1),
 		isEnabled = settings:GetAttribute("Enabled") ~= false,
 	}
 end
@@ -402,6 +404,7 @@ local function write(state: State, weight: number)
 	local turnBack = if state.angle > 0 then state.angle - math.pi else state.angle + math.pi
 	direction.angle = state.angle
 	direction.turn = turnAhead + (turnBack - turnAhead) * state.backwards
+	direction.head = shapes.headFollow
 	state.pose[MovementPose.ROLL] += state.bank
 
 	local torso, head, armL, armR, legL, legR = MovementPose.Build(state.pose, direction, state.air < 0.5)

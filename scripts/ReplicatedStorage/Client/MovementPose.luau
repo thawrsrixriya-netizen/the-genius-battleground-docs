@@ -235,6 +235,7 @@ end
 export type Direction = {
 	angle: number, -- radians from where the character faces to where it moves; + is left
 	turn: number, -- radians the hips turn towards that
+	head: number, -- share of the torso's lean, roll and twist the head follows: 0 stays level, 1 is fixed to the torso
 }
 
 local HIP_R, HIP_L = CFrame.new(0.5, -1, 0), CFrame.new(-0.5, -1, 0)
@@ -285,8 +286,16 @@ function MovementPose.Build(pose: Pose, direction: Direction, isGrounded: boolea
 		return CFrame.new(torso * shoulder) * armTurn * CFrame.Angles(math.rad(angle * arms), 0, 0) * CFrame.Angles(0, 0, math.rad(out)) * ARM_CENTRE
 	end
 
-	-- The head keeps looking ahead and only nods a little with the lean
-	local head = CFrame.new(torso * NECK) * CFrame.Angles(-leanRadians * 0.3 * side, torsoTurn * 0.15, 0) * HEAD_CENTRE
+	-- The head looks ahead but moves along with the torso. If it stays level, it seems to float above the body
+	local sway = along
+		* CFrame.Angles(-leanRadians, 0, 0)
+		* back
+		* CFrame.Angles(0, 0, math.rad(pose[2]))
+		* CFrame.Angles(0, math.rad(pose[3]), 0)
+	local head = CFrame.new(torso * NECK)
+		* CFrame.Angles(0, torsoTurn * 0.15, 0)
+		* CFrame.identity:Lerp(sway, direction.head)
+		* HEAD_CENTRE
 
 	return torso, head, arm(SHOULDER_L, pose[8], -pose[10]), arm(SHOULDER_R, pose[7], pose[9]), leg(HIP_L, legL), leg(HIP_R, legR)
 end

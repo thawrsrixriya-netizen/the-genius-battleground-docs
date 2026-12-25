@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 119): the head moves with the body
+- Reported by the owner with a recording: the head looked odd while walking and running.
+- **Cause:** the head was held almost still. While running the body leans 30 to 43 degrees and twists with the arms, but the head only nodded 9 to 13 degrees and did not twist or tilt at all, so it seemed to float above the body.
+- **Now:** the head follows half of the body's lean, twist and tilt and still mostly looks ahead: about 15 to 21 degrees of nodding while running, and up to about 11 degrees left and right. This also applies to the stop, the jump and the landing. Looks only.
+- **Our choice, not approved yet:** the share, one half.
+- **Scripts changed:** `ReplicatedStorage.Client.MovementPose` (`Build`, and the new field `head` in the type `Direction`), `ReplicatedStorage.Client.MovementAnimation` (passes it on). **Attribute added:** `HeadFollow` (0.5) on `ReplicatedStorage.Effects.Movement`. The previous scripts are in `ServerStorage.Backups.Combat_v118`. **Config keys, remotes:** none.
+- **Tested in Play mode (one player, no simulated delay, real key presses):** walking, running, a jump while running, stopping, and running left and backwards with shift lock; angles measured in every frame and 20 frames of a video looked at; no errors.
+- **Not tested:** other values of `HeadFollow`, large hats or hair, attacks and skills after this change, a second player, a real phone, simulated delay, a live (published) server.
+- **Impact:** code that calls `MovementPose.Build` must now also set `head` in the direction (only `MovementAnimation` does so today).
+
 ## 2026-12-25 (place version 118): walking and running no longer stutter
 - Reported by the owner with a recording: walking and running looked jerky.
 - **Cause:** the timing of the poses, not the frame rate (steady 60 frames per second) and not another animation. Copied from the reference clip, each pose was held for up to about 8 frames and then snapped to the next: at 24 studs per second a leg jumped up to 38 degrees in one frame, and the body dropped from 43 to 18 degrees and back within about 8 frames, twice per cycle.
