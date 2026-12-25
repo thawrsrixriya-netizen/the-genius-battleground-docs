@@ -231,9 +231,9 @@ The folder has its own `Bolt`, `Glow` and `Light`. It accepts the attributes of 
 `Light` has `Brightness` 6 and `Range` 22 (normal: 3 and 16). All values are provisional. The effect is larger than the hitbox and says nothing about the reach.
 The look is chosen when the swipe starts and stays until it has faded, also when the mode ends meanwhile.
 
-# Slam: cartwheel and lightning
+# Slam: tilted roll and lightning
 
-The attacker tips over sideways in the air (head to the left, right arm up), hammers the right arm down, goes on tipping the same way until it is upright again, like a cartwheel seen from behind, and lands low with the right hand on the ground. Ragged bolts follow the right hand on its whole way; where it lands, bolts run over the ground. The rocks and dust where the **target** lands are a separate effect, see the top of this page.
+The attacker tips over sideways in the air (head to the left, right arm up) and, still tipped, rolls once around its own long axis, the line from the head to the hips. The roll brings the right arm down in front for the hit. The attacker lands low with the right hand on the ground. Ragged bolts follow the right hand on its whole way; where it lands, bolts run over the ground. The rocks and dust where the **target** lands are a separate effect, see the top of this page.
 
 ## Changing the look in Studio (no code)
 Everything is in `ReplicatedStorage.Effects.SlamSwipe`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
@@ -267,14 +267,13 @@ The motion, only in `SlamSwipe`:
 
 | Attribute | Value | Meaning |
 |---|---|---|
-| `Tilt` | 70 | Degrees the body tips to the left before the hit, 0 to 180. The turn does the rest of the circle |
+| `Tilt` | 70 | Degrees the body is tipped to the left, and so the slope of the axis it rolls around. 0: upright, 90: level |
 | `WindUp` | 0.08 | Seconds to tip over with the right arm up |
-| `SwingTime` | 0.08 | Seconds the arm takes to hammer down. `WindUp` + `SwingTime` should stay close to `Punch.HitDelay` (0.15), the moment of the hit |
-| `TurnDelay` | 0.14 | Seconds from the start until the body goes on turning |
-| `TurnTimeMin` | 0.26 | Seconds of the turn when the ground is close. Lower: faster |
-| `TurnTimeMax` | 0.5 | Seconds of the turn at most, in a long fall |
-| `Hop` | 1.2 | Studs the body is lifted while it turns close to the ground |
-| `LandHold` | 0.24 | Seconds on the ground with the hand down |
+| `TurnDelay` | 0.06 | Seconds from the start until the body begins to roll. The arm is in front about 0.08 seconds later; together they should stay close to `Punch.HitDelay` (0.15), the moment of the hit |
+| `TurnTimeMin` | 0.26 | Seconds of the roll when the ground is close. Lower: faster. The first 110 degrees, up to the hit, always have this speed |
+| `TurnTimeMax` | 0.5 | Seconds of the roll at most, in a long fall |
+| `Hop` | 1.2 | Studs the body is lifted while it rolls close to the ground |
+| `LandHold` | 0.16 | Seconds on the ground with the hand down |
 | `ReturnTime` | 0.22 | Seconds to stand up again |
 
 `SlamSwipeLightning` is used while the attacker is in lightning mode; what is missing in it comes from `SlamSwipe`. Its `Light` has brightness 9 and range 28 in place of 6 and 22. All values are provisional.
@@ -282,7 +281,7 @@ The motion, only in `SlamSwipe`:
 ## How it works
 1. **Server:** `PunchHit.PlayAnimation` fires `ReplicatedStorage.Remotes.SlamSwipe` to all clients with the attacker when a slam starts, hit or miss. The attacker's own client also waits for it, so with delay the motion starts late, together with the hit.
    A slam that the server then does not accept (see `punch-chain.md`) hits like a normal punch 4 but has shown the slam.
-2. **Body:** `ReplicatedStorage.Client.SlamPose` moves all six joints. It measures the fall and turns just fast enough to be round at the landing, within `TurnTimeMin` and `TurnTimeMax`. When the feet touch the ground first, the turn ends there with a small hop. Without ground it gives up after 3 seconds.
+2. **Body:** `ReplicatedStorage.Client.SlamPose` moves all six joints. It measures the fall and rolls just fast enough to be round at the landing, within `TurnTimeMin` and `TurnTimeMax`. When the feet touch the ground first, the turn ends there with a small hop. Without ground it gives up after 3 seconds.
    It lies on top of standing, walking, jumping and the swipe: `SwipePose.Restore` and `SwipePose.Update` call it, so a script that writes the same joints needs only those two.
    Only `Motor6D.Transform` is changed, on the clients. The root part does not turn, so movement, hitboxes and camera do not notice it, and the player is not locked.
 3. **Lightning:** `ReplicatedStorage.Client.SlamEffect` notes where the right arm is in every frame and draws the bolts along it. They touch nothing, and no hitbox or raycast finds them. At most 6 slams are on screen at once, none farther than 200 studs from the camera. One slam uses 503 parts, 673 in lightning mode.

@@ -1,6 +1,6 @@
 --!strict
--- The body during the slam: it tips over sideways in the air, the right arm hammers down, the body goes on tipping the same
--- way until it is upright again, like a cartwheel, and lands low with the right hand on the ground. Looks only, on every client.
+-- The body during the slam: it tips over sideways in the air and, still tipped, rolls once around its own long axis (from the head
+-- to the hips). The roll brings the right arm down in front. It lands low with the right hand on the ground. Looks only, on every client.
 -- SlamEffect starts it and draws the lightning. SwipePose passes Restore and Update on, so this lies on top of the
 -- standing, walking and jumping poses and of the swipe, in whatever order those run.
 -- Only Motor6D.Transform changes: the root part, and with it movement, hitboxes and damage, does not notice any of this.
@@ -19,7 +19,7 @@ local STAND_HEIGHT = 3 -- studs from the ground to the root of a standing R6 cha
 local GROUND_REACH = 60 -- studs below the root in which ground is looked for
 local LAND_REACH = 0.35 -- studs above STAND_HEIGHT that already count as landed
 local CROUCH_TIME = 0.09 -- seconds from the turning pose to the landing pose
-local AXIS_HEIGHT = 0.3 -- studs above the middle of the torso around which the body turns
+local HIT_ANGLE = math.rad(110) -- of the roll: the right arm has come down in front. Up to here the roll is always at its fastest
 -- Any of these on the character ends the slam
 local INTERRUPTS = { "Stunned", "KnockedDown", "Grabbed", "Blocking", "UsingSkill", "Vanished", "Dashing" }
 local JOINTS = { "RootJoint", "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" }
@@ -40,7 +40,7 @@ export type Slam = {
 	isPosed: boolean, -- false while a real animation plays
 	startedAt: number,
 	updatedAt: number,
-	turned: number, -- radians, how far the body has turned since it was tipped over
+	turned: number, -- radians, how far the body has rolled around its long axis
 	height: number, -- studs from the feet to the ground
 	landedAt: number?, -- when the feet reached the ground
 	crouchedAt: number?, -- when the body began to go down on the hand
@@ -75,27 +75,20 @@ local function mix(from: Pose, to: Pose, alpha: number): Pose
 	return pose
 end
 
-local function getTilt(): number
-	return math.rad(math.clamp(read("Tilt", 70), 0, 180))
-end
-
--- Tipped over to the left by angle (radians), legs apart, left arm straight out. The right arm hammers down in front, then
--- goes out to the side, in one line with the left one. armPitch: degrees in the space of the root; 180 is straight up,
--- 90 to the front, 0 down. out: 0 while it hammers, 1 out to the side
-local function airPose(angle: number, armPitch: number, out: number): Pose
-	local tilt = CFrame.Angles(0, 0, angle)
-	local hammer = tilt:Inverse() * CFrame.Angles(math.rad(armPitch), 0, 0)
+-- Tipped over with the head to the left, arms in one line across the body, legs apart. roll: radians around the line from
+-- the head to the hips. At 0 the right arm is up, at 90 degrees in front, at 180 down
+local function airPose(roll: number): Pose
 	return {
-		Body = CFrame.new(0, AXIS_HEIGHT, 0) * tilt * CFrame.new(0, -AXIS_HEIGHT, 0),
+		Body = CFrame.Angles(0, 0, math.rad(read("Tilt", 70))) * CFrame.Angles(0, roll, 0),
 		Neck = turn(0, 0, -25),
-		["Right Shoulder"] = hammer:Lerp(turn(25, 0, 90), out),
+		["Right Shoulder"] = turn(0, 0, 90),
 		["Left Shoulder"] = turn(0, 0, -90),
 		["Right Hip"] = turn(0, -18, 38),
 		["Left Hip"] = turn(0, 28, -30),
 	}
 end
 
--- Low on the ground: right hand down, left arm thrown up behind, one leg in front and one stretched out behind
+-- Low on the ground: right hand down, left arm a little back, one leg in front and one stretched out behind
 local function landPose(): Pose
 	local body = turn(22, -48, -14)
 	local shoulder = body * Vector3.new(1, 0.5, 0)
@@ -105,7 +98,7 @@ local function landPose(): Pose
 		Body = CFrame.new(0, height, 0) * body,
 		Neck = turn(-10, 38, 0),
 		["Right Shoulder"] = body:Inverse() * turn(0, 8, 6),
-		["Left Shoulder"] = body:Inverse() * turn(35, -140, -35),
+		["Left Shoulder"] = body:Inverse() * turn(15, -50, -15),
 		["Right Hip"] = body:Inverse() * turn(-20, -84, 0),
 		["Left Hip"] = body:Inverse() * turn(25, 80, 0),
 	}
@@ -196,9 +189,8 @@ local function advance(slam: Slam, now: number): boolean
 		return now - slam.cancelledAt < CANCEL_TIME
 	end
 
-	-- The hit comes first, to the front; then the body turns
-	local turnFrom = read("TurnDelay", 0.14)
-	local fullTurn = 2 * math.pi - getTilt()
+	local turnFrom = read("TurnDelay", 0.06)
+	local fullTurn = 2 * math.pi
 	local height = getHeight(slam)
 	local speed = slam.root.AssemblyLinearVelocity.Y
 	slam.height = height
@@ -213,6 +205,9 @@ local function advance(slam: Slam, now: number): boolean
 		local fastest = fullTurn / math.max(read("TurnTimeMin", 0.26), 0.05)
 		local slowest = fullTurn / math.max(read("TurnTimeMax", 0.5), 0.05)
 		local rate = math.clamp((fullTurn - slam.turned) / math.max(fall, 0.001), math.min(slowest, fastest), fastest)
+		if slam.turned < HIT_ANGLE then
+			rate = fastest
+		end
 		slam.turned = math.min(slam.turned + rate * dt, fullTurn)
 	end
 	if slam.landedAt and not slam.crouchedAt and fullTurn - slam.turned < math.rad(75) then
@@ -228,11 +223,7 @@ end
 local function getPose(slam: Slam, now: number): (Pose, number)
 	local time = now - slam.startedAt
 	local windUp = math.max(read("WindUp", 0.08), 0.01)
-	local swingTime = math.max(read("SwingTime", 0.08), 0.01)
-	-- The arm is highest at the end of the wind-up, hammers down, and then stays out while the body turns
-	local swing = math.clamp((time - windUp) / swingTime, 0, 1)
-	local out = smooth((time - windUp - swingTime) / 0.1)
-	local pose = airPose(getTilt() + slam.turned, 185 + (50 - 185) * (1 - (1 - swing) ^ 2), out)
+	local pose = airPose(slam.turned)
 	local weight = smooth(time / windUp)
 
 	local crouchedAt = slam.crouchedAt
@@ -246,7 +237,7 @@ local function getPose(slam: Slam, now: number): (Pose, number)
 		weight *= math.clamp(1 - (now - slam.cancelledAt) / CANCEL_TIME, 0, 1)
 	end
 	-- Close to the ground the body hops while it turns, because the jump is often over before the turn
-	local hop = read("Hop", 1.2) * math.sin(math.pi * slam.turned / (2 * math.pi - getTilt())) * (1 - math.clamp(slam.height / 3, 0, 1))
+	local hop = read("Hop", 1.2) * math.sin(slam.turned / 2) * (1 - math.clamp(slam.height / 3, 0, 1))
 	pose.Body = CFrame.new(0, hop, 0) * pose.Body
 	return pose, weight
 end

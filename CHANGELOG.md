@@ -9,6 +9,18 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 139): the slam rolls around the body's own axis
+- Requested by the owner: no flip. The body stays tipped as in the drawing and turns around its own long axis, the line from the head to the hips, until it reaches the ground, and then lands normally.
+- **Now:** the attacker tips 70 degrees to the left with the right arm up and stays tipped while rolling once around that line. The roll itself brings the right arm down in front for the hit, and the lightning follows the hand around the body. Then the body straightens and lands with the right hand on the ground. This replaces the cartwheel of version 138.
+- The landing is simpler: the left arm stays low, and the hand is on the ground for 0.16 seconds instead of 0.24.
+- Looks only. Damage, hitboxes, hit time and all other rules are unchanged.
+- **Our choices, not approved yet:** the direction of the roll (right arm down in front), the simpler landing pose, all values.
+- **Scripts changed:** `ReplicatedStorage.Client.SlamPose`, `ReplicatedStorage.Client.SlamEffect` (a comment only). **Attributes** of `ReplicatedStorage.Effects.SlamSwipe`: `TurnDelay` 0.14 to 0.06, `LandHold` 0.24 to 0.16, `SwingTime` removed. **Config keys, remotes:** none. The previous versions are in `ServerStorage.Backups.Combat_v138`.
+- **Tested in Play mode (one player, no simulated delay):** three punches and a slam on the Dummy with real mouse input, the jump started by a test script (damage 3, 3, 4, 4; hit 0.15 seconds after the start; target down for 2 seconds), and a slam on the ground started by a test script. The tilt stayed at 70 degrees during the roll. Still pictures of the whole sequence from behind. No errors, nothing left behind.
+- **Not tested:** video of the movement at real speed, and everything listed as not tested for version 137. The look in lightning mode and a slam cut short were not tried again.
+- **Known:** a foot can dip into the ground for a moment at the landing.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 138): the slam turns like a cartwheel
 - Requested by the owner: the turn of version 137 was around the wrong axis. The body should turn in the plane of the drawing.
 - **Now:** the body tips over to the left, the right arm hammers down for the hit, and the body goes on tipping the same way, over the head, until it is upright again, like a cartwheel seen from behind. Then it lands on the right hand as before. After the hit the right arm swings out to the side, in one line with the left one, so the lightning runs in a circle around the body. In version 137 it turned around an upright axis.
