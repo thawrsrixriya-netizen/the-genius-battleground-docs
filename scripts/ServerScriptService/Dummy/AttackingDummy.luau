@@ -81,15 +81,23 @@ function AttackingDummy.Run(dummy: Model, label: TextLabel)
 		end
 	end
 
-	local function punch()
-		step = step % lastStep + 1
+	-- The special version of the next punch, if it has one, and the seconds from its start to its hitbox
+	local function getNext(): (PunchHit.Finisher?, number)
 		local finisher: PunchHit.Finisher? = nil
+		if step % lastStep + 1 == lastStep then
+			finisher = FINISHERS[finisherIndex % #FINISHERS + 1] or nil
+		end
+		return finisher, if finisher == "Uppercut" then punchConfig.Uppercut.HitDelay else punchConfig.HitDelay
+	end
+
+	local function punch()
+		local finisher, hitDelay = getNext()
+		step = step % lastStep + 1
 		if step == lastStep then
 			finisherIndex = finisherIndex % #FINISHERS + 1
-			finisher = FINISHERS[finisherIndex] or nil
 		end
 		PunchHit.PlayAnimation(dummy, step, finisher)
-		task.wait(punchConfig.HitDelay)
+		task.wait(hitDelay)
 		if not canAct() then
 			return
 		end
@@ -107,7 +115,8 @@ function AttackingDummy.Run(dummy: Model, label: TextLabel)
 			nextHitAt = math.max(nextHitAt, os.clock() + config.AttackWarning)
 			if aimUntil(nextHitAt - config.AttackWarning) then
 				label.TextColor3 = WARNING_COLOR
-				if aimUntil(nextHitAt - punchConfig.HitDelay) then
+				local _, hitDelay = getNext()
+				if aimUntil(nextHitAt - hitDelay) then
 					punch()
 					nextHitAt += config.AttackInterval
 				end

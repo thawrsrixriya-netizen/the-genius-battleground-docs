@@ -302,11 +302,11 @@ Everything is in `ReplicatedStorage.Effects.UppercutSwipe`. It has the same part
 | Attribute of `UppercutSwipe` | Value | Meaning |
 |---|---|---|
 | `StrikeLift` | 0.8 | How strongly the long lightning bends upwards. 0: straight away from the body. Also works in `SlamSwipe`, where it is not set |
-| `WindUp` | 0.06 | Seconds to dip |
+| `WindUp` | 0.08 | Seconds to dip |
 | `Turns` | 1 | Full turns around the upright axis, to the left. 0: no turn |
-| `TurnTime` | 0.15 | Seconds until the turn is complete. Keep it close to `Punch.HitDelay` (0.15), so that the attacker faces the target at the hit |
-| `SwingDelay` | 0.11 | Seconds from the start until the hand goes up |
-| `SwingTime` | 0.11 | Seconds the hand needs to the top. It is in front of the body at about the moment of the hit |
+| `TurnTime` | 0.35 | Seconds until the turn is complete. Keep it close to `Punch.Uppercut.HitDelay` (0.35), so that the attacker faces the target at the hit |
+| `SwingDelay` | 0.28 | Seconds from the start until the hand goes up |
+| `SwingTime` | 0.18 | Seconds the hand needs to the top. It is in front of the body at about the moment of the hit |
 | `Dip` | 0.8 | Studs the body goes down. The legs spread so that the feet stay on the ground |
 | `Lean` | 25 | Degrees the body leans forward in the dip. At the top it leans back by 40% of this |
 | `Rise` | 0.4 | Studs the body is lifted at the top |

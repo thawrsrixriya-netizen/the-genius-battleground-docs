@@ -100,7 +100,7 @@ local function punch(player: Player, state: PunchState)
 	slowAttacker(character, state)
 	PunchHit.PlayAnimation(character, step, if wantsUppercut then "Uppercut" elseif wantsSlam then "Slam" else nil)
 	character:SetAttribute("Punching", true) -- a block pressed now goes up after the hit check
-	task.wait(config.HitDelay)
+	task.wait(if wantsUppercut then config.Uppercut.HitDelay else config.HitDelay)
 
 	-- Being hit or dying during the wind-up cancels the punch
 	local root = getActiveRoot(character)

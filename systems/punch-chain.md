@@ -14,7 +14,7 @@ Punches 1 to 4 look like swipes of the right hand with ragged lightning that hin
    **The player cannot jump while the button is held.** `PunchInput` turns the Humanoid's `Jumping` state off for that time. The server ignores presses that come too early, as always.
 2. **Server:** `PunchServer` decides whether the punch is allowed and which punch of the chain it is. The client never
    sends a target, position or damage.
-3. After `HitDelay`, the server checks one box in front of the attacker, once. Every living character inside is hit one time.
+3. After `HitDelay` (an uppercut: `Uppercut.HitDelay`), the server checks one box in front of the attacker, once. Every living character inside is hit one time.
 4. Each hit deals damage through `HealthService.ApplyDamage`, then stuns the target.
    Punch 4 also pushes the target away and makes it limp for `KnockdownTime`. It is stunned for that whole time, then stands up.
 5. If no damage was dealt (for example, a ForceField), there is no stun and no knockback.
@@ -24,7 +24,7 @@ Details:
 - A missed punch still counts as a step of the chain.
 - After a Volt Rush that stunned someone, or a Storm Field that caught someone, the next punch is punch 1 and `FinisherRest` does not apply (attribute `RestartPunchChain`, `skills.md`).
 - A press up to `BufferTime` too early is kept and used as soon as the next punch is allowed. Earlier presses are ignored.
-- Being stunned or dying during `HitDelay` cancels the punch.
+- Being stunned or dying during `HitDelay` cancels the punch. This also holds for the longer `Uppercut.HitDelay`.
 - The attacker walks at `WalkSpeedMultiplier` of normal speed for `SlowTime` after the start of each punch, hit or miss.
   Jumping is only stopped while the punch button is held.
 - **While down:** a target lying limp cannot be hit by punches 1 to 3, a normal punch 4 or an uppercut. A slam does hit it.
@@ -142,6 +142,7 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 | `Punch.Slam.PushSpeed` | 5 | Studs per second away from the attacker. The target lands 1 to 2 studs away |
 | `Punch.Slam.PushTime` | 0.15 | Seconds the push lasts |
 | `Punch.Slam.Spin` | 10 | Radians per second, lays the target flat during the push |
+| `Punch.Uppercut.HitDelay` | 0.35 | Seconds from the start of an uppercut to its hitbox, instead of `Punch.HitDelay`. The motion has its own times, see `visual-effects.md` |
 | `Punch.Uppercut.HoldTime` | 0.25 | Seconds the punch button must be held to count as held. Keeps a click in the air a slam |
 | `Punch.Uppercut.Damage` | 4 | Damage of the uppercut, instead of the last entry of `Punch.Damage` |
 | `Punch.Uppercut.KnockdownTime` | 2.2 | Seconds from the hit until the target stands up, flight included |
@@ -157,12 +158,13 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 
 Real timings can be a frame or two later than these values. Changes apply the next time Play starts.
 Keep `HitStun` longer than `Interval`, or the target can escape between punches.
+`Interval` + `Uppercut.HitDelay` - `HitDelay` is the time from punch 3 to the uppercut: 0.6 seconds, the same as `HitStun`. So the stun can end just before the uppercut hits, and the target can then block. A shorter `Uppercut.HitDelay` or a longer stun after punch 3 closes the gap (not decided yet).
 Keep `FinisherRest` below about 1.65. Above that, punch 3 of the next chain lands after `GetUpTime` is over, so it stuns a slammed target
 and the next slam becomes certain. A longer rest would then make repeated slams stronger.
 Keep `SlowTime` longer than `Interval`, or the attacker speeds up briefly between punches.
 
 ## Adding the animations
-1. Make them for **R6**. The moment of contact should be 0.15 seconds in (`HitDelay`).
+1. Make them for **R6**. The moment of contact should be 0.15 seconds in (`HitDelay`), for the uppercut 0.35 (`Uppercut.HitDelay`).
    Punches 1 to 3 should read well within 0.4 seconds, because the next punch can start then.
 2. Put each asset id in the `AnimationId` of `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`, `Slam` and `Uppercut`.
    The experience must have permission to use the animation asset, otherwise it will not play.

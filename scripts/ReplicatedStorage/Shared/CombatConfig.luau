@@ -53,6 +53,7 @@ return {
 
 		-- The last punch while punch and jump are both held: throws the target straight up. Wins over the slam
 		Uppercut = {
+			HitDelay = 0.35, -- replaces Punch.HitDelay: longer, so that the turn of the attacker can be seen
 			HoldTime = 0.25, -- seconds the punch button must be held to count as holding, so a click in the air stays a slam
 			Damage = 4, -- replaces the last entry of Damage
 			KnockdownTime = 2.2, -- seconds from the hit, flight included, until the target gets up; it cannot be hit

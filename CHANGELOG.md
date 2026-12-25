@@ -9,6 +9,17 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 142): the uppercut turns more slowly and hits later
+- Requested by the owner: the turn of version 141 was too fast to see. They agreed to a longer time before the hit.
+- **Now:** the uppercut hits 0.35 seconds after its start instead of 0.15. The turn takes 0.35 seconds instead of 0.15, and the hand swipes up from 0.28 to 0.46 seconds. The whole motion takes 0.76 seconds. Punches 1 to 3, the normal punch 4 and the slam keep 0.15.
+- **Known, not decided yet:** the stun of punch 3 (`Punch.HitStun`, 0.6 seconds) now ends at the same moment as the uppercut hits. In 14 held combos on the Dummy without delay, the stun ran out first in 2, by 0.02 seconds. In one of those the target was holding block and stopped the uppercut. A late click or network delay makes the gap larger. `HitStun` was not changed.
+- **Unchanged rules:** being stunned, knocked down or killed before the hit cancels the uppercut, and there is now more time for it. A block pressed meanwhile goes up after the hit check, and no skill can start. `FinisherRest` (1.5) still counts from the start, so the rest after the hit is 0.2 seconds shorter.
+- **Config key added:** `Punch.Uppercut.HitDelay` (0.35). **Attributes** of `ReplicatedStorage.Effects.UppercutSwipe`: `WindUp` 0.06 to 0.08, `TurnTime` 0.15 to 0.35, `SwingDelay` 0.11 to 0.28, `SwingTime` 0.11 to 0.18.
+- **Scripts changed:** `ReplicatedStorage.Shared.CombatConfig`, `ServerScriptService.Combat.PunchServer`, `ServerScriptService.Dummy.AttackingDummy` (starts its uppercut earlier, so that its hits keep their rhythm). **Remotes:** none. The previous versions are in `ServerStorage.Backups.Combat_v141`.
+- **Tested in Play mode (one player, no simulated delay):** uppercut combos with the mouse button held and with presses sent by a test script (hit 0.35 to 0.37 seconds after the start), the 14 combos above, a normal combo (hit after about 0.16 seconds as before), an uppercut cancelled by a stun, and the attacking dummy through three finishers (its rhythm stayed the same). Still pictures of the sequence. No errors.
+- **Not tested:** video at real speed, a real jump key together with punch, a slam after this change, a second player, simulated delay, a dash during the longer wind-up, an uppercut in the air or while walking.
+- **Impact:** an uppercut animation needs its contact at 0.35 seconds, not 0.15. Scripts that time an uppercut must use `Punch.Uppercut.HitDelay`.
+
 ## 2026-12-25 (place version 141): the uppercut has a motion and lightning
 - Requested by the owner, who chose the version with a turn: the attacker dips, turns once around the upright body like a spinning top and swipes up with the right hand out of the turn. Lightning like the other normal attacks.
 - **Motion:** 0.06 seconds to dip, one full turn to the left within 0.15 seconds with the right hand low, and from 0.11 to 0.22 seconds the right hand swipes through the front and up past the head while the body stretches. The left hand is in the pocket. Back to normal 0.52 seconds after the start.
