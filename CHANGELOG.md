@@ -9,6 +9,18 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 104): rocks when a knocked back target lands
+- Requested by the owner: the same rocks for the normal knockback, when the target falls to the ground.
+- **Now:** where the target of a normal punch 4 first lands, 10 rocks and a little dust scatter, once. No pebble ring. The slam and the uppercut are unchanged. Looks only.
+- **Our choices, not approved yet:** the punch of the forward dash has the rocks too, because it is the same knockback. Throws by skills do not. The values start as a copy of the uppercut's.
+- **Script changed:** `Knockback`. The previous version is in `ServerStorage.Backups.Combat_v103`.
+- **Instances added:** `ReplicatedStorage.Effects.Knockback`, with its own attributes, `Rocks` and `Burst`. **Remote:** `GroundImpact` now also sends `"Knockback"`. **Config keys:** none.
+- **Tested in Play mode (one player and dummies, no simulated delay):** real punch chains (seven, remotes fired by a test script) and one forward dash punch (remote only, without the dash movement).
+  With `Knockback` called by a test script: the player as target, a fall from a platform 20 studs up, a slam in the air after a knockback (only the slam's 24 pieces); how it looks, in screenshots.
+- **Known limit:** the first knockdown after starting Play is seen about 0.9 seconds late on the client, and once in three tries it was not seen at all, so there were no rocks. The late fall was already there with the slam in version 102. Cause not known, not fixed. See `systems/visual-effects.md`.
+- **Not tested:** a target thrown against a wall, a second player, a real phone, simulated delay, a live (published) server.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 103): rocks when the target of an uppercut lands
 - Requested by the owner: rocks for the uppercut too, when the target falls to the ground, but only the inner ones.
 - **Now:** where the target lands, 10 rocks and a little dust scatter, once. No pebble ring. Nothing at the launch. The slam looks as before. Looks only.

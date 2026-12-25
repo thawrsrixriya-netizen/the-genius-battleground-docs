@@ -52,7 +52,9 @@ function Knockback.Launch(target: Model, direction: Vector3)
 	Stun.Apply(target, config.KnockdownTime)
 	Ragdoll.Knockdown(target, config.KnockdownTime)
 	local speed = direction * config.KnockbackSpeed + Vector3.yAxis * config.KnockbackLift
-	push(target, direction, speed, config.KnockbackSpin, config.KnockbackTime)
+	if push(target, direction, speed, config.KnockbackSpin, config.KnockbackTime) then
+		impactRemote:FireAllClients("Knockback", target) -- rocks and dust where it lands, looks only
+	end
 end
 
 -- Drives the target into the ground where it stands and keeps it down longer. Also works on a target that is already

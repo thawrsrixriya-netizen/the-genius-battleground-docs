@@ -43,6 +43,8 @@ Details:
 
 The newest press before punch 4 decides, so a button released up to about 0.2 seconds earlier can still count as held.
 
+**Looks of the normal punch 4:** rocks and dust scatter where the target lands. See `visual-effects.md`.
+
 ## Slam (punches 1 to 3, release, jump, punch)
 Punch 4 thrown while the attacker is in the air drives the target into the ground where it stands, instead of launching it.
 It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal punch 4). Only another slam or the Shock Grab can hit it meanwhile.

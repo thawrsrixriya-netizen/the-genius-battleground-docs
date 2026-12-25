@@ -2,11 +2,11 @@
 
 ## Purpose
 Effects that only change how the game looks. The first one: when a **slam** drives its target into the ground, a few rocks and some dust scatter from that spot, with small pebbles flying up in a ring around it.
-When the target of an **uppercut** falls back to the ground, the same rocks and dust scatter there, without the pebbles.
+When the target of an **uppercut** or of a **normal knockback** (punch 4 and the punch of the forward dash) falls to the ground, the same rocks and dust scatter there, without the pebbles.
 (The lightning of the skills is older and works on its own, see `skills.md`.)
 
 ## Changing the look in Studio (no code)
-Each move has its own folder with the same contents: `ReplicatedStorage.Effects.Slam` and `ReplicatedStorage.Effects.Uppercut`. Changing one does not change the other. The tables below name `Slam`; `Uppercut` works the same and starts with the same values, but has no `Pebble...` attributes. Changes apply the next time Play starts.
+Each move has its own folder with the same contents: `Slam`, `Uppercut` and `Knockback` in `ReplicatedStorage.Effects`. Changing one does not change the others. The tables below name `Slam`; the other two work the same and start with the same values, but have no `Pebble...` attributes. Changes apply the next time Play starts.
 
 | To change | Where |
 |---|---|
@@ -33,9 +33,10 @@ Each move has its own folder with the same contents: `ReplicatedStorage.Effects.
 All values are provisional.
 
 ## How it works
-1. **Server:** `Knockback.Slam` and `Knockback.Uppercut` fire `ReplicatedStorage.Remotes.GroundImpact` to all clients with `"Slam"` or `"Uppercut"` and the target. This covers every slam and uppercut, also those of the Attack Dummy.
+1. **Server:** `Knockback.Slam`, `Knockback.Uppercut` and `Knockback.Launch` fire `ReplicatedStorage.Remotes.GroundImpact` to all clients with `"Slam"`, `"Uppercut"` or `"Knockback"` and the target. This covers every use of them, also by the dummies. `Knockback.Throw`, which the skills use, has no effect.
 2. **Client:** `ReplicatedStorage.Client.GroundImpact` waits until it sees the body reach the ground, then plays the effect on the ground below it.
-   So a target slammed in the air (for example after an uppercut) makes the rocks when it lands, not when it is hit. If it was in the air from an uppercut, only the effect of the slam plays.
+   So a target slammed in the air (for example after an uppercut) makes the rocks when it lands, not when it is hit. If it was in the air from another hit, only the effect of the slam plays.
+   The effect plays once, at the first landing. A body that slides on leaves the rocks behind.
 3. The rocks are moved by the script, not by physics. They bounce once, lie still and fade. They touch nothing and no hitbox or raycast finds them.
 
 There is no effect when:
@@ -43,6 +44,8 @@ There is no effect when:
 - the target gets up before it lands, for example with an escape dash or because a Volt Rush catches it, or finds no ground within 2.5 seconds;
 - a skill grabs the target before it lands (attribute `Grabbed`);
 - the impact is more than 200 studs from the camera, or the target is not streamed in.
+
+**Known limit:** the first knockdown after starting Play is seen late on the client: the dummy stays upright for about 0.9 seconds, then falls. The rocks wait for the fall. In one of three tries the fall was not seen at all before the dummy stood up again, so there were no rocks. The cause is not known; it is in how the body is shown, not in the effect.
 
 At most 120 rocks and pebbles are on screen at once. Impacts beyond that make fewer of them, or only dust.
 None start where there is no ground, so a slam on a small platform has fewer pebbles.
