@@ -9,6 +9,18 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 147): the forward dash in lightning mode is 50% faster
+- Requested by the owner after version 146.
+- **Now, only while the mode is on:** the forward dash covers the same 35 studs at 1.5 times the speed: at most 0.45 seconds instead of 0.67. Everything in it happens that much sooner, also the earliest moment it can hit: 0.2 seconds after the start instead of 0.3, and 0.27 instead of 0.4 for a target that was close at the start (`Dash.LaunchDelay`). Otherwise the attacker would arrive and stand there invisible, waiting for the hit.
+- **Unchanged:** distance, damage (3.9), blocking, `ForwardMissStun`, cooldown, the side and back dashes of the mode, and every dash outside it.
+- **Our choice, not approved yet:** that the earliest hit comes sooner too.
+- **Backhand:** at this speed the default run animation left the body tipped forward by up to 61 degrees, and the hand went down and back instead of across. The whole body now has its own pose during the backhand: upright, right leg in front.
+- **Config key added:** `Skills.LightningMode.ForwardDashSpeedMultiplier` (1.5). **Attribute added:** `Stance` (22) on `ReplicatedStorage.Effects.Backhand`. **Remote:** `Remotes.Dash` now also gets `true` as second argument for a forward dash in the mode; the server uses the faster times only then and only while the mode is on.
+- **Scripts changed:** `ReplicatedStorage.Client.DashInput`, `ReplicatedStorage.Client.SwipePose` (`StartFrom` can take a stance), `ReplicatedStorage.Client.BackhandEffect`, `ServerScriptService.Combat.DashServer`, `ReplicatedStorage.Shared.CombatConfig`. The previous versions are in `ServerStorage.Backups.Combat_v146`.
+- **Tested in Play mode (one player, no simulated delay, real keys):** in the mode, hits (3.9 damage) seen 0.28 seconds after the press from 17 studs (0.37 from 18 studs in version 146) and 0.33 from 28 studs (0.60 before), a target close at the start, a blocked dash and misses (34 to 35 studs, stun as before). The body was back 0.07 to 0.15 seconds before the hit was seen. Normal dashes without the mode keep their time (0.67 seconds, 34 studs), and a held punch combo its damage. A hit looked at frame by frame in a video; torso upright within 2 degrees in four dashes. No errors.
+- **Not tested:** a second player (as a target or watching), simulated delay, a phone. With delay a target has even less time to react.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 146): lightning and a backhand for the forward dash in lightning mode
 - Requested by the owner: in the `R` mode the forward dash gets the effect of the mode's other dashes, and the attack as the body comes back is a backhand.
 - **Now, only while the mode is on:** the body turns into static, becomes a bolt along the path and comes back through static about 0.05 to 0.2 seconds before the hit is seen. The right hand then sweeps from the left out to the right with strong lightning behind it. No rocks and wind. On a miss the same happens at the end of the dash, and also when the hit is blocked. If the attacker is stunned or knocked down before the body is back, it just reappears, without the backhand. Outside the mode the forward dash is unchanged.

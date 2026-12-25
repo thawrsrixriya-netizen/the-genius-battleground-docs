@@ -33,7 +33,9 @@ local function show(character: Model?)
 	end
 	local swing: SwipePose.Swing? = nil
 	if animation.AnimationId == "" then
-		swing = SwipePose.StartFrom(character, effect, math.rad(SwipePose.Read(effect, "Angle", 180)), true)
+		-- The dash leaves a deep run behind, so the whole body gets its own pose
+		local angle, stance = SwipePose.Read(effect, "Angle", 180), SwipePose.Read(effect, "Stance", 22)
+		swing = SwipePose.StartFrom(character, effect, math.rad(angle), true, math.rad(stance))
 	end
 	local startedAt = os.clock()
 	local drawAt = startedAt + SwipePose.GetWindUp(effect) * 0.7

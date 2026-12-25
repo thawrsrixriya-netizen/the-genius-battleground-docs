@@ -88,7 +88,8 @@ end
 
 -- Checks the box in front of the attacker from ForwardHitDelay until it touches someone or the dash is over.
 -- An attacker who touched nobody, or hit a block, is stunned, so the opponent can punish the miss.
-local function runForwardPunch(character: Model, state: DashState, dashId: number, startedAt: number)
+-- speed: how many times faster than normal this dash is.
+local function runForwardPunch(character: Model, state: DashState, dashId: number, startedAt: number, speed: number)
 	local close = getCloseTargets(character)
 
 	-- True for a target that was close at the start and that the attacker has not got past
@@ -101,17 +102,17 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 	local function accept(target: Model, origin: CFrame): boolean
 		if close[target] then
 			-- Never locked on to, so touching the box is enough
-			return not isBlocking(target, origin) or os.clock() - startedAt >= config.LaunchDelay
+			return not isBlocking(target, origin) or os.clock() - startedAt >= config.LaunchDelay / speed
 		end
 		-- Only a target in the middle of the path counts, not one whose arm brushes the box
 		local targetRoot = target:FindFirstChild("HumanoidRootPart") :: BasePart?
 		return targetRoot ~= nil and math.abs(origin:PointToObjectSpace(targetRoot.Position).X) <= config.CatchSide
 	end
 
-	task.wait(config.ForwardHitDelay)
+	task.wait(config.ForwardHitDelay / speed)
 
 	local offset = CFrame.new(0, 0, -config.HitboxDistance)
-	local endsAt = startedAt + config.Forward.Duration + config.ForwardHitGrace
+	local endsAt = startedAt + config.Forward.Duration / speed + config.ForwardHitGrace
 	-- Being hit, dying or a newer dash cancels the punch
 	local targets, origin = Hitbox.Follow(character, offset, config.HitboxSize, endsAt, function(attacker: Model): BasePart?
 		return if state.dashId == dashId then getActiveRoot(attacker) else nil
@@ -199,7 +200,7 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown, is
 	if character:GetAttribute("Dashing") == "Forward" then
 		return
 	end
-	if isLightning == true then
+	if isLightning == true and direction ~= "Forward" then
 		runLightningDash(player, character, direction :: string)
 		return
 	end
@@ -223,15 +224,19 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown, is
 
 	state.dashId += 1
 	local dashId = state.dashId
-	-- Looks only: in lightning mode the forward dash is hidden until its hit, but it can be hit as always
-	state.hasBackhand = direction == "Forward" and LightningMode.IsActive(character)
+	-- In lightning mode the forward dash is faster. It also looks hidden until its hit, but it can be hit as always.
+	-- The client has to agree, because it moves the character and may not know yet that the mode is on
+	state.hasBackhand = direction == "Forward" and isLightning == true and LightningMode.IsActive(character)
+	local speed = if state.hasBackhand then modeConfig.ForwardDashSpeedMultiplier else 1
 	character:SetAttribute("LightningForward", if state.hasBackhand then "Hidden" else nil)
 	character:SetAttribute("Dashing", direction)
 	character:SetAttribute("Vanished", nil) -- a lightning dash may still be ending
-	AttackPose.Open(player, (config :: any)[direction].Duration + config.PoseTail + config.CooldownGrace)
+	-- The server sees a faster dash farther behind
+	local maxError = config.PoseMaxError * speed
+	AttackPose.Open(player, (config :: any)[direction].Duration + config.PoseTail + config.CooldownGrace, maxError)
 	if direction == "Forward" then
 		local endPassThrough = PassThrough.Start(character, config.Forward.Distance)
-		runForwardPunch(character, state, dashId, now)
+		runForwardPunch(character, state, dashId, now, speed)
 		endPassThrough()
 	else
 		task.wait((config :: any)[direction].Duration)

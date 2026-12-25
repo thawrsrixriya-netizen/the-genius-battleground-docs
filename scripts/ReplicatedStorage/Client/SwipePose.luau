@@ -18,6 +18,7 @@ local CANCEL_TIME = 0.07 -- seconds back to normal when something interrupts the
 -- Any of these on the character ends the swipe
 local INTERRUPTS = { "Stunned", "KnockedDown", "Grabbed", "Blocking", "UsingSkill", "Vanished" }
 local JOINTS = { "RootJoint", "Neck", "Right Shoulder", "Left Hip", "Right Hip" }
+local LEG_LENGTH = 2 -- studs from the hip to the sole
 local FORWARD = CFrame.Angles(math.pi / 2, 0, 0) -- turns a hanging arm level, to the front
 
 type Joint = {
@@ -31,6 +32,7 @@ export type Swing = {
 	cancelledAt: number?,
 	stunnableAt: number, -- a stun before this time does not end the swipe
 	angle: number, -- radians, direction of the swipe, see GetAngle
+	stance: number?, -- radians between each leg and straight down. nil: legs and left arm go on with what they do
 	joints: { [string]: Joint },
 	humanoid: Humanoid,
 	fromArm: CFrame?, -- where the last swipe left the arm, or nil: from the pose below
@@ -130,15 +132,21 @@ function SwipePose.Start(character: Model, step: number)
 end
 
 -- Starts a swipe with the values of another folder. angle: radians, see GetAngle. Returns nil for a character that is not complete.
--- finishes: a stun does not end it before the hand has arrived. For an attack whose block stuns the attacker in the middle of it
-function SwipePose.StartFrom(character: Model, source: Instance, angle: number, finishes: boolean?): Swing?
+-- finishes: a stun does not end it before the hand has arrived. For an attack whose block stuns the attacker in the middle of it.
+-- stance: radians. The body stands upright with the right leg this far in front and the left one behind, instead of running on
+function SwipePose.StartFrom(character: Model, source: Instance, angle: number, finishes: boolean?, stance: number?): Swing?
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
 		return nil
 	end
 	local root, torso = character:FindFirstChild("HumanoidRootPart"), character:FindFirstChild("Torso")
 	local joints: { [string]: Joint } = {}
-	for _, name in JOINTS do
+	local names = JOINTS
+	if stance then
+		names = table.clone(JOINTS)
+		table.insert(names, "Left Shoulder")
+	end
+	for _, name in names do
 		local parent = if name == "RootJoint" then root else torso
 		local motor = parent and parent:FindFirstChild(name)
 		if not motor or not motor:IsA("Motor6D") then
@@ -159,6 +167,7 @@ function SwipePose.StartFrom(character: Model, source: Instance, angle: number, 
 		stunnableAt = if finishes then now + SwipePose.GetSwingEnd(source) else now,
 		cancelledAt = nil,
 		angle = angle,
+		stance = stance,
 		joints = joints,
 		humanoid = humanoid,
 		fromArm = if goesOn then last.arm else nil,
@@ -218,6 +227,19 @@ local function advance(swing: Swing, now: number): boolean
 	return swing.weight > 0 or time < windUp and not swing.cancelledAt
 end
 
+-- Transform of a joint while the body stands upright with the right leg in front
+local function getStance(name: string, axes: CFrame, stance: number): CFrame
+	local pose = CFrame.identity
+	if name == "RootJoint" then
+		pose = CFrame.new(0, -LEG_LENGTH * (1 - math.cos(stance)), 0) -- so that the feet stay on the ground
+	elseif name == "Right Hip" then
+		pose = CFrame.Angles(stance, 0, 0)
+	elseif name == "Left Hip" then
+		pose = CFrame.Angles(-stance, 0, 0)
+	end
+	return axes:Inverse() * pose * axes
+end
+
 local function write(swing: Swing)
 	local weight = swing.weight
 	local body = CFrame.Angles(0, swing.twist * weight, 0) * CFrame.Angles(-swing.lean * weight, 0, 0)
@@ -226,9 +248,12 @@ local function write(swing: Swing)
 	for name, joint in swing.joints do
 		local motor = joint.motor
 		local axes = motor.C0.Rotation
-		local base = motor.Transform
+		local before = motor.Transform
+		local base = if swing.stance then before:Lerp(getStance(name, axes, swing.stance), weight) else before
 		local written: CFrame
-		if name == "RootJoint" then
+		if name == "Left Shoulder" then
+			written = base
+		elseif name == "RootJoint" then
 			-- Turns around the middle of the torso
 			written = base * (motor.C1.Rotation:Inverse() * body * motor.C1.Rotation)
 		elseif name == "Right Shoulder" then
@@ -238,7 +263,7 @@ local function write(swing: Swing)
 			local back = if name == "Neck" then CFrame.identity:Lerp(toBody, 0.8) else toBody
 			written = (axes:Inverse() * back * axes) * base
 		end
-		joint.base = base
+		joint.base = before
 		joint.written = written
 		motor.Transform = written
 	end

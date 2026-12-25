@@ -18,7 +18,7 @@ hit check or a dash is over is kept. Pressing `R` again does not turn it off. Th
 | Part | Rule | Ends the mode |
 |---|---|---|
 | Side and back dashes | 50% farther at 1.5 times the speed, invisible, cannot be hit. Up to 3, at least 0.4 seconds apart | With the third |
-| Forward dash | Moves as usual, with the usual cooldown. Its hit counts as a punch, see below. It looks invisible until just before the hit, but **can be hit** | No |
+| Forward dash | 1.5 times the speed over the usual distance (at most 0.45 seconds), with the usual cooldown. It can hit sooner by the same factor, from 0.2 seconds after the start. Its hit counts as a punch, see below. It looks invisible until just before the hit, but **can be hit** | No |
 | Punches | 30% more damage for 8 punches that hit someone: punches 1 to 4, slam, uppercut and the forward dash. One punch that hits several targets counts once. Missed, blocked and dodged punches do not count | With the eighth |
 | Skill | The first skill deals 50% more damage | At the press, also when it misses, is blocked or is interrupted |
 | Block | Protects a 30% wider angle: 234 degrees instead of 180 | No |
@@ -55,7 +55,7 @@ Details:
 | `ReplicatedStorage.Animations.Skills.LightningMode.Activate` | Animation | Empty id |
 | `StarterGui.CombatGui.SkillRButton` | TextButton | Touch button |
 
-**Remotes:** `ReplicatedStorage.Remotes.Dash` has a second, optional argument: `true` asks for a lightning dash (side and back only). `ReplicatedStorage.Remotes.Backhand` shows the end of a forward dash to the other players.
+**Remotes:** `ReplicatedStorage.Remotes.Dash` has a second, optional argument: `true` asks for a lightning dash, or in a forward dash for the faster one of the mode. `ReplicatedStorage.Remotes.Backhand` shows the end of a forward dash to the other players.
 
 **Attributes**
 | Attribute | On | Meaning | Written only by |
@@ -69,7 +69,7 @@ Details:
 | `Vanishing`, `LightningDashAt` | Player, own client only | This player is hidden in a dash of the mode; when the last one started | `DashInput` |
 
 ## Config (`CombatConfig.Skills.LightningMode`)
-The owner chose `WindUp`, `Duration`, `DashCount`, `DashInterval`, `DashSpeedMultiplier`, `PunchDamageMultiplier`, `PunchCount`, `SkillDamageMultiplier` and `BlockAngleMultiplier`.
+The owner chose `WindUp`, `Duration`, `DashCount`, `DashInterval`, `DashSpeedMultiplier`, `ForwardDashSpeedMultiplier`, `PunchDamageMultiplier`, `PunchCount`, `SkillDamageMultiplier` and `BlockAngleMultiplier`.
 The other values were proposed to the owner and can still change.
 
 | Key | Value | Meaning |
@@ -81,6 +81,7 @@ The other values were proposed to the owner and can still change.
 | `DashInterval` | 0.4 | Seconds from the start of one to the start of the next |
 | `DashDistanceMultiplier` | 1.5 | Of `Dash.Back`, `Dash.Left` and `Dash.Right` |
 | `DashSpeedMultiplier` | 1.5 | Same |
+| `ForwardDashSpeedMultiplier` | 1.5 | Speed of the forward dash. Also divides `Dash.ForwardHitDelay` and `Dash.LaunchDelay` |
 | `PunchDamageMultiplier` | 1.3 | Punches and forward dash |
 | `PunchCount` | 8 | Punches that hit |
 | `SkillDamageMultiplier` | 1.5 | First skill used |

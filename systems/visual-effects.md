@@ -145,6 +145,7 @@ Everything is in `ReplicatedStorage.Effects.Backhand`: the parts `Bolt` and `Glo
 | `RevealTime` | 0.08 | Seconds before the expected hit, or before the end of a miss, at which the body comes back. Higher: opponents see the attacker earlier |
 | `Angle` | 184 | Direction of the hand in degrees, as in `Swipe`: 180 is left to right, more also goes up |
 | `ArmAngle`, `Twist`, `Lean` | 85, 50, 14 | Degrees: how far the arm swings to each side, how far the body turns with it, how far it leans |
+| `Stance` | 22 | Degrees the right leg is in front and the left one behind |
 | `WindUp`, `SwingTime`, `HoldTime`, `ReturnTime` | 0.08, 0.18, 0.12, 0.2 | Seconds of each part of the movement |
 | `ClawCount`, `ClawSpacing`, `ClawWidth`, `GlowWidth`, `Jitter`, `Gaps`, `Size` | 6, 0.75, 0.22, 0.64, 0.42, 0.07, 1.15 | The bolts behind the hand, as in `SlamSwipe` |
 | `BranchCount`, `ArcCount`, `ArcSpread`, `ArcLength`, `HandArcCount` | 16, 28, 3.4, 2.8, 10 | Forks and small lightning |
@@ -154,9 +155,9 @@ Everything is in `ReplicatedStorage.Effects.Backhand`: the parts `Bolt` and `Glo
 All values are provisional.
 
 ## How it works
-1. `DashInput` keeps the movement of the normal forward dash. It estimates the time to the hit, and at `RevealTime` ends `Vanishing`, sets the Player attribute `BackhandAt` and fires `ReplicatedStorage.Remotes.Backhand`.
+1. `DashInput` moves the character as in the normal forward dash, only faster. It estimates the time to the hit, and at `RevealTime` ends `Vanishing`, sets the Player attribute `BackhandAt` and fires `ReplicatedStorage.Remotes.Backhand`.
 2. `DashServer` sets the character attribute `LightningForward` to `"Hidden"` at the start and `"Shown"` at that remote, and passes the remote on to the other players, once per dash. It does not set `Vanished`, because that would make the attacker impossible to hit.
-3. `BackhandEffect` moves the body with `SwipePose.StartFrom` and draws with `HandLightning`. A stun does not cut the sweep short before the hand has arrived, because a block or a miss stuns the attacker right then. A knockdown does.
+3. `BackhandEffect` moves the whole body with `SwipePose.StartFrom` (upright, because the dash leaves a deep run behind) and draws with `HandLightning`. A stun does not cut the sweep short before the hand has arrived, because a block or a miss stuns the attacker right then. A knockdown does.
 
 The expected hit is only an estimate: a target that moves can be hit a little earlier or later than the hand passes.
 

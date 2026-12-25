@@ -250,6 +250,10 @@ return {
 			DashDistanceMultiplier = 1.5, -- of Dash.Back, Dash.Left and Dash.Right
 			DashSpeedMultiplier = 1.5,
 
+			-- The forward dash: visible to hits, with its normal cooldown and distance. Everything in it happens this much sooner,
+			-- also the earliest hit (Dash.ForwardHitDelay and Dash.LaunchDelay)
+			ForwardDashSpeedMultiplier = 1.5,
+
 			PunchDamageMultiplier = 1.3, -- normal punches, slam, uppercut and the forward dash
 			PunchCount = 8, -- punches that hit someone; the last one ends the mode
 			SkillDamageMultiplier = 1.5, -- the first skill used; it ends the mode, also when it misses
