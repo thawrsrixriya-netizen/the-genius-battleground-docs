@@ -9,6 +9,13 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 123): no fingertip below the jacket
+- Correction of version 122: a close look showed a speck of the fingertip at the hem of the jacket while the left leg swings back. The hand is now 0.1 studs higher.
+- **Attribute changed:** `Down` on `ReplicatedStorage.Effects.Movement.Pocket`, 0.84 to 0.74. **Script changed:** `ReplicatedStorage.Client.MovementPose` (only the default values in `Pocket`, now the same as the attributes). **Config keys, remotes:** none.
+- **Tested in Play mode (one player, no simulated delay):** 36 close-up video frames of walking from the left side, the front left, the front and the back left: nothing pokes out. No errors.
+- **Not tested:** the same as for version 122.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 122): hand in the pocket further back
 - Requested by the owner: the hand in the pocket was too far to the front and did not look like a hand in a pocket.
 - **Now:** the forearm lies further back along the side of the body and more of it is visible, and the hand goes in at the hem of the jacket. Before, the arm went into the belly, so it looked cut off. Looks only; the right arm, the run and the speeds are unchanged.
