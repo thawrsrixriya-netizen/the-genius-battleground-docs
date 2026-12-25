@@ -247,12 +247,12 @@ local SHOULDER_R, SHOULDER_L = Vector3.new(1.5, 0.5, 0), Vector3.new(-1.5, 0.5, 
 local NECK = Vector3.new(0, 1, 0)
 local LEG_CENTRE, ARM_CENTRE, HEAD_CENTRE = CFrame.new(0, -1, 0), CFrame.new(0, -0.5, 0), CFrame.new(0, 0.5, 0)
 
--- Where the left arm is, seen from the torso, while its hand is in the pocket
+-- Where the left arm is, seen from the torso, while its hand is in the pocket: it points from the shoulder to the pocket
 function MovementPose.Pocket(settings: Instance): CFrame
-	return CFrame.new(SHOULDER_L + Vector3.new(number(settings, "Shift", 0), -number(settings, "Down", 0), 0))
-		* CFrame.Angles(math.rad(number(settings, "Forward", 0)), 0, 0)
-		* CFrame.Angles(0, 0, math.rad(number(settings, "In", 0)))
-		* ARM_CENTRE
+	local tips = Vector3.new(-number(settings, "Side", 0.5), -number(settings, "Down", 1), number(settings, "Back", 0))
+	local shoulder = SHOULDER_L + Vector3.new(0, 0, number(settings, "ShoulderBack", 0))
+	local up = (shoulder - tips).Unit
+	return CFrame.fromMatrix(tips + up, up:Cross(Vector3.zAxis).Unit, up)
 end
 
 -- Turns a pose into CFrames relative to the HumanoidRootPart: torso, head, left arm, right arm, left leg, right leg.

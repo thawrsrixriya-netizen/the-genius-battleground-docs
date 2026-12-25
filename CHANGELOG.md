@@ -9,6 +9,15 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 122): hand in the pocket further back
+- Requested by the owner: the hand in the pocket was too far to the front and did not look like a hand in a pocket.
+- **Now:** the forearm lies further back along the side of the body and more of it is visible, and the hand goes in at the hem of the jacket. Before, the arm went into the belly, so it looked cut off. Looks only; the right arm, the run and the speeds are unchanged.
+- **Script changed:** `ReplicatedStorage.Client.MovementPose` (only `Pocket`). **Attributes** on `ReplicatedStorage.Effects.Movement.Pocket`: `Side` (0.45), `Down` (0.84), `Back` (0.32) and `ShoulderBack` (0.1) replace `Forward`, `In`, `Down` (0.27) and `Shift`. The previous scripts and values are in `ServerStorage.Backups.Combat_v120`. **Config keys, remotes:** none.
+- **Tested in Play mode (one player, no simulated delay):** walking looked at in video frames from the left side, the front left, the front and the back left, with the back accessory hidden: the hand does not poke out. With real keys: walking, a jump, run mode on and off, stopping, walking right and backwards with shift lock; no errors.
+- **Not tested:** avatars with other arms, trousers or bulky clothing (the hand could show), block, attacks and skills after this change, a second player, a real phone, simulated delay, a live (published) server.
+- **Note:** version 121 appeared without a save by us.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 120): left hand in the pocket while walking
 - Requested by the owner: while walking, not running, the left hand is in the pocket and the right arm moves as before.
 - **Now:** at walking speed (16 and slower) the left arm stays at the body with its hand in the pocket. In run mode (24) both arms swing as before. Looks only.
