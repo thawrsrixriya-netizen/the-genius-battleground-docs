@@ -45,7 +45,7 @@ There is no effect when:
 - a skill grabs the target before it lands (attribute `Grabbed`);
 - the impact is more than 200 studs from the camera, or the target is not streamed in.
 
-**Known limit:** the first knockdown after starting Play is seen late on the client: the dummy stays upright for about 0.9 seconds, then falls. The rocks wait for the fall. In one of three tries the fall was not seen at all before the dummy stood up again, so there were no rocks. The cause is not known; it is in how the body is shown, not in the effect.
+**Late falls:** the rocks wait until the screen shows the fall. Dummies used to fall about a second late the first time (fixed in version 105, see `training-dummy.md`). It is not known if this can happen with a player who has stood still since before the viewer joined.
 
 At most 120 rocks and pebbles are on screen at once. Impacts beyond that make fewer of them, or only dust.
 None start where there is no ground, so a slam on a small platform has fewer pebbles.

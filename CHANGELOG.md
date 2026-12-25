@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 105): dummies no longer freeze at their first knockdown
+- Found while testing version 104, not requested by the owner: the first time a dummy was knocked down after starting Play, it stood still for 0.5 to 1.4 seconds on the player's screen before it fell, and the rocks came late or not at all.
+- **Cause, as far as we could find:** on the server the dummy falls at once, and neither side drops frames, so it is not the laptop and not our knockdown code.
+  Only dummies that were already there when the player joined do it, once each; a dummy spawned afterwards does not. Why the engine shows it late is not known.
+- **Fix:** the first time a player comes within 15 studs of a dummy, that player gets its physics for 0.2 seconds, then the server takes it back. Damage and timing are unchanged.
+- **Script changed:** `ServerScriptService.Dummy.DummyServer`. The previous version is in `ServerStorage.Backups.Combat_v104`. Config keys, remotes, attributes: none.
+- **Tested in three fresh Play sessions (one player, no simulated delay, remotes fired by a test script):** all first knockdowns now show within 0.12 to 0.32 seconds, on all four dummies with the normal punch 4 and on two with a slam and an uppercut; the Attack Dummy still punches the player.
+- **Not tested:** two players, whether the same happens with another player's character who has stood still since before you joined, a first hit on a dummy from more than 15 studs away, simulated delay, a live (published) server.
+- **Impact:** a dummy's physics can belong to a player for a moment. Knockback from the server still works, because every knockdown takes the physics back first.
+
 ## 2026-12-25 (place version 104): rocks when a knocked back target lands
 - Requested by the owner: the same rocks for the normal knockback, when the target falls to the ground.
 - **Now:** where the target of a normal punch 4 first lands, 10 rocks and a little dust scatter, once. No pebble ring. The slam and the uppercut are unchanged. Looks only.

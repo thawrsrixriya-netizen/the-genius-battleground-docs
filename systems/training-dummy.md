@@ -30,6 +30,9 @@ This page also covers `HealthService`, the shared function for dealing damage to
   Any new hit or movement restarts the 15 seconds. There is no gradual regeneration.
 - If it falls into the void, it respawns the same way as after death.
 - The server owns its physics (`SetNetworkOwner(nil)`), so apply knockback from the server.
+  One exception: the first time a player comes within 15 studs of a dummy, that player gets its physics for 0.2 seconds (`wakeFor` in `DummyServer`).
+  Without this, a player who joined after the dummy was spawned sees its first knockdown about a second late: it stands still, then falls. The engine causes the delay; we do not know why.
+  A skill used on a dummy from farther away, before ever coming near it, can still show the delay.
 
 ## Where things are
 | Path | Type | Role |

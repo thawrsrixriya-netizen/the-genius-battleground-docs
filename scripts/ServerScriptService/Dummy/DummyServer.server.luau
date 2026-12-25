@@ -2,6 +2,7 @@
 -- Spawns one training dummy on every part in Workspace.DummySpawns and keeps it alive.
 -- The part's attribute DummyType picks the kind: "Block", "BlockCounter", "Attack", or not set for the plain dummy.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -14,6 +15,8 @@ local BlockingDummy = require(ServerScriptService.Dummy.BlockingDummy)
 
 local CHECK_INTERVAL = 0.1 -- seconds between idle checks
 local MOVE_TOLERANCE = 0.5 -- studs; smaller movement does not count as being moved
+local WAKE_RANGE = 15 -- studs from the dummy within which a player gets it woken up, see wakeFor
+local WAKE_TIME = 0.2 -- seconds
 
 local BLOCKING_NAMES: { [string]: string } = {
 	Block = "Block Dummy",
@@ -28,6 +31,22 @@ local function getStandCFrame(spawnPart: BasePart, dummy: Model, humanoid: Human
 	local leg = dummy:FindFirstChild("Left Leg") :: BasePart
 	local height = leg.Size.Y + humanoid.HipHeight + root.Size.Y / 2
 	return spawnPart.CFrame * CFrame.new(0, spawnPart.Size.Y / 2 + height, 0)
+end
+
+-- A player who joins after the dummy was spawned sees its first knockdown about a second late: it stands still, then falls.
+-- Lending the dummy's physics to that player for a moment, before the first hit, prevents this.
+-- Returns false if a player has the physics at the moment; then try again later.
+local function wakeFor(player: Player, root: BasePart): boolean
+	if not root:CanSetNetworkOwnership() or root:GetNetworkOwner() then
+		return false
+	end
+	root:SetNetworkOwner(player)
+	task.delay(WAKE_TIME, function()
+		if root:IsDescendantOf(Workspace) and root:CanSetNetworkOwnership() then
+			root:SetNetworkOwner(nil)
+		end
+	end)
+	return true
 end
 
 -- Runs one life of the dummy. Returns when it died or was removed (for example, fell into the void).
@@ -66,6 +85,7 @@ local function runLife(spawnPart: BasePart)
 	local lastDisturbed = os.clock()
 	local lastHealth = humanoid.Health
 	local lastPosition = root.Position
+	local wokenFor: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- forgets players who left
 
 	humanoid.HealthChanged:Connect(function(health: number)
 		if health < lastHealth then
@@ -94,6 +114,16 @@ local function runLife(spawnPart: BasePart)
 				lastPosition = root.Position
 			end
 			lastDisturbed = os.clock()
+		end
+
+		for _, player in Players:GetPlayers() do
+			local playerRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not playerRoot or wokenFor[player] or Ragdoll.IsDown(dummy) or dummy:GetAttribute("Grabbed") then
+				continue
+			end
+			if (playerRoot.Position - root.Position).Magnitude <= WAKE_RANGE and wakeFor(player, root) then
+				wokenFor[player] = true
+			end
 		end
 
 		task.wait(CHECK_INTERVAL)
