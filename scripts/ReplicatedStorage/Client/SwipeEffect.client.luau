@@ -5,6 +5,7 @@
 -- What it looks like is in ReplicatedStorage.Effects.Swipe: the parts, the light and the attributes there.
 -- An attacker in lightning mode (character attribute Mode) has a stronger one: ReplicatedStorage.Effects.SwipeLightning replaces
 -- these values, and what is missing there comes from Swipe. The times and the movement of the body always come from Swipe.
+-- One punch can differ: attributes and a Light in Swipe<punch> inside either folder win over those of the folder. Punch 4 is stronger.
 -- The movement of the body is in SwipePose.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -39,7 +40,7 @@ type Claw = {
 type Arc = { cores: { BasePart }, glows: { BasePart } }
 type Swipe = {
 	character: Model,
-	settings: Instance, -- effect or lightningEffect
+	settings: { Instance }, -- where the values come from, the first one that has it wins
 	root: BasePart,
 	hand: BasePart?,
 	folder: Folder,
@@ -65,12 +66,28 @@ local container = Instance.new("Folder")
 container.Name = "SwipeEffects"
 container.Parent = Workspace
 
-local function readFrom(settings: Instance, name: string, default: number): number
-	return SwipePose.Read(settings, name, SwipePose.Read(effect, name, default))
+local function readFrom(settings: { Instance }, name: string, default: number): number
+	for _, from in settings do
+		local value = from:GetAttribute(name)
+		if type(value) == "number" then
+			return value
+		end
+	end
+	return default
 end
 
-local function clonePart(settings: Instance, name: string, parent: Instance): BasePart
-	local template = settings:FindFirstChild(name) or effect:FindFirstChild(name)
+local function findIn(settings: { Instance }, name: string): Instance?
+	for _, from in settings do
+		local child = from:FindFirstChild(name)
+		if child then
+			return child
+		end
+	end
+	return nil
+end
+
+local function clonePart(settings: { Instance }, name: string, parent: Instance): BasePart
+	local template = findIn(settings, name)
 	local part = if template and template:IsA("BasePart") then template:Clone() else Instance.new("Part")
 	part.Anchored = true
 	part.CanCollide = false
@@ -82,7 +99,7 @@ local function clonePart(settings: Instance, name: string, parent: Instance): Ba
 	return part
 end
 
-local function clonePartsFrom(settings: Instance, name: string, count: number, parent: Instance): { BasePart }
+local function clonePartsFrom(settings: { Instance }, name: string, count: number, parent: Instance): { BasePart }
 	local parts = {}
 	for _ = 1, count do
 		table.insert(parts, clonePart(settings, name, parent))
@@ -130,7 +147,11 @@ local function newSwipe(character: Model, root: BasePart, step: number)
 	if #swipes >= MAX_SWIPES then
 		return
 	end
-	local settings = if character:GetAttribute("Mode") == "Lightning" then lightningEffect else effect
+	local settings: { Instance } = if character:GetAttribute("Mode") == "Lightning" then { lightningEffect, effect } else { effect }
+	local ofPunch = settings[1]:FindFirstChild("Swipe" .. step)
+	if ofPunch then
+		table.insert(settings, 1, ofPunch)
+	end
 	local function read(name: string, default: number): number
 		return readFrom(settings, name, default)
 	end
@@ -174,9 +195,9 @@ local function newSwipe(character: Model, root: BasePart, step: number)
 		table.insert(strikes, { cores = cloneParts("Bolt", STRIKE_SEGMENTS, folder), glows = cloneParts("Glow", STRIKE_SEGMENTS, folder) })
 	end
 
-	local light = settings:FindFirstChild("Light") or effect:FindFirstChild("Light")
+	local light = findIn(settings, "Light")
 	local hand = character:FindFirstChild("Right Arm")
-	local swingEnd = SwipePose.GetWindUp() + math.max(readFrom(effect, "SwingTime", 0.1), 0.01)
+	local swingEnd = SwipePose.GetWindUp() + math.max(SwipePose.Read(effect, "SwingTime", 0.1), 0.01)
 	local now = os.clock()
 	local swipe: Swipe = {
 		character = character,

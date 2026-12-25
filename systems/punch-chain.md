@@ -43,7 +43,7 @@ Details:
 
 The newest press before punch 4 decides, so a button released up to about 0.2 seconds earlier can still count as held.
 
-**Looks of the normal punch 4:** a downward swipe with claws, like punches 1 to 3 in other directions. Rocks and dust scatter where the target lands. See `visual-effects.md`.
+**Looks of the normal punch 4:** a downward swipe with much stronger lightning than punches 1 to 3. Rocks and dust scatter where the target lands. See `visual-effects.md`.
 
 ## Slam (punches 1 to 3, release, jump, punch)
 Punch 4 thrown while the attacker is in the air drives the target into the ground where it stands, instead of launching it.
@@ -66,7 +66,7 @@ It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal pu
   Punches 1 to 3 are still stopped by a block and stun the attacker.
 - **Escape dash:** works against a slam as against any knockdown, if it is off cooldown. See `dash.md`.
 - The Counter Dummy never slams.
-- **Looks:** rocks, pebbles and dust scatter where the target reaches the ground. See `visual-effects.md`.
+- **Looks:** the attacker tips over sideways, hammers down, turns once all the way round and lands on the right hand, with lightning that follows the hand. This goes on after the hit and does not lock the player. Rocks, pebbles and dust scatter where the target reaches the ground. See `visual-effects.md`.
 
 ## Uppercut (hold punch and jump)
 Punch 4 while both buttons are held throws the target about 12 studs straight up. It lands after about 0.75 seconds.
@@ -88,6 +88,7 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 | `ReplicatedStorage.Inputs.CombatContext.Punch` | InputAction | Bindings `Mouse` and `Touch` |
 | `ReplicatedStorage.Remotes.Punch` | RemoteEvent | Client to server, two booleans: is the player in the air, are punch and jump both held |
 | `ReplicatedStorage.Remotes.PunchSwipe` | RemoteEvent | Server to all clients: attacker character and punch 1 to 4. Starts the swipe, looks only (`visual-effects.md`) |
+| `ReplicatedStorage.Remotes.SlamSwipe` | RemoteEvent | Server to all clients: attacker character. Starts the motion and lightning of the slam, looks only (`visual-effects.md`) |
 | `ReplicatedStorage.Animations.Punch` | Folder | `Punch1` to `Punch4`, `Slam` and `Uppercut`, Animation objects with empty ids |
 | `StarterGui.CombatGui.PunchButton` | TextButton | Touch button |
 | `ServerScriptService.Combat.PunchServer` | Script | Chain, timing, hit check |
@@ -164,7 +165,7 @@ Keep `SlowTime` longer than `Interval`, or the attacker speeds up briefly betwee
    Punches 1 to 3 should read well within 0.4 seconds, because the next punch can start then.
 2. Put each asset id in the `AnimationId` of `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`, `Slam` and `Uppercut`.
    The experience must have permission to use the animation asset, otherwise it will not play.
-3. No code change is needed. An id in `Punch1` to `Punch4` switches off the scripted swipe of that punch; the claw marks stay. The server plays them at priority `Action`, not looped. An empty id is skipped.
+3. No code change is needed. An id in `Punch1` to `Punch4` or `Slam` switches off the scripted motion of that punch; the lightning stays. The server plays them at priority `Action`, not looped. An empty id is skipped.
 
 The animation does not trigger the hit. If the contact moment differs, change `HitDelay`.
 

@@ -135,7 +135,7 @@ All values are provisional.
 
 # Normal punch: swipe with electric claws
 
-Punches 1 to 4 are swipes with the right hand. Ragged bolts of lightning follow the hand and only hint at the marks of a claw; they fork, break apart and fade. Small lightning flickers in the air around them. The slam, the uppercut and the punch of the forward dash do not have it.
+Punches 1 to 4 are swipes with the right hand. Ragged bolts of lightning follow the hand and only hint at the marks of a claw; they fork, break apart and fade. Small lightning flickers in the air around them. The slam has its own effect (below); the uppercut and the punch of the forward dash have none.
 
 ## Changing the look in Studio (no code)
 Everything is in `ReplicatedStorage.Effects.Swipe`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
@@ -187,6 +187,26 @@ The swipe of the body ends early when the character gets `Stunned`, `KnockedDown
 
 **Real animations:** put an id into `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`. The swipe pose of that punch is then off, and the claws stay.
 
+## Stronger punch 4
+`Swipe4` also accepts every attribute of `Swipe` except those for times of the swing and the body (`WindUp`, `SwingTime`, `HoldTime`, `ReturnTime`, `ArmAngle`, `Twist`, `Lean`), and its own `Bolt`, `Glow` and `Light`. They win over those of `Swipe`, for this punch only. The same works in `Swipe1` to `Swipe3`, and in children of `SwipeLightning` with these names.
+
+| Attribute | `Swipe.Swipe4` | Punches 1 to 3 | `SwipeLightning.Swipe4` |
+|---|---|---|---|
+| `ClawCount` | 5 | 3 | 6 |
+| `ClawWidth` | 0.16 | 0.11 | 0.22 |
+| `GlowWidth` | 0.45 | 0.3 | 0.64 |
+| `BranchCount` | 12 | 7 | 16 |
+| `ArcCount` | 24 | 16 | 28 |
+| `ArcSpread` | 2.8 | 2.2 | 3.4 |
+| `ArcLength` | 2.2 | 1.8 | 2.8 |
+| `HandArcCount` | 8 | 5 | 10 |
+| `FadeTime` | 0.4 | 0.28 | 0.48 |
+| `StrikeCount` | 5 | 0 | 9 |
+| `StrikeLength` | 3 | None | 4.5 |
+| `Light` | Brightness 6, range 22 | 3, 16 | 9, 28 |
+
+`Angle` and `Scale` always come from `Swipe.Swipe4`. All values are provisional.
+
 ## Stronger swipe in lightning mode
 While the attacker is in lightning mode (`lightning-mode.md`, character attribute `Mode`), punches 1 to 4 use the values in `ReplicatedStorage.Effects.SwipeLightning` instead. Changing them does not change the normal swipe.
 The folder has its own `Bolt`, `Glow` and `Light`. It accepts the attributes of `Swipe` from the table above except those for times of the swing and the body (`WindUp`, `SwingTime`, `HoldTime`, `ReturnTime`, `ArmAngle`, `Twist`, `Lean`). What is missing in it comes from `Swipe`.
@@ -210,6 +230,66 @@ The folder has its own `Bolt`, `Glow` and `Light`. It accepts the attributes of 
 
 `Light` has `Brightness` 6 and `Range` 22 (normal: 3 and 16). All values are provisional. The effect is larger than the hitbox and says nothing about the reach.
 The look is chosen when the swipe starts and stays until it has faded, also when the mode ends meanwhile.
+
+# Slam: tilted turn and lightning
+
+The attacker tips over sideways in the air (head to the left, right arm up), hammers the right arm down, turns once all the way round an upright axis while falling, and lands low with the right hand on the ground. Ragged bolts follow the right hand on its whole way; where it lands, bolts run over the ground. The rocks and dust where the **target** lands are a separate effect, see the top of this page.
+
+## Changing the look in Studio (no code)
+Everything is in `ReplicatedStorage.Effects.SlamSwipe`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
+
+| To change | Where |
+|---|---|
+| Colour of the bolts and of the glow around them | `Color` of the parts `Bolt` and `Glow`. `Transparency` of `Glow`: lower is stronger |
+| Light on the surroundings | `Light`, a PointLight: `Color`, `Brightness`, `Range` |
+
+| Attribute of `SlamSwipe` | Value | In `SlamSwipeLightning` | Meaning |
+|---|---|---|---|
+| `ClawCount` | 4 | 5 | Bolts that follow the hand, 1 to 8 |
+| `ClawSpacing` | 0.75 | Not set | Studs between two of them, outwards from the hand |
+| `ClawWidth` | 0.17 | 0.22 | Studs, thickness of a bolt. Each piece differs |
+| `GlowWidth` | 0.48 | 0.64 | Studs, thickness of the glow |
+| `Jitter` | 0.36 | 0.42 | Studs, how far the bolts stray |
+| `Gaps` | 0.07 | Not set | Share of each bolt that is missing. It grows while it fades |
+| `BranchCount` | 10 | 14 | Forks, 0 to 20 |
+| `ArcCount` | 18 | 24 | Small lightning around the way of the hand, 0 to 30 |
+| `ArcSpread` | 2.4 | 3 | Studs from the way of the hand within which it appears |
+| `ArcLength` | 2 | 2.5 | Studs, its usual length |
+| `StrikeCount` | 8 | 12 | Long lightning: outwards during the slam, over the ground after the landing. 0 to 16 |
+| `StrikeLength` | 3.2 | 4.2 | Studs, usual length during the slam |
+| `GroundLength` | 5 | 7 | Studs, usual length over the ground |
+| `GroundTime` | 0.35 | 0.45 | Seconds the lightning over the ground lasts |
+| `HandArcCount` | 8 | 10 | Short sparks around the hand |
+| `FadeTime` | 0.42 | 0.5 | Seconds until a piece behind the hand is gone |
+| `Size` | 1 | 1.15 | Size of the whole effect |
+
+The motion, only in `SlamSwipe`:
+
+| Attribute | Value | Meaning |
+|---|---|---|
+| `Tilt` | 70 | Degrees the body tips to the left. 0: upright, 90: level |
+| `WindUp` | 0.08 | Seconds to tip over with the right arm up |
+| `SwingTime` | 0.08 | Seconds the arm takes to hammer down. `WindUp` + `SwingTime` should stay close to `Punch.HitDelay` (0.15), the moment of the hit |
+| `TurnDelay` | 0.14 | Seconds from the start until the body begins to turn |
+| `TurnTimeMin` | 0.26 | Seconds of the full turn when the ground is close. Lower: faster |
+| `TurnTimeMax` | 0.5 | Seconds of the full turn at most, in a long fall |
+| `Hop` | 1.2 | Studs the body is lifted while it turns close to the ground |
+| `LandHold` | 0.24 | Seconds on the ground with the hand down |
+| `ReturnTime` | 0.22 | Seconds to stand up again |
+
+`SlamSwipeLightning` is used while the attacker is in lightning mode; what is missing in it comes from `SlamSwipe`. Its `Light` has brightness 9 and range 28 in place of 6 and 22. All values are provisional.
+
+## How it works
+1. **Server:** `PunchHit.PlayAnimation` fires `ReplicatedStorage.Remotes.SlamSwipe` to all clients with the attacker when a slam starts, hit or miss. The attacker's own client also waits for it, so with delay the motion starts late, together with the hit.
+   A slam that the server then does not accept (see `punch-chain.md`) hits like a normal punch 4 but has shown the slam.
+2. **Body:** `ReplicatedStorage.Client.SlamPose` moves all six joints. It measures the fall and turns just fast enough to be round at the landing, within `TurnTimeMin` and `TurnTimeMax`. When the feet touch the ground first, the turn ends there with a small hop. Without ground it gives up after 3 seconds.
+   It lies on top of standing, walking, jumping and the swipe: `SwipePose.Restore` and `SwipePose.Update` call it, so a script that writes the same joints needs only those two.
+   Only `Motor6D.Transform` is changed, on the clients. The root part does not turn, so movement, hitboxes and camera do not notice it, and the player is not locked.
+3. **Lightning:** `ReplicatedStorage.Client.SlamEffect` notes where the right arm is in every frame and draws the bolts along it. They touch nothing, and no hitbox or raycast finds them. At most 6 slams are on screen at once, none farther than 200 studs from the camera. One slam uses 503 parts, 673 in lightning mode.
+
+The motion ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill`, `Vanished` or `Dashing`, or dies.
+
+**Real animation:** put an id into `ReplicatedStorage.Animations.Punch.Slam`. The scripted motion is then off and the lightning follows the hand of the animation. The lightning over the ground still comes at the time the scripted motion would land.
 
 # Lightning mode: electricity on the arms and legs
 
