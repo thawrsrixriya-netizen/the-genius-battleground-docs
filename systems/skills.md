@@ -1,14 +1,15 @@
 # Skills
 
 ## Purpose
-Runs the skills in slots `1` to `4` and `R`. Built so far, both for the first character (Tesla): slot 1, the **Shock Grab** (this page),
+Runs the skills in slots `1` to `4` and `R`. Built so far, both for the first character (Tesla): slot 1, the **Shock Grab**, slot 2, the **Volt Rush** (both on this page),
 and slot `R`, the **lightning mode** (`lightning-mode.md`).
 There is no character selection yet, so **every player has Tesla's skills**. There are no animations yet.
 
 ## Controls
 `1`, or the on-screen `1` button above `DASH` (shown only while `PreferredInput` is `Touch`). There is no gamepad binding yet.
+`2`, or the on-screen `2` button above the `1` button, for the Volt Rush.
 `R` turns on the lightning mode.
-Slots 2 to 4 are empty and have no keys.
+Slots 3 and 4 are empty and have no keys.
 
 ## Shock Grab (`ShockGrab`)
 "Shock Grab" is a working name, not chosen by the owner.
@@ -38,6 +39,28 @@ Details:
 - The whole grab counts as one hit for the escape dash cooldown.
 - Used in lightning mode it deals 50% more damage and ends the mode at the press.
 
+## Volt Rush (`VoltRush`)
+"Volt Rush" is a working name, not chosen by the owner. A combo extender: it stuns but does not knock down.
+1. **Wind-up** (`WindUp`): the path ahead is shown in red. The direction is where the body faces at the press and does not change.
+2. **Dash:** up to `Distance` straight ahead. The first enemy in the way is hit, the user passes through it and stops `BehindDistance` behind it, facing it.
+   Only one enemy is hit. Without a hit the user travels the whole distance.
+
+**Combo:** 3 punches, `2`, 3 punches, then punch 4 (also as slam or uppercut). A hit that stuns restarts the punch chain, so the next punch is punch 1.
+Punches 1 to 3, `2`, punches 1 to 4 deal 30 damage.
+- **No endless loop for one attacker:** the skill has a 12-second cooldown, does not hit lying targets and does not stun targets that are getting up, and the combo ends in a knockdown.
+  Until that knockdown the target cannot act at all (about 3 seconds), because the escape dash only works while lying. Using `1` instead of the last punch makes it longer. Two attackers were not checked.
+
+Details:
+- **Block:** works from the front. The dash stops in front of the blocker, who takes no damage, and the user is stunned for `BlockedStun` after stopping. A blocker hit from behind is hit normally.
+- **Lying targets** are passed without a hit (unlike the Shock Grab). **Targets getting up** take the damage but no stun.
+- **Being hit** during the wind-up cancels the skill. During the dash only a stun or knockdown stops it.
+- **Cooldown:** starts at the press. Missing, being blocked or being interrupted costs all of it.
+- **In the air** the user falls while dashing. The hitbox is tall, so it also hits a target on the ground from the top of a jump.
+- **Walls** stop the dash, and nobody behind a wall is hit. With less than 2 studs of room behind the target, the user stops in front of it instead.
+- **Camera:** after a hit the camera turns in 0.12 seconds to look at the target again, with and without shift lock. Otherwise shift lock would turn the body away from the target.
+- A ForceField protects completely: the dash ignores that character. In lightning mode the damage is 9 and the mode ends at the press. The automatic dodge does not work against it.
+- **Network delay:** the server works out the dash itself, so the hit does not depend on delay. The user can act again once the server has seen them arrive, at most 0.5 seconds later.
+
 ## Where things are
 | Path | Type | Role |
 |---|---|---|
@@ -47,13 +70,18 @@ Details:
 | `ReplicatedStorage.Client.SkillEffects` | Script (RunContext Client) | Draws the lightning. Looks only |
 | `ServerScriptService.Combat.SkillServer` | Script | Permission, cooldown, starts the skill, cleans up after it |
 | `ServerScriptService.Combat.Skills.ShockGrab` | ModuleScript | The skill itself |
-| `ServerScriptService.Combat.SkillCast` | ModuleScript | Shared by skills: `Freeze(character, defer)` stops moving, turning and jumping but not falling, and returns the facing, `WindUp(character, seconds)` returns false when a hit cancels it, `WaitWhile`, `IsAlive` |
+| `ServerScriptService.Combat.Skills.VoltRush` | ModuleScript | The skill itself |
+| `ReplicatedStorage.Client.SkillCamera` | Script (RunContext Client) | Turns the camera when a skill turns its user around |
+| `ServerScriptService.Combat.SkillCast` | ModuleScript | Shared by skills: `Freeze(character, defer)` stops moving, turning and jumping but not falling, and returns the facing and the Attachment with its constraints, `WindUp(character, seconds)` returns false when a hit cancels it, `WaitWhile`, `IsAlive` |
 | `ServerScriptService.Combat.CombatAnimation` | ModuleScript | `CombatAnimation.Play(character, animation, looped)`. Skips an empty id |
 | `ReplicatedStorage.Inputs.CombatContext.Skill1` | InputAction | Bindings `Keyboard` (1) and `Touch` |
+| `ReplicatedStorage.Inputs.CombatContext.Skill2` | InputAction | Bindings `Keyboard` (2) and `Touch` |
+| `ReplicatedStorage.Remotes.TurnCamera` | RemoteEvent | Server to the user's client: Vector3, the direction the camera should look |
 | `ReplicatedStorage.Remotes.Skill` | RemoteEvent | Client to server, one string: the slot, `"1"` to `"4"` or `"R"` |
 | `ReplicatedStorage.Remotes.SkillEffect` | RemoteEvent | Server to all clients: user Model, target Model, seconds. Draws lightning between them |
 | `ReplicatedStorage.Animations.Skills.ShockGrab` | Folder | `Cast`, `Hold`, `Held`, `Throw`, with empty ids |
-| `StarterGui.CombatGui.Skill1Button` | TextButton | Touch button |
+| `ReplicatedStorage.Animations.Skills.VoltRush` | Folder | `Cast`, `Dash`, with empty ids |
+| `StarterGui.CombatGui.Skill1Button`, `Skill2Button` | TextButton | Touch buttons |
 
 **Attributes**
 | Attribute | On | Meaning | Written only by |
@@ -61,7 +89,8 @@ Details:
 | `UsingSkill` | character | The skill id from the press until the user may act again | `SkillServer` |
 | `Grabbed` | character | `true` while held. `Hitbox` skips such characters | the skill |
 | `SuperArmor` | character | `true` while it cannot be stunned or knocked down. `Stun`, `Ragdoll` and `Knockback` check it | the skill |
-| `Skill1ReadyAt` | Player | When the skill in slot 1 is ready again, in `Workspace:GetServerTimeNow()` time | `SkillServer` |
+| `RestartPunchChain` | character | `true` after a Volt Rush that stunned someone. `PunchServer` then starts at punch 1 and clears it | `VoltRush`, `PunchServer` |
+| `Skill1ReadyAt`, `Skill2ReadyAt` | Player | When the skill in that slot is ready again, in `Workspace:GetServerTimeNow()` time | `SkillServer` |
 
 ## Config (`CombatConfig.Skills`)
 Chosen by the owner: `WindUp`, `AreaSide`, `PullTime`, `HoldTime`, `ThrowKnockdownTime` and `OthersKnockdownTime`. `Cooldown` and the damage were
@@ -90,8 +119,20 @@ proposed and accepted for now. **Every other value is provisional.**
 | `ShockGrab.OthersLift`, `OthersEndSpeed` | 6, 12 | Studs per second upwards, and backwards when let go |
 | `ShockGrab.ThrowSpin` | 4 | Radians per second, tips thrown targets over |
 | `ShockGrab.BlockedStun` | 0.5 | Seconds the user is stunned when blocked with nobody held |
+| `VoltRush.Cooldown` | 12 | Seconds, from the press |
+| `VoltRush.WindUp` | 0.2 | Seconds from the press to the dash |
+| `VoltRush.Distance` | 25 | Studs. A target's centre can be this far away; the user then stops 3 studs farther |
+| `VoltRush.Speed` | 120 | Studs per second, so the whole distance takes about 0.2 seconds |
+| `VoltRush.Damage` | 6 | |
+| `VoltRush.HitStun` | 1 | Seconds the target is stunned, from the hit |
+| `VoltRush.BehindDistance`, `FrontDistance` | 3, 3 | Studs between the two centres when stopping behind, or in front after a block or at a wall |
+| `VoltRush.BlockedStun` | 0.5 | Seconds the user is stunned when blocked |
+| `VoltRush.HitboxWidth`, `HitboxHeight`, `HitboxReach` | 4, 14, 4 | Studs: width, height, and how far ahead of the user it reaches |
+| `VoltRush.HitboxDrop` | 3 | Studs the centre of the box is below the user's centre |
 
-The red area follows `HitboxDebug.Visible`. If that is turned off, this skill needs another way to show its area during the wind-up.
+For the Volt Rush the owner chose `Cooldown`, `WindUp`, `Distance`, `Damage`, `HitStun` and `BlockedStun` from a proposal.
+
+The red area follows `HitboxDebug.Visible`. If that is turned off, both skills need another way to show their area during the wind-up.
 
 ## Adding the animations
 Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedStorage.Animations.Skills.ShockGrab`. No code change is needed.
@@ -102,6 +143,9 @@ Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedSt
 | `Held` | target | Looped, for the same time |
 | `Throw` | user | Once, at the moment of the throw. The user can already move |
 
+In `ReplicatedStorage.Animations.Skills.VoltRush`, both on the user: `Cast` plays once from the press (the dash starts 0.2 seconds in), and `Dash` plays once
+from the start of the dash and is stopped when the user may act again (0.3 to 0.7 seconds).
+
 ## Adding a skill
 1. Add its numbers to `CombatConfig.Skills.<Id>`. `Cooldown` is required.
 2. Create the ModuleScript `ServerScriptService.Combat.Skills.<Id>` with `Run(character, defer, context)`. It may wait, and the user cannot act until it
@@ -111,6 +155,7 @@ Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedSt
    - A skill that stays on calls `context.SetActiveFor(seconds)`, and `context.SetActiveFor(nil)` when it ends early. The HUD slot lights up meanwhile.
    - Rule from the owner: no skill may hold its user in the air. Use `SkillCast.Freeze` to keep the user in place; it lets them fall.
      Anything that must stay near the user has to follow their height, as `grab` in `ShockGrab` does.
+   - A skill that lets the user go on punching after a full chain sets the attribute `RestartPunchChain` on them when it hits.
 3. Put it in a slot in `CharacterKits`.
 4. For a new slot, add `ReplicatedStorage.Inputs.CombatContext.Skill<slot>` (bindings `Keyboard` and `Touch`) and `StarterGui.CombatGui.Skill<slot>Button`.
 

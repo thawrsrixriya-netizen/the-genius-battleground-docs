@@ -36,8 +36,9 @@ function SkillCast.WaitWhile(seconds: number, condition: () -> boolean): boolean
 end
 
 -- The user can neither move, turn nor jump. In the air they fall straight down, as gravity is left alone. Ends through defer.
--- Returns where the user faces, as a rotation. Constraints also work on players, who simulate their own body.
-function SkillCast.Freeze(character: Model, defer: Defer): CFrame
+-- Returns where the user faces, as a rotation, and the Attachment that holds the LinearVelocity and AlignOrientation, for a
+-- skill that moves or turns its user. Constraints also work on players, who simulate their own body.
+function SkillCast.Freeze(character: Model, defer: Defer): (CFrame, Attachment)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
 
@@ -70,7 +71,7 @@ function SkillCast.Freeze(character: Model, defer: Defer): CFrame
 		attachment:Destroy()
 		MoveSpeed.Set(humanoid, "Skill", nil)
 	end)
-	return facing
+	return facing, attachment
 end
 
 -- Waits for the wind-up. Returns false as soon as the user loses health, is stunned, is knocked down or dies.

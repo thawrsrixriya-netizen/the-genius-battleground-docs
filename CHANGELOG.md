@@ -9,6 +9,25 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 70): Volt Rush on 2
+- Requested by the owner, who chose it from three proposals: a skill that continues a combo. After 0.2 seconds the user dashes 25 studs ahead through the first enemy, deals 6 damage,
+  stuns it for 1 second without a knockdown and ends up behind it, facing it. 12 seconds of cooldown. A block stops it and stuns the user for 0.5 seconds. Full rules: `systems/skills.md`.
+- **Our choices, not approved yet:** the name; the speed (120 studs per second); a hit restarts the punch chain at punch 1, because otherwise the punch after the skill would already be punch 4;
+  the camera turns with the user after a hit; lying targets are not hit and targets getting up are not stunned, so the combo cannot be repeated endlessly; walls stop the dash;
+  a hit during the wind-up cancels it, as with the Shock Grab.
+- **Scripts added:** `ServerScriptService.Combat.Skills.VoltRush`, `ReplicatedStorage.Client.SkillCamera`.
+- **Scripts changed:** `CombatConfig`, `CharacterKits`, `SkillCast` (`Freeze` also returns its Attachment), `Hitbox` (the function returned by `ShowAttached` takes `true` to remove the box at once),
+  `PunchServer` (restart of the chain). The previous versions are in `ServerStorage.Backups.Combat_v66`.
+- **Config keys added:** everything under `Skills.VoltRush`. **Remote added:** `TurnCamera`. **Attributes added:** `RestartPunchChain` (character), `Skill2ReadyAt` (Player).
+- **Instances added:** `Inputs.CombatContext.Skill2`, `Animations.Skills.VoltRush` (`Cast`, `Dash`, empty ids), `StarterGui.CombatGui.Skill2Button`.
+- **Tested in Play mode (one player and dummies; the `2` key once, otherwise remotes fired by a test script):** 3 punches, `2`, 3 punches, punch 4 with the target stunned the whole time, also with
+  shift lock and a slam at the end; the same combo three times with a simulated mobile connection (about 120 ms ping); a miss; a block from the front; a blocker hit from behind; a hit from a jump; a fall from
+  high up; a wall in front of and behind the target; two targets in a row; a hit during the wind-up; a lying target and one getting up; 9 damage in lightning mode, which then ended; the HUD slot.
+  Some of these ran before the last edits, which changed the hitbox height, how long the server waits for the user to arrive (at most 0.5 seconds) and how long the user passes through others.
+- **Not tested:** player against player, a moving target, the uppercut as the end of the combo, being stunned during the dash, two attackers, uneven ground, the touch button, a live (published) server.
+- **Note:** versions 67 to 69 appeared during this work without a save by us.
+- **Impact:** animation slots `Animations.Skills.VoltRush.Cast` and `Dash` (R6, on the user). A skill that should let a combo go on sets `RestartPunchChain` (`systems/skills.md`).
+
 ## 2026-12-25 (place version 66): Skills used in the air let the user fall
 - Requested by the owner: whatever skill is pressed in the air, the user must come down to the ground instead of being held in the air. Applies to the Shock Grab (`1`),
   lightning mode (`R`) and every later skill that uses `SkillCast.Freeze`.

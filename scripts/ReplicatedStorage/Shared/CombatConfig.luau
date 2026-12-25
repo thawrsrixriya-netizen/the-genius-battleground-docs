@@ -148,6 +148,25 @@ return {
 			BlockedStun = 0.5, -- seconds the user is stunned when it was blocked and nobody is held
 		},
 
+		-- Tesla, slot 2: dashes through the first enemy ahead and ends up behind it, facing it
+		VoltRush = {
+			Cooldown = 12, -- seconds, from the press, also when it hits nobody or is interrupted
+			WindUp = 0.2, -- seconds the path is shown before the dash. Being hit during it cancels the skill
+			Distance = 25, -- studs; also how far away a target can be
+			Speed = 120, -- studs per second
+
+			Damage = 6,
+			HitStun = 1, -- seconds the target is stunned, from the moment the dash reaches it. No knockdown
+			BehindDistance = 3, -- studs behind the target's centre where the user stops
+			FrontDistance = 3, -- studs in front of it, after a block or when a wall leaves no room behind it
+			BlockedStun = 0.5, -- seconds the user is stunned when it was blocked
+
+			HitboxWidth = 4, -- studs
+			HitboxHeight = 14, -- studs. Tall, to reach the ground from the top of a jump
+			HitboxDrop = 3, -- studs the centre of the box is below the user's centre
+			HitboxReach = 4, -- studs ahead of the user's centre
+		},
+
 		-- Tesla, slot R: a mode that makes the user stronger for a while
 		LightningMode = {
 			Cooldown = 25, -- seconds, from the end of the mode, or from the hit that cancels the wind-up

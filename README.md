@@ -18,7 +18,7 @@ for any AI assistant or developer working on the game. It is separate from every
 - `.github/ISSUE_TEMPLATE/change-report.md`: template for reporting a big change made by someone else
 
 ## Current state
-- Latest documented place version: 66 (2026-12-25).
+- Latest documented place version: 70 (2026-12-25).
 - Genre: open-arena PvP battlegrounds, free-for-all, no rounds.
 - Body type: R6 for every character, both players and dummies. Make animations for R6.
 - Built so far: R6 player spawning (`systems/player-spawning.md`), three training dummies (plain, blocking, blocking with a counter punch that knocks down) and a shared damage function that supports decimals (`systems/training-dummy.md`).
@@ -28,9 +28,9 @@ for any AI assistant or developer working on the game. It is separate from every
 - Dash: forward with a punch, back, left and right, steered with the camera (`systems/dash.md`). No animations yet, and only partly tested.
 - Escape dash: a dash pressed while knocked down, with its own 30-second cooldown that gets shorter as the player is hit (`systems/dash.md`).
 - Block: hold `F` to stop attacks from the front and stun the attacker (`systems/block.md`). No animation yet; a blue shield shows it.
-- Skills: slot 1 (`1`) is the Shock Grab, which pulls everyone in a square ahead, shocks the nearest and throws them behind the user (`systems/skills.md`). Every player has it, because there is no character selection yet. A skill used in the air lets its user fall to the ground. No animations yet.
+- Skills: slot 1 (`1`) is the Shock Grab, which pulls everyone in a square ahead, shocks the nearest and throws them behind the user. Slot 2 (`2`) is the Volt Rush, a dash through the first enemy ahead that stuns it so a combo can go on (`systems/skills.md`). Every player has both, because there is no character selection yet. A skill used in the air lets its user fall to the ground. No animations yet.
 - Lightning mode: `R` gives 20 seconds of invisible long side and back dashes, stronger punches, one stronger skill, a wider block and one automatic dodge (`systems/lightning-mode.md`). Every player has it. No animation or effects yet.
 - Run mode (`Ctrl`, 24 instead of 16 studs per second) and shift lock (`Shift`), both on/off presses (`systems/movement.md`). A dash while walking and every escape dash also turn run mode on. Keyboard and mouse only for now. No run animation yet.
-- Combat HUD: dash cooldown icons, four skill slots, an `R` slot and an ultimate bar (`systems/combat-hud.md`). The dash icons, skill slot 1 and the `R` slot show real values; the rest are placeholders.
+- Combat HUD: dash cooldown icons, four skill slots, an `R` slot and an ultimate bar (`systems/combat-hud.md`). The dash icons, skill slots 1 and 2 and the `R` slot show real values; the rest are placeholders.
 - Maximum health is 100 for now.
-- Not built yet: punch, slam, uppercut, dash, block, run and skill animations, lightning mode effects, skill slots 2 to 4, ultimates, playable characters, money, kills and emotes.
+- Not built yet: punch, slam, uppercut, dash, block, run and skill animations, lightning mode effects, skill slots 3 and 4, ultimates, playable characters, money, kills and emotes.

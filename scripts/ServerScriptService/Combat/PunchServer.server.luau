@@ -83,8 +83,10 @@ local function punch(player: Player, state: PunchState)
 	end
 
 	local now = os.clock()
-	if now - state.startedAt > config.ChainReset then
+	-- A skill that continues a combo sets RestartPunchChain when it hits
+	if now - state.startedAt > config.ChainReset or character:GetAttribute("RestartPunchChain") then
 		state.step = 0
+		character:SetAttribute("RestartPunchChain", nil)
 	end
 	local step = state.step % lastStep + 1
 	state.step = step

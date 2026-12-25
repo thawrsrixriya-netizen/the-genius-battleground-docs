@@ -31,8 +31,9 @@ local function newBox(cframe: CFrame, size: Vector3): Part
 	return box
 end
 
--- Shows a red box that follows the root, for attacks that check many times. Returns a function that ends it.
-function Hitbox.ShowAttached(root: BasePart, offset: CFrame, size: Vector3): () -> ()
+-- Shows a red box that follows the root, for attacks that check many times. Returns a function that ends it;
+-- pass it true to remove the box at once, for an attacker who moves on.
+function Hitbox.ShowAttached(root: BasePart, offset: CFrame, size: Vector3): (atOnce: boolean?) -> ()
 	if not CombatConfig.HitboxDebug.Visible then
 		return function() end
 	end
@@ -45,8 +46,8 @@ function Hitbox.ShowAttached(root: BasePart, offset: CFrame, size: Vector3): () 
 	weld.C0 = offset
 	weld.Parent = box
 	box.Anchored = false
-	return function()
-		Debris:AddItem(box, CombatConfig.HitboxDebug.ShowTime)
+	return function(atOnce: boolean?)
+		Debris:AddItem(box, if atOnce then 0 else CombatConfig.HitboxDebug.ShowTime)
 	end
 end
 

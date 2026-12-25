@@ -3,8 +3,8 @@
 ## Purpose
 Shows the cooldowns, the ultimate bar and the skill slots at the bottom centre of the screen. Display only: it decides no gameplay.
 
-**Works now:** the dash cooldown icons, skill slot 1 (`skills.md`) and the `R` slot (`lightning-mode.md`).
-**Placeholders:** skill slots 2 to 4 and the ultimate bar. They stay empty, and no keys are bound to them. The slots themselves cannot be tapped;
+**Works now:** the dash cooldown icons, skill slots 1 and 2 (`skills.md`) and the `R` slot (`lightning-mode.md`).
+**Placeholders:** skill slots 3 and 4 and the ultimate bar. They stay empty, and no keys are bound to them. The slots themselves cannot be tapped;
 on touch a skill has its own button in `StarterGui.CombatGui`.
 
 ## Layout

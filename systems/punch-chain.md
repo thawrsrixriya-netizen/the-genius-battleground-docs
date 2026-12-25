@@ -22,6 +22,7 @@ There are no animations yet. Each hitbox is drawn as a see-through red box so ti
 Details:
 - A punch into the front of a blocker (except a slam) does nothing to it and stuns the attacker. A blocking player cannot punch. See `block.md`.
 - A missed punch still counts as a step of the chain.
+- After a Volt Rush that stunned someone, the next punch is punch 1 (attribute `RestartPunchChain`, `skills.md`).
 - A press up to `BufferTime` too early is kept and used as soon as the next punch is allowed. Earlier presses are ignored.
 - Being stunned or dying during `HitDelay` cancels the punch.
 - The attacker walks at `WalkSpeedMultiplier` of normal speed for `SlowTime` after the start of each punch, hit or miss.
@@ -44,7 +45,7 @@ The newest press before punch 4 decides, so a button released up to about 0.2 se
 
 ## Slam (punches 1 to 3, release, jump, punch)
 Punch 4 thrown while the attacker is in the air drives the target into the ground where it stands, instead of launching it.
-It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal punch 4). Only another slam or a skill can hit it meanwhile.
+It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal punch 4). Only another slam or the Shock Grab can hit it meanwhile.
 - **When:** the attacker must be in the air (jumping or falling) when the button is pressed. Punches 1 to 3 in the air stay normal punches.
   If the press comes too early and waits for the chain, a second press after jumping also makes it a slam.
 - **Server check:** the client's boolean is not enough. The server must also see the attacker off the ground, or more than 0.5 studs higher
@@ -121,7 +122,7 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 | `Punch.KnockbackLift` | 10 | Studs per second upwards |
 | `Punch.KnockbackTime` | 0.2 | Seconds the push lasts. The target lands about 15 studs away |
 | `Punch.KnockbackSpin` | 2.5 | Radians per second, tips the target over during the push |
-| `Punch.KnockdownTime` | 1.5 | Seconds from the hit until the target stands up. It is stunned for the same time, and only a slam or a skill can hit it |
+| `Punch.KnockdownTime` | 1.5 | Seconds from the hit until the target stands up. It is stunned for the same time, and only a slam or the Shock Grab can hit it |
 | `Punch.GetUpTime` | 0.5 | Seconds after standing up in which hits deal damage but do not stun or knock back. The slam ignores this |
 | `Punch.Slam.Damage` | 4 | Damage of the slam, instead of the last entry of `Punch.Damage` |
 | `Punch.Slam.KnockdownTime` | 2 | Seconds from the hit until the target stands up |

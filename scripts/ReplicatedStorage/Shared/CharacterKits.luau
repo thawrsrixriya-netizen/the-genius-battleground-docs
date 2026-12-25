@@ -11,6 +11,7 @@ export type Kit = { [string]: Skill } -- slot "1" to "4" or "R"
 local KITS: { [string]: Kit } = {
 	Tesla = {
 		["1"] = { Id = "ShockGrab", DisplayName = "Shock Grab" },
+		["2"] = { Id = "VoltRush", DisplayName = "Volt Rush" },
 		["R"] = { Id = "LightningMode", DisplayName = "Lightning" },
 	},
 }
