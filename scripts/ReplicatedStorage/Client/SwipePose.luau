@@ -1,6 +1,6 @@
 --!strict
--- The body during a normal punch: a swipe with the right hand. Looks only, on every client, for players and dummies.
--- SwipeEffect starts a swipe and draws the claw marks. MovementAnimation and TGBStandingIdle, which write the same joints,
+-- The body during a normal punch, or a backhand: a swipe with the right hand. Looks only, on every client, for players and dummies.
+-- SwipeEffect starts a swipe and draws the claw marks, BackhandEffect does it for the backhand. MovementAnimation and TGBStandingIdle, which write the same joints,
 -- each call Restore before and Update after they write. So the swipe lies on top of both, in whatever order they run:
 -- legs and left arm go on walking or standing, only the right arm, the torso and the head change.
 -- The values to change are the attributes in ReplicatedStorage.Effects.Swipe.
@@ -25,9 +25,11 @@ type Joint = {
 	base: CFrame, -- Transform without the swipe
 	written: CFrame?, -- Transform with it, only during the frame
 }
-type Swing = {
+export type Swing = {
+	source: Instance, -- its attributes are used first, then those in Effects.Swipe
 	startedAt: number,
 	cancelledAt: number?,
+	stunnableAt: number, -- a stun before this time does not end the swipe
 	angle: number, -- radians, direction of the swipe, see GetAngle
 	joints: { [string]: Joint },
 	humanoid: Humanoid,
@@ -53,6 +55,10 @@ local function read(name: string, default: number): number
 	return SwipePose.Read(settings, name, default)
 end
 
+local function readFrom(source: Instance, name: string, default: number): number
+	return SwipePose.Read(source, name, read(name, default))
+end
+
 -- The attributes of one punch: ReplicatedStorage.Effects.Swipe.Swipe<step>
 function SwipePose.GetSettings(step: number): Instance
 	return settings:FindFirstChild("Swipe" .. step) or settings
@@ -64,13 +70,19 @@ function SwipePose.GetAngle(step: number): number
 	return math.rad(SwipePose.Read(SwipePose.GetSettings(step), "Angle", 45))
 end
 
-function SwipePose.GetWindUp(): number
-	return math.max(read("WindUp", 0.06), 0.01)
+function SwipePose.GetWindUp(source: Instance?): number
+	return math.max(readFrom(source or settings, "WindUp", 0.06), 0.01)
+end
+
+-- Seconds from the start until the hand has arrived
+function SwipePose.GetSwingEnd(source: Instance?): number
+	return SwipePose.GetWindUp(source) + math.max(readFrom(source or settings, "SwingTime", 0.1), 0.01)
 end
 
 -- How far the hand has travelled, 0 to 1, at a time in seconds since the start
-function SwipePose.GetProgress(time: number): number
-	local x = math.clamp((time - SwipePose.GetWindUp()) / math.max(read("SwingTime", 0.1), 0.01), 0, 1)
+function SwipePose.GetProgress(time: number, source: Instance?): number
+	local windUp = SwipePose.GetWindUp(source)
+	local x = math.clamp((time - windUp) / (SwipePose.GetSwingEnd(source) - windUp), 0, 1)
 	return 1 - (1 - x) ^ 2
 end
 
@@ -83,12 +95,12 @@ local function mix(from: number, to: number, alpha: number): number
 	return from + (to - from) * alpha
 end
 
-local function isInterrupted(character: Model, humanoid: Humanoid): boolean
-	if humanoid.Health <= 0 then
+local function isInterrupted(character: Model, swing: Swing, now: number): boolean
+	if swing.humanoid.Health <= 0 then
 		return true
 	end
 	for _, name in INTERRUPTS do
-		if character:GetAttribute(name) then
+		if character:GetAttribute(name) and (name ~= "Stunned" or now >= swing.stunnableAt) then
 			return true
 		end
 	end
@@ -111,9 +123,18 @@ end
 -- Starts the swipe of punch 1 to 4. Does nothing for a punch that has a real animation.
 function SwipePose.Start(character: Model, step: number)
 	local animation = animations:FindFirstChild("Punch" .. step)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or animation and animation:IsA("Animation") and animation.AnimationId ~= "" then
+	if animation and animation:IsA("Animation") and animation.AnimationId ~= "" then
 		return
+	end
+	SwipePose.StartFrom(character, settings, SwipePose.GetAngle(step))
+end
+
+-- Starts a swipe with the values of another folder. angle: radians, see GetAngle. Returns nil for a character that is not complete.
+-- finishes: a stun does not end it before the hand has arrived. For an attack whose block stuns the attacker in the middle of it
+function SwipePose.StartFrom(character: Model, source: Instance, angle: number, finishes: boolean?): Swing?
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return nil
 	end
 	local root, torso = character:FindFirstChild("HumanoidRootPart"), character:FindFirstChild("Torso")
 	local joints: { [string]: Joint } = {}
@@ -121,7 +142,7 @@ function SwipePose.Start(character: Model, step: number)
 		local parent = if name == "RootJoint" then root else torso
 		local motor = parent and parent:FindFirstChild(name)
 		if not motor or not motor:IsA("Motor6D") then
-			return
+			return nil
 		end
 		joints[name] = { motor = motor, base = motor.Transform, written = nil }
 	end
@@ -131,10 +152,13 @@ function SwipePose.Start(character: Model, step: number)
 		restore(last)
 	end
 	local goesOn = last ~= nil and last.weight > 0.3
-	swings[character] = {
-		startedAt = os.clock(),
+	local now = os.clock()
+	local swing: Swing = {
+		source = source,
+		startedAt = now,
+		stunnableAt = if finishes then now + SwipePose.GetSwingEnd(source) else now,
 		cancelledAt = nil,
-		angle = SwipePose.GetAngle(step),
+		angle = angle,
 		joints = joints,
 		humanoid = humanoid,
 		fromArm = if goesOn then last.arm else nil,
@@ -145,6 +169,8 @@ function SwipePose.Start(character: Model, step: number)
 		lean = 0,
 		weight = 0,
 	}
+	swings[character] = swing
+	return swing
 end
 
 -- True until the arm is back. It does not block anything.
@@ -155,14 +181,15 @@ end
 
 -- Returns false when the swipe is over
 local function advance(swing: Swing, now: number): boolean
+	local source = swing.source
 	local time = now - swing.startedAt
-	local windUp = SwipePose.GetWindUp()
-	local swingEnd = windUp + math.max(read("SwingTime", 0.1), 0.01)
-	local holdEnd = swingEnd + math.max(read("HoldTime", 0.08), 0)
-	local returnTime = math.max(read("ReturnTime", 0.16), 0.01)
-	local reach = math.rad(read("ArmAngle", 60))
-	local twist = math.rad(read("Twist", 32)) * math.cos(swing.angle)
-	local lean = math.rad(read("Lean", 14)) * math.sin(swing.angle)
+	local windUp = SwipePose.GetWindUp(source)
+	local swingEnd = SwipePose.GetSwingEnd(source)
+	local holdEnd = swingEnd + math.max(readFrom(source, "HoldTime", 0.08), 0)
+	local returnTime = math.max(readFrom(source, "ReturnTime", 0.16), 0.01)
+	local reach = math.rad(readFrom(source, "ArmAngle", 60))
+	local twist = math.rad(readFrom(source, "Twist", 32)) * math.cos(swing.angle)
+	local lean = math.rad(readFrom(source, "Lean", 14)) * math.sin(swing.angle)
 
 	-- The arm turns in one plane, from one side of the front to the other
 	local axis = Vector3.new(0, 0, -1):Cross(Vector3.new(-math.cos(swing.angle), -math.sin(swing.angle), 0))
@@ -179,7 +206,7 @@ local function advance(swing: Swing, now: number): boolean
 		swing.weight = if swing.fromArm then 1 else alpha
 	else
 		-- After the swing the hand drifts on a little, so the arm does not freeze
-		local progress = SwipePose.GetProgress(time) + 0.08 * math.clamp((time - swingEnd) / (holdEnd - swingEnd + returnTime), 0, 1)
+		local progress = SwipePose.GetProgress(time, source) + 0.08 * math.clamp((time - swingEnd) / (holdEnd - swingEnd + returnTime), 0, 1)
 		swing.arm = armAt(mix(-reach, reach, progress))
 		swing.twist = mix(-twist, twist, progress)
 		swing.lean = mix(-lean * 0.5, lean, progress)
@@ -236,7 +263,7 @@ function SwipePose.Update()
 			swings[character] = nil
 			continue
 		end
-		if not swing.cancelledAt and isInterrupted(character, swing.humanoid) then
+		if not swing.cancelledAt and isInterrupted(character, swing, now) then
 			swing.cancelledAt = now
 		end
 		if advance(swing, now) then

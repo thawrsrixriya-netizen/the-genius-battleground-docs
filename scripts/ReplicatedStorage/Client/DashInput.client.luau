@@ -18,6 +18,8 @@ local blockAction = ReplicatedStorage:WaitForChild("Inputs"):WaitForChild("Comba
 local dashRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Dash") :: RemoteEvent
 local escapeRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EscapeDash") :: RemoteEvent
 local poseRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DashPose") :: UnreliableRemoteEvent
+local backhandRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Backhand") :: RemoteEvent
+local backhandSettings = ReplicatedStorage:WaitForChild("Effects"):WaitForChild("Backhand")
 local animations = ReplicatedStorage:WaitForChild("Animations"):WaitForChild("Dash")
 local player = Players.LocalPlayer :: Player
 
@@ -26,6 +28,7 @@ local CATCH_HEIGHT = 5 -- studs; a target farther above or below is ignored
 local MISS_STUN_WAIT = 0.5 -- seconds to wait for the server's answer after a missed forward dash
 local STAND_WAIT = 0.5 -- seconds to wait until this character is on its feet after the server allows an escape dash
 local MIN_BRAKE_SPEED = 8 -- studs per second, so braking always ends
+local HIT_REACH = 1 -- studs before the place where the attacker stops at which the server's hitbox already touches the target
 
 type Direction = "Forward" | "Back" | "Left" | "Right"
 
@@ -160,7 +163,8 @@ local function brake(
 	yaw: number,
 	punchAt: number,
 	push: LinearVelocity,
-	turn: AlignOrientation
+	turn: AlignOrientation,
+	reveal: ((secondsToHit: number) -> ())?
 )
 	local heading = CFrame.fromOrientation(0, yaw, 0).LookVector
 	local turnRate = math.rad(config.Forward.TurnRate)
@@ -176,6 +180,12 @@ local function brake(
 			local difference = (wanted - yaw + math.pi) % (2 * math.pi) - math.pi
 			yaw += math.clamp(difference, -turnRate * dt, turnRate * dt)
 			turn.CFrame = CFrame.fromOrientation(0, yaw, 0)
+		end
+
+		if reveal then
+			-- Braking takes the square root of the way that is left, so this is the time until the hitbox touches the target
+			local shareLeft = if slide > 0 then math.sqrt(remaining / slide) - math.sqrt(math.min(HIT_REACH / slide, 1)) else 0
+			reveal(math.max(2 * slide / speed * shareLeft, punchAt - os.clock()))
 		end
 
 		local step = 0
@@ -194,13 +204,15 @@ end
 
 -- Moves the character until the distance is covered. Turning the camera turns the character and bends the path.
 -- Returns true when a forward dash locked on to a target or hit someone. An escape dash only moves: no lock, no punch.
+-- reveal, only for a forward dash in lightning mode: told again and again how long it is until the hit or the end of the dash.
 local function move(
 	character: Model,
 	humanoid: Humanoid,
 	root: BasePart,
 	direction: Direction,
 	settings: DashSettings,
-	isEscape: boolean
+	isEscape: boolean,
+	reveal: ((secondsToHit: number) -> ())?
 ): boolean
 	local isForward = direction == "Forward" and not isEscape
 	-- Full speed, chosen so that the dash takes Duration even though a forward dash slows down at the end
@@ -273,6 +285,15 @@ local function move(
 				local share = config.EndSpeed ^ 2 + (1 - config.EndSpeed ^ 2) * remaining / slowDistance
 				speed = fullSpeed * math.sqrt(share)
 			end
+			if reveal then
+				local secondsLeft = remaining / speed
+				if found then
+					-- A target that was close at the start: the body stops at it, and the punch comes at LaunchDelay
+					local arrival = math.max(distance - HIT_REACH, 0) / speed
+					secondsLeft = math.min(secondsLeft, math.max(arrival, startedAt + config.LaunchDelay - os.clock()))
+				end
+				reveal(secondsLeft)
+			end
 		end
 		local difference = (getCameraYaw() - yaw + math.pi) % (2 * math.pi) - math.pi
 		local dt = RunService.PreSimulation:Wait()
@@ -291,10 +312,14 @@ local function move(
 			track = nil
 		end
 		playAnimation(character, "ForwardHit", false)
-		brake(character, humanoid, root, target, slide, speed, yaw, startedAt + config.ForwardHitDelay, push, turn)
+		brake(character, humanoid, root, target, slide, speed, yaw, startedAt + config.ForwardHitDelay, push, turn, reveal)
 	elseif remaining <= 0 then
 		-- Let the last step be simulated before letting go
 		RunService.PostSimulation:Wait()
+	end
+	-- The hit can come earlier than expected
+	if reveal and (target or hasHit) then
+		reveal(0)
 	end
 
 	attachment:Destroy()
@@ -349,6 +374,28 @@ local function lightningDash(character: Model, humanoid: Humanoid, root: BasePar
 	isDashing = false
 end
 
+-- A forward dash in lightning mode: the same movement and hit, but it looks like a lightning dash. The body comes back just
+-- before the hit, or before the end of a miss, with a backhand (BackhandEffect).
+local function hiddenForwardDash(character: Model, humanoid: Humanoid, root: BasePart): boolean
+	local revealTime: unknown = backhandSettings:GetAttribute("RevealTime")
+	local lead = if type(revealTime) == "number" then revealTime else 0.08
+	local isShown = false
+	local function reveal(secondsToHit: number)
+		if isShown or secondsToHit > lead then
+			return
+		end
+		isShown = true
+		player:SetAttribute("Vanishing", nil)
+		player:SetAttribute("BackhandAt", os.clock()) -- for BackhandEffect
+		backhandRemote:FireServer() -- for the other players
+	end
+	player:SetAttribute("LightningDashAt", os.clock())
+	player:SetAttribute("Vanishing", true) -- for VanishEffect and LightningDashEffect
+	local caught = move(character, humanoid, root, "Forward", config.Forward, false, reveal)
+	player:SetAttribute("Vanishing", nil)
+	return caught
+end
+
 dashAction.Pressed:Connect(function()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -393,9 +440,14 @@ dashAction.Pressed:Connect(function()
 	isDashing = true
 	dashRemote:FireServer(direction)
 	reportUntil = now + config[direction].Duration + config.PoseTail
-	player:SetAttribute("DashVisible", true) -- for DashEffect
-	local caught = move(character, humanoid, root, direction, config[direction], false)
-	player:SetAttribute("DashVisible", nil)
+	local caught
+	if direction == "Forward" and character:GetAttribute("Mode") == "Lightning" then
+		caught = hiddenForwardDash(character, humanoid, root)
+	else
+		player:SetAttribute("DashVisible", true) -- for DashEffect
+		caught = move(character, humanoid, root, direction, config[direction], false)
+		player:SetAttribute("DashVisible", nil)
+	end
 	if direction == "Forward" and not caught then
 		waitForMissStun(character, humanoid)
 	end

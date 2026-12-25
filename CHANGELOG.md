@@ -9,6 +9,18 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 146): lightning and a backhand for the forward dash in lightning mode
+- Requested by the owner: in the `R` mode the forward dash gets the effect of the mode's other dashes, and the attack as the body comes back is a backhand.
+- **Now, only while the mode is on:** the body turns into static, becomes a bolt along the path and comes back through static about 0.05 to 0.2 seconds before the hit is seen. The right hand then sweeps from the left out to the right with strong lightning behind it. No rocks and wind. On a miss the same happens at the end of the dash, and also when the hit is blocked. If the attacker is stunned or knocked down before the body is back, it just reappears, without the backhand. Outside the mode the forward dash is unchanged.
+- **Looks only:** distance, speed, hit time, damage (3.9 in the mode), blocking, the stun after a miss and the cooldown are unchanged. The dash still does not use up one of the 3 lightning dashes. **The hidden attacker can be hit and blocked as before**, unlike in the side and back dashes; opponents see only the bolt.
+- **Our choices, not approved yet:** all values in `ReplicatedStorage.Effects.Backhand`, and the backhand on a miss or a block.
+- **Scripts added:** `ReplicatedStorage.Client.BackhandEffect` (Script, client). **Scripts changed:** `ReplicatedStorage.Client.DashInput`, `DashEffect`, `LightningDashEffect`, `VanishEffect`, `SwipePose` (new `StartFrom` and `GetSwingEnd`; normal punches as before), `ServerScriptService.Combat.DashServer`. The previous versions are in `ServerStorage.Backups.Combat_v144`.
+- **Remote added:** `ReplicatedStorage.Remotes.Backhand` (client to server: the body is back; server to the other clients: the character). **Character attribute added:** `LightningForward` (`"Hidden"`, `"Shown"`, not set outside such a dash; written by `DashServer`). **Player attribute added, own client only:** `BackhandAt`. **Instances added:** `ReplicatedStorage.Effects.Backhand`. **Config keys:** none.
+- **Tested in Play mode (one player, no simulated delay, real keys):** in the mode, hits from 8, 18, 26 and 28 studs (3.9 damage each, seen 0.05 to 0.18 seconds after the body is back), a blocked dash and misses (stun as before), and a forward dash right after a side lightning dash; without the mode, normal dashes with rocks and wind (3 damage) and a held punch combo (3, 3, 4, 4, arm moves as before). A stun in the middle of the dash, set by a test script. One hit looked at frame by frame in a video from behind. No errors, nothing left behind. 722 instances per backhand, longest frame during the dash 24 ms.
+- **Not tested:** what a second player sees (the server's part and the drawing were only tried on their own), simulated delay, a phone, first person, a target that dodges or counters, a forward dash with which the mode ends.
+- **Note:** version 145 was not saved by us.
+- **Impact:** a script that hides or shows characters should also look at `LightningForward`. An animation in `ReplicatedStorage.Animations.Dash.ForwardHit` replaces the movement of the backhand, but starts when the dash locks on, while the body is still hidden in the mode.
+
 ## 2026-12-25 (place version 144): the slam and the uppercut keep their motion and lightning during a dash
 - Reported by the owner with a recording: the fourth punch sometimes had no motion and no lightning.
 - **Cause:** it was a slam pressed in the air during a side dash. `SlamPose` treated every dash as an interruption and ended the slam at once, although its hit still landed. This was so since the slam got its motion (version 137). `UppercutPose` (version 141) had the same rule.

@@ -1,6 +1,6 @@
 --!strict
--- The side and back dashes of lightning mode: the body turns into static like an old TV, becomes a lightning bolt that follows
--- the path, and turns back at the end. Looks only: nothing here touches gameplay.
+-- The dashes of lightning mode: the body turns into static like an old TV, becomes a lightning bolt that follows
+-- the path, and turns back at the end, in a forward dash just before the hit. Looks only: nothing here touches gameplay.
 -- What it looks like is in ReplicatedStorage.Effects.LightningDash: the parts, the light and the attributes there.
 -- The real body is hidden and shown again by VanishEffect. The static is made of separate parts in front of it, so this script
 -- never changes the character.
@@ -350,15 +350,18 @@ local function getDashId(player: Player, character: Model, root: BasePart, dash:
 		-- Set by DashInput, so it does not wait for the network
 		return if player:GetAttribute("Vanishing") == true then player:GetAttribute("LightningDashAt") else nil
 	end
+	if character:GetAttribute("LightningForward") == "Hidden" then
+		return "Forward"
+	end
 	local vanished = character:GetAttribute("Vanished") == true
 	local direction = character:GetAttribute("Dashing")
 	-- Skills make a character vanish too, but do not set Dashing
 	local isStart = vanished and (direction == "Back" or direction == "Left" or direction == "Right")
-	-- VanishEffect keeps the body hidden a little longer, until it has arrived on this screen
-	if isStart or dash and (vanished or root.LocalTransparencyModifier >= 1) then
+	if isStart then
 		return character:GetAttribute("ModeDashesLeft") or 0
 	end
-	return nil
+	-- VanishEffect keeps the body hidden a little longer, until it has arrived on this screen
+	return if dash and (vanished or root.LocalTransparencyModifier >= 1) then dash.id else nil
 end
 
 local function endDash(player: Player, dash: Dash, now: number)

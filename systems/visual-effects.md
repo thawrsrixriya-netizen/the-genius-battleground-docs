@@ -86,7 +86,7 @@ Everything is in `ReplicatedStorage.Effects.Dash`. Changes apply the next time P
 All values are provisional.
 
 ## How it works
-`ReplicatedStorage.Client.DashEffect` runs on every client and draws the effect for every player it sees. There is no remote.
+`ReplicatedStorage.Client.DashEffect` runs on every client and draws the effect for every player it sees. 
 - **This player:** `DashInput` sets the attribute `DashVisible` on the Player (own client only) while a normal or escape dash moves the character, so the effect starts at once.
 - **Other players:** it reads the character attribute `Dashing`, set by the server. Positions arrive later than attributes, so it draws only while the character moves faster than 28 studs per second, up to 0.3 seconds after `Dashing` ends.
 - Rocks are placed by the distance covered, so a dash that is cut short has fewer of them. They are anchored, touch nothing, and no hitbox or raycast finds them.
@@ -99,7 +99,7 @@ There are no rocks where the ground is more than 4.5 studs below the character's
 
 # Lightning dash: static and lightning
 
-The side and back dashes of lightning mode (`lightning-mode.md`). Start: the body turns into static like an old TV and collapses into a line. During the dash: a bolt follows the path of the hidden body. End: static covers the body and thins out.
+The dashes of lightning mode (`lightning-mode.md`). The forward dash ends with a backhand, see the next section. Start: the body turns into static like an old TV and collapses into a line. During the dash: a bolt follows the path of the hidden body. End: static covers the body and thins out.
 
 ## Changing the look in Studio (no code)
 Everything is in `ReplicatedStorage.Effects.LightningDash`. Changes apply the next time Play starts.
@@ -128,10 +128,37 @@ All values are provisional.
 ## How it works
 `ReplicatedStorage.Client.LightningDashEffect` runs on every client. There is no remote.
 - **This player:** the Player attributes `Vanishing` and `LightningDashAt`, set by `DashInput`, so it starts at once.
-- **Other players:** the character attributes `Vanished` together with `Dashing`. `ModeDashesLeft` tells two dashes in a row apart. It ends when `VanishEffect` shows the body again.
+- **Other players:** the character attributes `Vanished` together with `Dashing`. `ModeDashesLeft` tells two dashes in a row apart. For the forward dash: `LightningForward` is `"Hidden"`. It ends when `VanishEffect` shows the body again.
 - `VanishEffect` still hides and shows the real body. The static is made of separate parts placed over it, so this script never changes the character.
 - The static does not delay the dash: at the start it stays behind where the body was; at the end the body can already be hit.
 - At most 10 bolts and 600 pixels are on screen at once, and nothing more than 200 studs from the camera is drawn.
+
+# Forward dash in lightning mode: backhand
+
+While lightning mode is on, the forward dash looks like a lightning dash (section above) instead of having rocks and wind. Just before the hit the body comes back and the right hand sweeps from the left out to the right, back of the hand first, with strong lightning behind it. Looks only: the hidden attacker can still be hit.
+
+## Changing the look in Studio (no code)
+Everything is in `ReplicatedStorage.Effects.Backhand`: the parts `Bolt` and `Glow`, the PointLight `Light` and these attributes. Changes apply the next time Play starts.
+
+| Attribute of `Backhand` | Value | Meaning |
+|---|---|---|
+| `RevealTime` | 0.08 | Seconds before the expected hit, or before the end of a miss, at which the body comes back. Higher: opponents see the attacker earlier |
+| `Angle` | 184 | Direction of the hand in degrees, as in `Swipe`: 180 is left to right, more also goes up |
+| `ArmAngle`, `Twist`, `Lean` | 85, 50, 14 | Degrees: how far the arm swings to each side, how far the body turns with it, how far it leans |
+| `WindUp`, `SwingTime`, `HoldTime`, `ReturnTime` | 0.08, 0.18, 0.12, 0.2 | Seconds of each part of the movement |
+| `ClawCount`, `ClawSpacing`, `ClawWidth`, `GlowWidth`, `Jitter`, `Gaps`, `Size` | 6, 0.75, 0.22, 0.64, 0.42, 0.07, 1.15 | The bolts behind the hand, as in `SlamSwipe` |
+| `BranchCount`, `ArcCount`, `ArcSpread`, `ArcLength`, `HandArcCount` | 16, 28, 3.4, 2.8, 10 | Forks and small lightning |
+| `StrikeCount`, `StrikeLength` | 9, 4.2 | Long lightning |
+| `FadeTime` | 0.4 | Seconds until the lightning is gone |
+
+All values are provisional.
+
+## How it works
+1. `DashInput` keeps the movement of the normal forward dash. It estimates the time to the hit, and at `RevealTime` ends `Vanishing`, sets the Player attribute `BackhandAt` and fires `ReplicatedStorage.Remotes.Backhand`.
+2. `DashServer` sets the character attribute `LightningForward` to `"Hidden"` at the start and `"Shown"` at that remote, and passes the remote on to the other players, once per dash. It does not set `Vanished`, because that would make the attacker impossible to hit.
+3. `BackhandEffect` moves the body with `SwipePose.StartFrom` and draws with `HandLightning`. A stun does not cut the sweep short before the hand has arrived, because a block or a miss stuns the attacker right then. A knockdown does.
+
+The expected hit is only an estimate: a target that moves can be hit a little earlier or later than the hand passes.
 
 # Normal punch: swipe with electric claws
 
@@ -326,7 +353,7 @@ The motion ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed
 **Real animation:** put an id into `ReplicatedStorage.Animations.Punch.Uppercut`. The scripted motion is then off and the lightning follows the hand of the animation, from 0.03 seconds after the start until `SwingDelay` + `SwingTime`.
 
 ## Lightning behind a hand for another attack
-Client scripts can call `HandLightning.Start` with a table: `Name`, `Arm`, `Root`, `Settings` and `Fallback` (effect folders like `SlamSwipe`), `GetPhase` (returns `"Before"`, `"Draw"` or `"After"`) and, if needed, `GetCutAt` and `MaxTurn`. `SlamEffect` and `UppercutEffect` are examples. The slam and the uppercut share its limit of 6 effects on screen at once.
+Client scripts can call `HandLightning.Start` with a table: `Name`, `Arm`, `Root`, `Settings` and `Fallback` (effect folders like `SlamSwipe`), `GetPhase` (returns `"Before"`, `"Draw"` or `"After"`) and, if needed, `GetCutAt` and `MaxTurn`. `SlamEffect` and `UppercutEffect` are examples. The slam, the uppercut and the backhand share its limit of 6 effects on screen at once.
 
 # Lightning mode: electricity on the arms and legs
 

@@ -3,6 +3,7 @@
 -- Other players: the character attribute Vanished, set by the server. This player: the Player attribute Vanishing, set by
 -- DashInput, so it does not wait for the network. In the dash of a skill the server moves this player, so there the character
 -- attribute SkillHidden is right: it arrives together with the movement.
+-- The forward dash in lightning mode only looks invisible: it can be hit, so it has LightningForward instead of Vanished.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -31,6 +32,9 @@ end
 local function isVanished(player: Player, character: Model): boolean
 	if player == localPlayer then
 		return player:GetAttribute("Vanishing") == true or character:GetAttribute("SkillHidden") == true
+	end
+	if character:GetAttribute("LightningForward") == "Hidden" then
+		return true
 	end
 	-- SkillShown: visible again, although still impossible to hit
 	return character:GetAttribute("Vanished") == true and character:GetAttribute("SkillShown") ~= true

@@ -3,7 +3,7 @@
 ## Purpose
 Tesla's special on `R`. For a short time the user has stronger side and back dashes, stronger punches, one stronger skill, a wider block and
 one automatic dodge. There is no character selection yet, so **every player has it**. No animation yet.
-While it is on, electricity crawls over the arms and legs, normal punches have a stronger swipe effect, and the side and back dashes have static and lightning (`visual-effects.md`). Nothing shows yet at the press. "Lightning" on the HUD is a working name.
+While it is on, electricity crawls over the arms and legs, normal punches have a stronger swipe effect, and all dashes have static and lightning, the forward dash also a backhand (`visual-effects.md`). Nothing shows yet at the press. "Lightning" on the HUD is a working name.
 
 ## Turning it on
 `R`, or the on-screen `R` button left of the `1` button (shown only while `PreferredInput` is `Touch`). No gamepad binding yet.
@@ -18,7 +18,7 @@ hit check or a dash is over is kept. Pressing `R` again does not turn it off. Th
 | Part | Rule | Ends the mode |
 |---|---|---|
 | Side and back dashes | 50% farther at 1.5 times the speed, invisible, cannot be hit. Up to 3, at least 0.4 seconds apart | With the third |
-| Forward dash | Moves as usual, with the usual cooldown. Its hit counts as a punch, see below | No |
+| Forward dash | Moves as usual, with the usual cooldown. Its hit counts as a punch, see below. It looks invisible until just before the hit, but **can be hit** | No |
 | Punches | 30% more damage for 8 punches that hit someone: punches 1 to 4, slam, uppercut and the forward dash. One punch that hits several targets counts once. Missed, blocked and dodged punches do not count | With the eighth |
 | Skill | The first skill deals 50% more damage | At the press, also when it misses, is blocked or is interrupted |
 | Block | Protects a 30% wider angle: 234 degrees instead of 180 | No |
@@ -48,13 +48,14 @@ Details:
 | `ReplicatedStorage.Client.DashInput` | Script (RunContext Client) | Moves the user in a lightning dash |
 | `ReplicatedStorage.Client.VanishEffect` | Script (RunContext Client) | Hides characters, their faces and names. Looks only |
 | `ReplicatedStorage.Client.LightningDashEffect` | Script (RunContext Client) | Static and lightning of the dashes. Looks only, see `visual-effects.md` |
+| `ReplicatedStorage.Client.BackhandEffect` | Script (RunContext Client) | Backhand at the end of the forward dash. Looks only, see `visual-effects.md` |
 | `ReplicatedStorage.Client.LightningLimbs` | Script (RunContext Client) | Electricity on the arms and legs. Looks only, see `visual-effects.md` |
 | `ServerScriptService.Combat.SkillCast` | ModuleScript | Standing still and the wind-up, shared with the Shock Grab (`skills.md`) |
 | `ReplicatedStorage.Inputs.CombatContext.SkillR` | InputAction | Bindings `Keyboard` (R) and `Touch` |
 | `ReplicatedStorage.Animations.Skills.LightningMode.Activate` | Animation | Empty id |
 | `StarterGui.CombatGui.SkillRButton` | TextButton | Touch button |
 
-**Remote:** `ReplicatedStorage.Remotes.Dash` has a second, optional argument: `true` asks for a lightning dash.
+**Remotes:** `ReplicatedStorage.Remotes.Dash` has a second, optional argument: `true` asks for a lightning dash (side and back only). `ReplicatedStorage.Remotes.Backhand` shows the end of a forward dash to the other players.
 
 **Attributes**
 | Attribute | On | Meaning | Written only by |
@@ -62,9 +63,10 @@ Details:
 | `Mode` | character | `"Lightning"` while the mode is on | `LightningMode` |
 | `ModeDashesLeft` | character | Lightning dashes left. Not set outside the mode | `LightningMode` |
 | `Vanished` | character | `true` while invisible in a lightning dash or a Volt Rush (`skills.md`). `Hitbox` skips such characters | `DashServer`, `VoltRush` |
+| `LightningForward` | character | Forward dash in the mode: `"Hidden"`, then `"Shown"` until the dash is over. Looks only | `DashServer` |
 | `SkillRActiveUntil` | Player | When the mode runs out, in `Workspace:GetServerTimeNow()` time. Not set outside the mode | `SkillServer` |
 | `SkillRReadyAt` | Player | When it can be used again, same kind of time | `SkillServer` |
-| `Vanishing`, `LightningDashAt` | Player, own client only | This player is in a lightning dash; when the last one started | `DashInput` |
+| `Vanishing`, `LightningDashAt` | Player, own client only | This player is hidden in a dash of the mode; when the last one started | `DashInput` |
 
 ## Config (`CombatConfig.Skills.LightningMode`)
 The owner chose `WindUp`, `Duration`, `DashCount`, `DashInterval`, `DashSpeedMultiplier`, `PunchDamageMultiplier`, `PunchCount`, `SkillDamageMultiplier` and `BlockAngleMultiplier`.

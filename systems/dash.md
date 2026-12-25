@@ -101,13 +101,14 @@ Rocks pop up along the path and wind trails behind the character, in normal and 
 | `ReplicatedStorage.Inputs.CombatContext.Dash` | InputAction | Bindings `Keyboard` (Q) and `Touch` |
 | `ReplicatedStorage.Remotes.Dash` | RemoteEvent | Client to server: the direction, and `true` for a lightning dash |
 | `ReplicatedStorage.Remotes.EscapeDash` | RemoteEvent | Client to server: the requested direction. Server to client: the same string, when allowed |
+| `ReplicatedStorage.Remotes.Backhand` | RemoteEvent | Looks of the forward dash in lightning mode (`visual-effects.md`) |
 | `ReplicatedStorage.Remotes.DashPose` | UnreliableRemoteEvent | Client to server, one CFrame, up to 60 times per second |
 | `ReplicatedStorage.Animations.Dash` | Folder | `Forward`, `ForwardHit`, `Back`, `Left`, `Right`, with empty ids |
 | `StarterGui.CombatGui.DashButton` | TextButton | Touch button |
 
 **Attribute** `Dashing` on a character Model: the direction string while dashing, `"Escape"` during an escape dash, otherwise not set. Written only by `DashServer`.
 
-**Attribute** `DashVisible` on the Player, own client only: true while a normal or escape dash moves the character. Written by `DashInput`, read by `DashEffect`.
+**Attribute** `DashVisible` on the Player, own client only: true while a normal or escape dash moves the character, but not in a forward dash of lightning mode. Written by `DashInput`, read by `DashEffect`.
 
 **Attribute** `EscapeReadyAt` on the Player: when the escape dash is ready again, in `Workspace:GetServerTimeNow()` time. Not set before the first use.
 Written only by `EscapeCooldown`. The combat HUD shows it (`combat-hud.md`), as it does the normal dash cooldowns.

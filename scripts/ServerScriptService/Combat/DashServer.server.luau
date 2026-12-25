@@ -23,11 +23,13 @@ local config = CombatConfig.Dash
 local modeConfig = CombatConfig.Skills.LightningMode
 local dashRemote = ReplicatedStorage.Remotes.Dash :: RemoteEvent
 local escapeRemote = ReplicatedStorage.Remotes.EscapeDash :: RemoteEvent
+local backhandRemote = ReplicatedStorage.Remotes.Backhand :: RemoteEvent
 
 type DashState = {
 	mainReadyAt: number, -- when forward and back are ready again (they share one cooldown)
 	sideReadyAt: number, -- when left and right are ready again
 	dashId: number, -- counts dashes, so an old dash never ends a newer one
+	hasBackhand: boolean, -- the last forward dash was in lightning mode and its backhand was not shown yet
 }
 
 local CATCH_UP_TIME = 0.3 -- seconds a lightning dash may stay invisible after its end, until the server sees where it ended
@@ -38,7 +40,7 @@ local states: { [Player]: DashState } = {}
 local function getState(player: Player): DashState
 	local state = states[player]
 	if not state then
-		state = { mainReadyAt = 0, sideReadyAt = 0, dashId = 0 }
+		state = { mainReadyAt = 0, sideReadyAt = 0, dashId = 0, hasBackhand = false }
 		states[player] = state
 	end
 	return state
@@ -221,6 +223,9 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown, is
 
 	state.dashId += 1
 	local dashId = state.dashId
+	-- Looks only: in lightning mode the forward dash is hidden until its hit, but it can be hit as always
+	state.hasBackhand = direction == "Forward" and LightningMode.IsActive(character)
+	character:SetAttribute("LightningForward", if state.hasBackhand then "Hidden" else nil)
 	character:SetAttribute("Dashing", direction)
 	character:SetAttribute("Vanished", nil) -- a lightning dash may still be ending
 	AttackPose.Open(player, (config :: any)[direction].Duration + config.PoseTail + config.CooldownGrace)
@@ -233,6 +238,25 @@ dashRemote.OnServerEvent:Connect(function(player: Player, direction: unknown, is
 	end
 	if state.dashId == dashId then
 		character:SetAttribute("Dashing", nil)
+		character:SetAttribute("LightningForward", nil)
+	end
+end)
+
+-- The body of this player comes back at the end of a forward dash in lightning mode. Looks only: shows it to the others.
+backhandRemote.OnServerEvent:Connect(function(player: Player)
+	local state = getState(player)
+	local character = player.Character
+	if not state.hasBackhand or not character then
+		return
+	end
+	state.hasBackhand = false
+	if character:GetAttribute("LightningForward") then
+		character:SetAttribute("LightningForward", "Shown")
+	end
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			backhandRemote:FireClient(other, character)
+		end
 	end
 end)
 
@@ -254,6 +278,7 @@ escapeRemote.OnServerEvent:Connect(function(player: Player, direction: unknown)
 	-- Set before getting up, so a held block button does not raise the block first
 	character:SetAttribute("Dashing", "Escape")
 	character:SetAttribute("Vanished", nil)
+	character:SetAttribute("LightningForward", nil)
 	Knockback.Recover(character)
 	AttackPose.Open(player, duration + config.PoseTail + config.CooldownGrace)
 	-- The client moves the character once it sees itself standing

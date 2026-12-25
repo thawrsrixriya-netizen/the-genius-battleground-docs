@@ -1,7 +1,7 @@
 --!strict
 -- Rocks that pop up along the path of a dash, and wind that follows the character. Looks only: nothing here touches gameplay.
 -- What it looks like is in ReplicatedStorage.Effects.Dash: the parts, the trails and the attributes there.
--- Normal and escape dashes only. A lightning dash is invisible, and this would give it away.
+-- Normal and escape dashes only. Every dash of lightning mode that hides the body has LightningDashEffect instead.
 -- This player: the Player attribute DashVisible, set by DashInput, so it does not wait for the network.
 -- Other players: the character attribute Dashing, set by the server.
 
@@ -207,7 +207,8 @@ end
 local function updateDash(player: Player, character: Model, root: BasePart, now: number, dt: number)
 	local dash = dashes[player]
 	local active = isDashing(player, character)
-	local isHidden = player ~= localPlayer and character:GetAttribute("Vanished") == true
+	local isLightning = character:GetAttribute("Vanished") == true or character:GetAttribute("LightningForward") ~= nil
+	local isHidden = player ~= localPlayer and isLightning
 	-- Positions of other players arrive later than attributes
 	local inTail = dash ~= nil and player ~= localPlayer and now - dash.lastActiveAt < TAIL_TIME
 	if isHidden or not (active or inTail) or character:GetAttribute("KnockedDown") == true then
