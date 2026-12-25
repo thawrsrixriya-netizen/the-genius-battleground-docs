@@ -21,7 +21,7 @@ local LAND_REACH = 0.35 -- studs above STAND_HEIGHT that already count as landed
 local CROUCH_TIME = 0.09 -- seconds from the turning pose to the landing pose
 local HIT_ANGLE = math.rad(110) -- of the roll: the right arm has come down in front. Up to here the roll is always at its fastest
 -- Any of these on the character ends the slam
-local INTERRUPTS = { "Stunned", "KnockedDown", "Grabbed", "Blocking", "UsingSkill", "Vanished", "Dashing" }
+local INTERRUPTS = { "Stunned", "KnockedDown", "Grabbed", "Blocking", "UsingSkill", "Vanished" }
 local JOINTS = { "RootJoint", "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" }
 
 type Joint = {
@@ -44,6 +44,7 @@ export type Slam = {
 	height: number, -- studs from the feet to the ground
 	landedAt: number?, -- when the feet reached the ground
 	crouchedAt: number?, -- when the body began to go down on the hand
+	keepsInDash: boolean, -- a dash was on during the attack, so it does not end the movement
 	cancelledAt: number?,
 	isOver: boolean,
 }
@@ -113,8 +114,19 @@ local function isInterrupted(slam: Slam): boolean
 			return true
 		end
 	end
-	-- Exists on the own client from the first moment of a dash, before the server's answer
-	return slam.root:FindFirstChild("DashAttachment") ~= nil
+	return false
+end
+
+-- The attack still hits during a dash, so a dash that is on before the attack is over must not hide it. A later one ends the
+-- movement, so that nobody dashes in the last pose
+local function isEndedByDash(slam: Slam, now: number): boolean
+	-- DashAttachment exists on the own client from the first moment of a dash, before the server's answer
+	local isDashing = slam.character:GetAttribute("Dashing") ~= nil or slam.root:FindFirstChild("DashAttachment") ~= nil
+	local isAttackOver = slam.turned >= math.rad(read("AttackAngle", 200))
+	if isDashing and not isAttackOver then
+		slam.keepsInDash = true
+	end
+	return isDashing and not slam.keepsInDash
 end
 
 -- Starts the slam and returns it, so that SlamEffect can follow it. Returns nil for a character that is not complete.
@@ -156,6 +168,7 @@ function SlamPose.Start(character: Model): Slam?
 		height = 0,
 		landedAt = nil,
 		crouchedAt = nil,
+		keepsInDash = false,
 		cancelledAt = nil,
 		isOver = false,
 	}
@@ -288,7 +301,7 @@ function SlamPose.Update()
 			slams[character] = nil
 			continue
 		end
-		if not slam.cancelledAt and isInterrupted(slam) then
+		if not slam.cancelledAt and (isInterrupted(slam) or isEndedByDash(slam, now)) then
 			slam.cancelledAt = now
 		end
 		if not advance(slam, now) then

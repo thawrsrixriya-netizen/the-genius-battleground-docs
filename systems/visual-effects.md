@@ -288,7 +288,7 @@ The motion, only in `SlamSwipe`:
 3. **Lightning:** `ReplicatedStorage.Client.SlamEffect` starts `ReplicatedStorage.Client.HandLightning`, which notes where the right arm is in every frame and draws the bolts along it. They touch nothing, and no hitbox or raycast finds them. At most 6 slams and uppercuts together are on screen at once, none farther than 200 studs from the camera. One slam uses about 500 parts, about 670 in lightning mode.
 4. **Landing:** when the hand is on the ground, `SlamEffect` fires the BindableEvent `ReplicatedStorage.Client.GroundImpact.PlayAt`, which scatters the rocks of `ReplicatedStorage.Effects.SlamLanding` there.
 
-The motion ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill`, `Vanished` or `Dashing`, or dies.
+The motion ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill` or `Vanished`, or dies. A dash ends it only when it starts after the attack is over (the hand has stopped drawing), because the hit still lands during a dash.
 
 **Real animation:** put an id into `ReplicatedStorage.Animations.Punch.Slam`. The scripted motion is then off and the lightning follows the hand of the animation. The lightning and the small rocks still follow the times of the scripted motion.
 
@@ -321,7 +321,7 @@ Everything is in `ReplicatedStorage.Effects.UppercutSwipe`. It has the same part
    Only `Motor6D.Transform` is changed, on the clients. The root part does not turn, so movement, hitboxes and camera do not notice it, and the player is not locked.
 3. **Lightning:** `ReplicatedStorage.Client.UppercutEffect` starts `ReplicatedStorage.Client.HandLightning`, which notes where the right arm is in every frame and draws the bolts along it. Because the arm is very fast here, it also fills in places between two frames.
 
-The motion ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill`, `Vanished` or `Dashing`, or dies.
+The motion ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill` or `Vanished`, or dies. A dash ends it only when it starts after the attack is over (the hand has stopped drawing), because the hit still lands during a dash.
 
 **Real animation:** put an id into `ReplicatedStorage.Animations.Punch.Uppercut`. The scripted motion is then off and the lightning follows the hand of the animation, from 0.03 seconds after the start until `SwingDelay` + `SwingTime`.
 

@@ -21,7 +21,7 @@ local LEG_LENGTH = 2 -- studs from the hip to the sole
 local SOLE_REACH = math.sqrt(LEG_LENGTH ^ 2 + 0.5 ^ 2) -- studs from the hip to the edge of the sole
 local SOLE_ANGLE = math.atan(0.5 / LEG_LENGTH)
 -- Any of these on the character ends the uppercut
-local INTERRUPTS = { "Stunned", "KnockedDown", "Grabbed", "Blocking", "UsingSkill", "Vanished", "Dashing" }
+local INTERRUPTS = { "Stunned", "KnockedDown", "Grabbed", "Blocking", "UsingSkill", "Vanished" }
 local JOINTS = { "RootJoint", "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" }
 
 type Joint = {
@@ -41,6 +41,7 @@ export type Uppercut = {
 	isPosed: boolean, -- false while a real animation plays
 	startedAt: number,
 	handUpAt: number, -- when the right hand has arrived at the top
+	keepsInDash: boolean, -- a dash was on during the attack, so it does not end the movement
 	cancelledAt: number?,
 	isOver: boolean,
 }
@@ -81,8 +82,19 @@ local function isInterrupted(uppercut: Uppercut): boolean
 			return true
 		end
 	end
-	-- Exists on the own client from the first moment of a dash, before the server's answer
-	return uppercut.root:FindFirstChild("DashAttachment") ~= nil
+	return false
+end
+
+-- The attack still hits during a dash, so a dash that is on before the attack is over must not hide it. A later one ends the
+-- movement, so that nobody dashes in the last pose
+local function isEndedByDash(uppercut: Uppercut, now: number): boolean
+	-- DashAttachment exists on the own client from the first moment of a dash, before the server's answer
+	local isDashing = uppercut.character:GetAttribute("Dashing") ~= nil or uppercut.root:FindFirstChild("DashAttachment") ~= nil
+	local isAttackOver = now >= uppercut.handUpAt
+	if isDashing and not isAttackOver then
+		uppercut.keepsInDash = true
+	end
+	return isDashing and not uppercut.keepsInDash
 end
 
 -- Starts the uppercut and returns it, so that UppercutEffect can follow it. Returns nil for a character that is not complete.
@@ -116,6 +128,7 @@ function UppercutPose.Start(character: Model): Uppercut?
 		isPosed = not (animation and animation:IsA("Animation") and animation.AnimationId ~= ""),
 		startedAt = now,
 		handUpAt = now + getSwingEnd(),
+		keepsInDash = false,
 		cancelledAt = nil,
 		isOver = false,
 	}
@@ -223,7 +236,7 @@ function UppercutPose.Update()
 	for character, uppercut in uppercuts do
 		-- SkillPose writes the same joints, and a limp body has none
 		local isTaken = character:GetAttribute("SkillPose") ~= nil or not uppercut.joints["Right Shoulder"].motor.Enabled
-		if not uppercut.cancelledAt and isInterrupted(uppercut) then
+		if not uppercut.cancelledAt and (isInterrupted(uppercut) or isEndedByDash(uppercut, now)) then
 			uppercut.cancelledAt = now
 		end
 		if isTaken or not character:IsDescendantOf(Workspace) or not advance(uppercut, now) then

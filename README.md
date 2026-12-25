@@ -18,7 +18,7 @@ for any AI assistant or developer working on the game. It is separate from every
 - `.github/ISSUE_TEMPLATE/change-report.md`: template for reporting a big change made by someone else
 
 ## Current state
-- Latest documented place version: 142 (2026-12-25).
+- Latest documented place version: 144 (2026-12-25).
 - Genre: open-arena PvP battlegrounds, free-for-all, no rounds.
 - Body type: R6 for every character, both players and dummies. Make animations for R6.
 - Built so far: R6 player spawning (`systems/player-spawning.md`), four training dummies (plain, blocking, blocking with a counter punch that knocks down, attacking) and a shared damage function that supports decimals (`systems/training-dummy.md`).

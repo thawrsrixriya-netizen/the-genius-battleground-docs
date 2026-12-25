@@ -9,6 +9,17 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 144): the slam and the uppercut keep their motion and lightning during a dash
+- Reported by the owner with a recording: the fourth punch sometimes had no motion and no lightning.
+- **Cause:** it was a slam pressed in the air during a side dash. `SlamPose` treated every dash as an interruption and ended the slam at once, although its hit still landed. This was so since the slam got its motion (version 137). `UppercutPose` (version 141) had the same rule.
+- **Now:** a dash that is on, or starts, before the attack is over no longer ends the motion or the lightning. A dash that starts later, for example in the landing pose, still ends the motion.
+- Looks only: damage, hitboxes and times are unchanged. Punches 1 to 3 and the normal punch 4 were not affected.
+- **Scripts changed:** `ReplicatedStorage.Client.SlamPose`, `ReplicatedStorage.Client.UppercutPose`. **Config keys, remotes, attributes:** none. The previous versions are in `ServerStorage.Backups.Combat_v142`.
+- **Tested in Play mode (one player, no simulated delay, no target; presses sent by a test script through the real input actions):** the fault was reproduced first (no lightning in a slam during a side dash, a slam with a side dash right after its start, and a slam during a back dash). After the change all three show the full tilt, roll and lightning. A plain slam, a normal punch 4 with and without a side dash, and an uppercut with and without a dash show theirs too. Still pictures of a slam in a side dash. No errors.
+- **Not tested:** video at real speed, real keys, a second player, simulated delay. The invisible dashes of lightning mode still hide the motion and lightning of punches, because the attacker is invisible.
+- **Note:** version 143 was not saved by us.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 142): the uppercut turns more slowly and hits later
 - Requested by the owner: the turn of version 141 was too fast to see. They agreed to a longer time before the hit.
 - **Now:** the uppercut hits 0.35 seconds after its start instead of 0.15. The turn takes 0.35 seconds instead of 0.15, and the hand swipes up from 0.28 to 0.46 seconds. The whole motion takes 0.76 seconds. Punches 1 to 3, the normal punch 4 and the slam keep 0.15.
