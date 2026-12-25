@@ -9,6 +9,14 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 125): pocket hand further out
+- Requested by the owner: the hand in the pocket sank into the body completely; the front-to-back position was right.
+- **Now:** the arm, the wrist and the back of the hand are visible beside the jacket, and only the fingers are inside. The front-to-back position is unchanged. Looks only.
+- **Attributes changed** on `ReplicatedStorage.Effects.Movement.Pocket`: `Side` 0.45 to 0.72, `Down` 0.74 to 0.82. **Script changed:** `ReplicatedStorage.Client.MovementPose` (only the default values in `Pocket`, the same as the attributes). **Config keys, remotes:** none.
+- **Tested in Play mode (one player, no simulated delay):** close-up video of walking from the left side, the front left, the front and the back left; `Side` 0.65, 0.8 and 1.0 were compared too (from 0.8 up the open fingers show). With real keys: walk, jump, run mode on and off, block and stop. No errors.
+- **Not tested:** other avatars and outfits, attacks and skills after this change, a second player, a phone.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 123): no fingertip below the jacket
 - Correction of version 122: a close look showed a speck of the fingertip at the hem of the jacket while the left leg swings back. The hand is now 0.1 studs higher.
 - **Attribute changed:** `Down` on `ReplicatedStorage.Effects.Movement.Pocket`, 0.84 to 0.74. **Script changed:** `ReplicatedStorage.Client.MovementPose` (only the default values in `Pocket`, now the same as the attributes). **Config keys, remotes:** none.
