@@ -25,7 +25,8 @@ MovementPose.ARM_R = 7
 MovementPose.ARM_L = 8
 MovementPose.OUT_R = 9 -- arm away from the body
 MovementPose.OUT_L = 10
-MovementPose.COUNT = 10
+MovementPose.POCKET = 11 -- 0: the left arm swings, 1: the left hand is in the trouser pocket
+MovementPose.COUNT = 11
 
 export type Pose = { number }
 export type Gait = {
@@ -95,6 +96,7 @@ function MovementPose.Bake(settings: Instance): Gait
 	local bounce = number(settings, "Bounce", 0.4)
 	local snap = math.max(number(settings, "Snap", 1.6), 0.01)
 	local stride = math.max(number(settings, "StepLength", 6), 1) * 2
+	local pocket = math.clamp(number(settings, "Pocket", 0), 0, 1)
 
 	local landing = legForward * 0.65
 	local toeOff = math.max(-TOE_OFF, legBack)
@@ -182,6 +184,7 @@ function MovementPose.Bake(settings: Instance): Gait
 			arm(-swing),
 			4 + armOut * math.max(-swing, 0),
 			4 + armOut * math.max(swing, 0),
+			pocket,
 		}
 	end
 	return { speed = number(settings, "Speed", 24), stride = stride, frames = frames }
@@ -205,9 +208,9 @@ function MovementPose.Mix(out: Pose, other: Pose, alpha: number)
 	end
 end
 
--- The same pose with left and right swapped
+-- The same pose with left and right swapped. The pocket stays the left one
 function MovementPose.Mirror(pose: Pose): Pose
-	return { pose[1], -pose[2], -pose[3], pose[4], pose[6], pose[5], pose[8], pose[7], pose[10], pose[9] }
+	return { pose[1], -pose[2], -pose[3], pose[4], pose[6], pose[5], pose[8], pose[7], pose[10], pose[9], pose[11] }
 end
 
 -- Poses of the stop, with the right leg in front
@@ -215,8 +218,8 @@ function MovementPose.Stop(settings: Instance): (Pose, Pose)
 	local front, back = number(settings, "LegForward", 38), -number(settings, "LegBack", 48)
 	local arm = number(settings, "ArmSwing", 45)
 	local lean = -number(settings, "LeanBack", 15)
-	local brake = { lean, 3, -14, 0, front, back, -arm, arm, 22, 12 }
-	local settle = { 6, 0, -5, 0, front * 0.4, back * 0.3, -arm * 0.2, arm * 0.25, 10, 8 }
+	local brake = { lean, 3, -14, 0, front, back, -arm, arm, 22, 12, 0 }
+	local settle = { 6, 0, -5, 0, front * 0.4, back * 0.3, -arm * 0.2, arm * 0.25, 10, 8, 0 }
 	return brake, settle
 end
 
@@ -226,9 +229,9 @@ function MovementPose.Jump(settings: Instance): (Pose, Pose, Pose)
 	local armUp = number(settings, "ArmUp", 135)
 	local lean = number(settings, "Lean", 36)
 	local crouch = number(settings, "LandCrouch", 65)
-	local rise = { lean, 0, 12, LEG, front, back, -35, armUp, 32, 14 }
-	local fall = { 4, -8, -14, LEG, -12, 36, armUp * 0.78, -35, 18, 45 }
-	local land = { 34, 0, 6, 0, crouch * 0.75, -crouch * 1.15, 15, 35, 28, 24 }
+	local rise = { lean, 0, 12, LEG, front, back, -35, armUp, 32, 14, 0 }
+	local fall = { 4, -8, -14, LEG, -12, 36, armUp * 0.78, -35, 18, 45, 0 }
+	local land = { 34, 0, 6, 0, crouch * 0.75, -crouch * 1.15, 15, 35, 28, 24, 0 }
 	return rise, fall, land
 end
 
@@ -236,12 +239,21 @@ export type Direction = {
 	angle: number, -- radians from where the character faces to where it moves; + is left
 	turn: number, -- radians the hips turn towards that
 	head: number, -- share of the torso's lean, roll and twist the head follows: 0 stays level, 1 is fixed to the torso
+	pocket: CFrame, -- the left arm from the torso while its hand is in the pocket, see Pocket
 }
 
 local HIP_R, HIP_L = CFrame.new(0.5, -1, 0), CFrame.new(-0.5, -1, 0)
 local SHOULDER_R, SHOULDER_L = Vector3.new(1.5, 0.5, 0), Vector3.new(-1.5, 0.5, 0)
 local NECK = Vector3.new(0, 1, 0)
 local LEG_CENTRE, ARM_CENTRE, HEAD_CENTRE = CFrame.new(0, -1, 0), CFrame.new(0, -0.5, 0), CFrame.new(0, 0.5, 0)
+
+-- Where the left arm is, seen from the torso, while its hand is in the pocket
+function MovementPose.Pocket(settings: Instance): CFrame
+	return CFrame.new(SHOULDER_L + Vector3.new(number(settings, "Shift", 0), -number(settings, "Down", 0), 0))
+		* CFrame.Angles(math.rad(number(settings, "Forward", 0)), 0, 0)
+		* CFrame.Angles(0, 0, math.rad(number(settings, "In", 0)))
+		* ARM_CENTRE
+end
 
 -- Turns a pose into CFrames relative to the HumanoidRootPart: torso, head, left arm, right arm, left leg, right leg.
 -- isGrounded keeps the lower foot from sinking into the ground.
@@ -297,7 +309,13 @@ function MovementPose.Build(pose: Pose, direction: Direction, isGrounded: boolea
 		* CFrame.identity:Lerp(sway, direction.head)
 		* HEAD_CENTRE
 
-	return torso, head, arm(SHOULDER_L, pose[8], -pose[10]), arm(SHOULDER_R, pose[7], pose[9]), leg(HIP_L, legL), leg(HIP_R, legR)
+	-- The pocket is part of the body, so this arm moves with the torso instead of swinging
+	local armL = arm(SHOULDER_L, pose[8], -pose[10])
+	if pose[11] > 0 then
+		armL = armL:Lerp(torso * direction.pocket, pose[11])
+	end
+
+	return torso, head, armL, arm(SHOULDER_R, pose[7], pose[9]), leg(HIP_L, legL), leg(HIP_R, legR)
 end
 
 return MovementPose

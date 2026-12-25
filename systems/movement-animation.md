@@ -6,9 +6,9 @@ Nothing is uploaded: a client script moves the joints, so there is no animation 
 
 | Situation | What it looks like |
 |---|---|
-| Walking (16 studs per second) | A jog: the body leans about 20 degrees |
+| Walking (16 studs per second) | A jog: the body leans about 20 degrees, the left hand is in the pocket and the right arm swings |
 | Run mode (24) | The sprint of the clip: leans 43 degrees, straightens as the legs pass under it, back leg kicks up level with the ground, both arms swing wide |
-| Slower (8 or less, a thumbstick barely moved) | A calm walk with small steps |
+| Slower (8 or less, a thumbstick barely moved) | A calm walk with small steps, left hand in the pocket |
 | Stopping | Front foot planted, body tipped back, then upright. 0.6 seconds from a run, shorter from a walk. The character itself still stops at once, so there are no slowing steps as in the clip |
 | Sideways and backwards (shift lock) | Legs swing along the movement, hips turn towards it, head mostly keeps looking ahead |
 | Jump | Split legs with one arm up, legs swap on the way down, crouch on landing. Smaller from standing still |
@@ -31,6 +31,9 @@ On the folder itself: `Enabled` (true; off: the default Roblox walk), `TurnLean`
 | `ArmOut` | 8 | 16 | 25 | Degrees the arm behind points away from the body |
 | `Bounce` | 0.05 | 0.25 | 0.5 | Studs of flight between two steps |
 | `Snap` | 0.4 | 0.5 | 0.7 | Higher: the arms hold both ends longer and swing through faster. Above about 1 it looks like stuttering |
+| `Pocket` | 1 | 1 | 0 | 1: the left hand is in the pocket. 0: the left arm swings |
+
+The folder `Pocket` holds where the left arm is while its hand is in the pocket, measured from the torso: `Forward` (-15 degrees, so slightly back), `In` (40 degrees towards the body), `Down` (0.27 studs) and `Shift` (0.3 studs towards the body). Look from the front, side and back after a change: the hand easily pokes out while the leg swings.
 
 | Attribute of `Stop` | Value | | Attribute of `Jump` | Value |
 |---|---|---|---|---|

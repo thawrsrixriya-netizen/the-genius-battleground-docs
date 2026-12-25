@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 120): left hand in the pocket while walking
+- Requested by the owner: while walking, not running, the left hand is in the pocket and the right arm moves as before.
+- **Now:** at walking speed (16 and slower) the left arm stays at the body with its hand in the pocket. In run mode (24) both arms swing as before. Looks only.
+- **Our choices, not approved yet:** the hand also stays in the pocket when walking sideways and backwards; it comes out for a jump and goes back in after landing; when stopping it goes straight to the standing pose. Attacks and block are unchanged, there both arms move as before.
+- **Scripts changed:** `ReplicatedStorage.Client.MovementPose` (an 11th number in every pose, `POCKET`; the new function `Pocket`; the field `pocket` in the type `Direction`), `ReplicatedStorage.Client.MovementAnimation`. The previous scripts are in `ServerStorage.Backups.Combat_v119`.
+- **Instance added:** `ReplicatedStorage.Effects.Movement.Pocket` with the attributes `Forward`, `In`, `Down`, `Shift`. **Attribute added:** `Pocket` on `Slow`, `Walk` (1) and `Run` (0). **Config keys, remotes:** none.
+- **Tested in Play mode (one player, no simulated delay):** walking looked at in video frames from the front left, the left side and the back left: the hand does not poke out. With real keys: walking, stopping, a jump, run mode on and off, walking right and backwards with shift lock, block; no errors.
+- **Not tested:** avatars with other arms, trousers or bulky clothing (the hand could show), a thumbstick barely moved, attacks and skills after this change, a second player, a real phone, simulated delay, a live (published) server.
+- **Impact:** code that builds its own pose for `MovementPose` needs 11 numbers, and `MovementPose.Build` needs `pocket` in the direction (only `MovementAnimation` does so today).
+
 ## 2026-12-25 (place version 119): the head moves with the body
 - Reported by the owner with a recording: the head looked odd while walking and running.
 - **Cause:** the head was held almost still. While running the body leans 30 to 43 degrees and twists with the arms, but the head only nodded 9 to 13 degrees and did not twist or tilt at all, so it seemed to float above the body.

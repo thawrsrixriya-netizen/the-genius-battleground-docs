@@ -24,8 +24,8 @@ local JUMP_SPEED = 20 -- studs per second upwards that counts as a jump at once
 -- The character is busy with something that has, or will get, its own animation
 local BUSY = { "Grabbed", "Stunned", "Blocking", "Punching", "Dashing", "KnockedDown", "UsingSkill", "Vanished", "SkillPose" }
 local JOINTS = { "RootJoint", "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" }
-local STANDING: MovementPose.Pose = { 0, 0, 0, 2, 0, 0, 0, 0, 4, 4 }
-local FLOATING: MovementPose.Pose = { 4, 0, 0, 2, 8, -12, -12, 14, 18, 18 }
+local STANDING: MovementPose.Pose = { 0, 0, 0, 2, 0, 0, 0, 0, 4, 4, 0 }
+local FLOATING: MovementPose.Pose = { 4, 0, 0, 2, 8, -12, -12, 14, 18, 18, 0 }
 
 type Joint = {
 	motor: Motor6D,
@@ -71,7 +71,7 @@ type State = {
 local states: { [Player]: State } = {}
 -- Reused every frame instead of making new tables
 local scratch: MovementPose.Pose = table.clone(STANDING)
-local direction: MovementPose.Direction = { angle = 0, turn = 0, head = 0 }
+local direction: MovementPose.Direction = { angle = 0, turn = 0, head = 0, pocket = CFrame.identity }
 local parts: { CFrame } = {}
 
 -- Settings -----------------------------------------------------------------------------------------------------------
@@ -87,6 +87,7 @@ type Shapes = {
 	landDuration: number,
 	turnLean: number,
 	headFollow: number,
+	pocket: CFrame,
 	isEnabled: boolean,
 }
 
@@ -121,6 +122,7 @@ local function loadShapes(): Shapes
 		landDuration = math.max(readNumber(jump, "LandTime", 0.28), 0.05),
 		turnLean = readNumber(settings, "TurnLean", 8),
 		headFollow = math.clamp(readNumber(settings, "HeadFollow", 0.5), 0, 1),
+		pocket = MovementPose.Pocket(settings:WaitForChild("Pocket")),
 		isEnabled = settings:GetAttribute("Enabled") ~= false,
 	}
 end
@@ -313,6 +315,8 @@ local function stopPose(state: State, dt: number): number
 	table.move(shapes.brake[state.stopSide], 1, MovementPose.COUNT, 1, scratch)
 	MovementPose.Mix(scratch, shapes.settle[state.stopSide], smooth((share - 0.35) / 0.4))
 	MovementPose.Mix(scratch, STANDING, (1 - state.stopStrength) * 0.6)
+	-- A hand in the pocket stays there until the standing pose takes over
+	scratch[MovementPose.POCKET] = state.stopFrom[MovementPose.POCKET]
 	table.move(state.stopFrom, 1, MovementPose.COUNT, 1, state.pose)
 	MovementPose.Mix(state.pose, scratch, smooth(t / 0.11))
 	if share >= 1 then
@@ -405,6 +409,7 @@ local function write(state: State, weight: number)
 	direction.angle = state.angle
 	direction.turn = turnAhead + (turnBack - turnAhead) * state.backwards
 	direction.head = shapes.headFollow
+	direction.pocket = shapes.pocket
 	state.pose[MovementPose.ROLL] += state.bank
 
 	local torso, head, armL, armR, legL, legR = MovementPose.Build(state.pose, direction, state.air < 0.5)
