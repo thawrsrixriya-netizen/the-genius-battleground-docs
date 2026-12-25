@@ -9,6 +9,18 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 111): rocks and wind for the dash
+- Requested by the owner: rocks lined up along the path of the dash, and wind that follows the player.
+- **Now:** small rocks pop up from the ground in two rows, left and right of the path, as the character passes. They sink back after 0.9 seconds. Six pale streaks of wind trail behind the character during the dash. Looks only: distance, speed, timing and hits of the dash are unchanged.
+- **Our choices, not approved yet:** all four normal dashes and the escape dash have it. The lightning dashes do not, because the player is invisible and the effect would give them away. The dashes of skills 2 and 4 do not. In the air there is only wind. All values are provisional.
+- **Script added:** `ReplicatedStorage.Client.DashEffect`. **Script changed:** `ReplicatedStorage.Client.DashInput` (four lines that set the new attribute). The previous `DashInput` is in `ServerStorage.Backups.Combat_v105`.
+- **Instances added:** `ReplicatedStorage.Effects.Dash` with its attributes, `Rocks` and `Wind`. **Attribute added:** `DashVisible` on the Player, own client only. **Config keys, remotes:** none.
+- **Tested in Play mode (one player, no simulated delay, real key presses):** the four directions (35, 25, 18 and 18 studs as before), a side dash in a jump (rocks only near the ground), a dash cut short by a knockdown, the escape dash, a forward dash that stops at the Dummy and hits it, a lightning dash and skill 2 (no effect). Nothing was left in Workspace afterwards.
+  How it looks: screenshots in each direction, with a test script moving the character. During that loop the laptop held 59 frames per second, against 60 when idle.
+- **Tested only in part:** what other players see. A temporary copy of the script treated the own character as another player's; it drew the same effect with slightly fewer rocks (26 instead of 32 for a forward dash).
+- **Not tested:** two real players, several players dashing at once, slopes and Terrain, a real phone, simulated delay, a live (published) server.
+- **Impact:** none for other scripts. A new kind of dash made in `DashInput` only shows the effect if it sets `DashVisible` too.
+
 ## 2026-12-25 (place version 105): dummies no longer freeze at their first knockdown
 - Found while testing version 104, not requested by the owner: the first time a dummy was knocked down after starting Play, it stood still for 0.5 to 1.4 seconds on the player's screen before it fell, and the rocks came late or not at all.
 - **Cause, as far as we could find:** on the server the dummy falls at once, and neither side drops frames, so it is not the laptop and not our knockdown code.

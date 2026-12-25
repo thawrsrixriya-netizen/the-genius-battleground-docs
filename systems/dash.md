@@ -80,6 +80,9 @@ It works the same after a slam or an uppercut (`punch-chain.md`), which have a l
   `Knockback.Recover` and fires `EscapeDash` back. The client moves its character once it is on its feet, so the dash starts one network round trip after the press.
 - **Known limit:** nothing stops a forward escape dash at a character in the way. In a test it went through the Counter Dummy.
 
+## Looks
+Rocks pop up along the path and wind trails behind the character, in normal and escape dashes. See `visual-effects.md`.
+
 ## Two techniques the dash is built for
 - **Side dash around:** dash left or right close to the target while turning the camera toward it, then punch.
 - **Forward dash behind:** aim just beside the target, pass its shoulder, then turn the camera back sharply so the
@@ -89,6 +92,7 @@ It works the same after a slam or an uppercut (`punch-chain.md`), which have a l
 | Path | Type | Role |
 |---|---|---|
 | `ReplicatedStorage.Client.DashInput` | Script (RunContext Client) | Input, movement, animations, touch button |
+| `ReplicatedStorage.Client.DashEffect` | Script (RunContext Client) | Rocks and wind, looks only. See `visual-effects.md` |
 | `ServerScriptService.Combat.DashServer` | Script | Cooldowns, `Dashing`, forward punch |
 | `ServerScriptService.Combat.EscapeCooldown` | ModuleScript | Cooldown of the escape dash: `EscapeCooldown.TryStart`, `EscapeCooldown.CountHit` |
 | `ServerScriptService.Combat.AttackPose` | ModuleScript | `AttackPose.Open`, `AttackPose.Get`: checked client position during a dash |
@@ -102,6 +106,8 @@ It works the same after a slam or an uppercut (`punch-chain.md`), which have a l
 | `StarterGui.CombatGui.DashButton` | TextButton | Touch button |
 
 **Attribute** `Dashing` on a character Model: the direction string while dashing, `"Escape"` during an escape dash, otherwise not set. Written only by `DashServer`.
+
+**Attribute** `DashVisible` on the Player, own client only: true while a normal or escape dash moves the character. Written by `DashInput`, read by `DashEffect`.
 
 **Attribute** `EscapeReadyAt` on the Player: when the escape dash is ready again, in `Workspace:GetServerTimeNow()` time. Not set before the first use.
 Written only by `EscapeCooldown`. The combat HUD shows it (`combat-hud.md`), as it does the normal dash cooldowns.

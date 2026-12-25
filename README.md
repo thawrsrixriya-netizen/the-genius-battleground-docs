@@ -18,14 +18,14 @@ for any AI assistant or developer working on the game. It is separate from every
 - `.github/ISSUE_TEMPLATE/change-report.md`: template for reporting a big change made by someone else
 
 ## Current state
-- Latest documented place version: 105 (2026-12-25).
+- Latest documented place version: 111 (2026-12-25).
 - Genre: open-arena PvP battlegrounds, free-for-all, no rounds.
 - Body type: R6 for every character, both players and dummies. Make animations for R6.
 - Built so far: R6 player spawning (`systems/player-spawning.md`), four training dummies (plain, blocking, blocking with a counter punch that knocks down, attacking) and a shared damage function that supports decimals (`systems/training-dummy.md`).
 - Normal attack: a four-hit punch chain (click or hold; no jumping while the button is held) with stun, a 50% slow while punching, ragdoll knockback, protection while knocked down (except from the slam) and visible red hitboxes (`systems/punch-chain.md`). Rocks and dust scatter where a knocked back target lands (`systems/visual-effects.md`). It has no animations yet, and its timings are provisional.
 - Slam: the fourth punch thrown in the air drives the target into the ground and keeps it down for 2 seconds instead of 1.5, even through a block. It also hits targets that are lying or getting up, with full effect (`systems/punch-chain.md`). Rocks, pebbles and dust scatter where the target lands (`systems/visual-effects.md`). No animation yet; its numbers are provisional.
 - Uppercut: the fourth punch while punch and jump are both held throws the target straight up and keeps it down for 2.2 seconds (`systems/punch-chain.md`). Rocks and dust scatter where the target falls back to the ground (`systems/visual-effects.md`). No animation yet; its other numbers are provisional.
-- Dash: forward with a punch, back, left and right, steered with the camera (`systems/dash.md`). No animations yet, and only partly tested.
+- Dash: forward with a punch, back, left and right, steered with the camera (`systems/dash.md`). Rocks line the path and wind follows the player (`systems/visual-effects.md`). No animations yet, and only partly tested.
 - Escape dash: a dash pressed while knocked down, with its own 30-second cooldown that gets shorter as the player is hit (`systems/dash.md`).
 - Block: hold `F` to stop attacks from the front and stun the attacker (`systems/block.md`). No animation yet; a blue shield shows it.
 - Skills: slot 1 (`1`) is the Shock Grab, which pulls everyone in a square ahead, shocks the nearest and throws them behind the user. Slot 2 (`2`) is the Volt Rush, an invisible dash through the first enemy ahead, or behind while holding `S`, that stuns it so a combo can go on, also after an uppercut. Slot 3 (`3`) is the Storm Field, which pulls everyone in a larger square ahead into the air, shocks them while the user is free to hit them, and flings them apart. Slot 4 (`4`) is the Volt Counter, a 1-second stance that turns a hit into eight dashes through the attacker and a wound-up punch that explodes (`systems/skills.md`). Every player has all four, because there is no character selection yet. A skill used in the air lets its user fall to the ground. No animations yet.

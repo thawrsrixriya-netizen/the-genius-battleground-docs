@@ -393,7 +393,9 @@ dashAction.Pressed:Connect(function()
 	isDashing = true
 	dashRemote:FireServer(direction)
 	reportUntil = now + config[direction].Duration + config.PoseTail
+	player:SetAttribute("DashVisible", true) -- for DashEffect
 	local caught = move(character, humanoid, root, direction, config[direction], false)
+	player:SetAttribute("DashVisible", nil)
 	if direction == "Forward" and not caught then
 		waitForMissStun(character, humanoid)
 	end
@@ -415,7 +417,9 @@ escapeRemote.OnClientEvent:Connect(function(direction: Direction)
 	end
 	if canAct(character, humanoid) then
 		reportUntil = os.clock() + config[direction].Duration + config.PoseTail
+		player:SetAttribute("DashVisible", true) -- for DashEffect
 		move(character, humanoid, root, direction, config[direction], true)
+		player:SetAttribute("DashVisible", nil)
 	end
 	isDashing = false
 end)

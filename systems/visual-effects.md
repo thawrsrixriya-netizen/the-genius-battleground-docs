@@ -55,3 +55,44 @@ None start where there is no ground, so a slam on a small platform has fewer peb
 2. On the server, when the target is knocked down: `ReplicatedStorage.Remotes.GroundImpact:FireAllClients("<folder name>", targetCharacter)`.
 
 It always plays where a character lands. An effect at another place needs its own code.
+
+# Dash: rocks and wind
+
+During a dash, small rocks pop up from the ground in two rows along the path, and pale streaks of wind trail behind the character. (Its script is separate from the one for impacts above.)
+
+## Changing the look in Studio (no code)
+Everything is in `ReplicatedStorage.Effects.Dash`. Changes apply the next time Play starts.
+
+| To change | Where |
+|---|---|
+| Number, size and time of the rocks, width of the path | Attributes of the folder `Dash`, see below |
+| Shape of the rocks | The parts in `Dash.Rocks`. One is picked at random for each rock |
+| Colour of the rocks | Untick `MatchGround`, then set `Color` and `Material` of the parts in `Dash.Rocks` |
+| Colour of the wind | `Color` of the Trails `Streak1` to `Streak6` in `Dash.Wind` |
+| How strong the wind looks | `Transparency` of the same Trails (lower is stronger) |
+| Length of the streaks | `Lifetime` of the Trails, in seconds |
+| Thickness and place of a streak | The two Attachments of the Trail, such as `Streak1A` and `Streak1B`: the distance between them is the thickness. `Wind` faces the way of the dash |
+| More or fewer streaks | Copy or delete Trails with their Attachments. A ParticleEmitter in `Wind` also works and runs for the length of the dash |
+
+| Attribute of `Dash` | Value | Meaning |
+|---|---|---|
+| `RockSpacing` | 2.2 | Studs between two pairs of rocks. Lower: more rocks. At least 0.5 |
+| `RockScale` | 0.9 to 1.6 | Size, as a multiple of the part in `Rocks` |
+| `RockSide` | 1.2 to 2 | Studs from the middle of the path to a rock |
+| `RockTime` | 0.9 | Seconds until a rock is gone, including the last 0.25 in which it sinks into the ground |
+| `MatchGround` | true | As for the slam above |
+| `WindSpin` | 120 | Degrees per second the streaks turn around the character. 0: straight |
+
+All values are provisional.
+
+## How it works
+`ReplicatedStorage.Client.DashEffect` runs on every client and draws the effect for every player it sees. There is no remote.
+- **This player:** `DashInput` sets the attribute `DashVisible` on the Player (own client only) while a normal or escape dash moves the character, so the effect starts at once.
+- **Other players:** it reads the character attribute `Dashing`, set by the server. Positions arrive later than attributes, so it draws only while the character moves faster than 28 studs per second, up to 0.3 seconds after `Dashing` ends.
+- Rocks are placed by the distance covered, so a dash that is cut short has fewer of them. They are anchored, touch nothing, and no hitbox or raycast finds them.
+
+There is no effect for:
+- lightning dashes (`Vanished`), because the player is invisible, and the dashes of skills 2 and 4;
+- a character that is knocked down, or more than 200 studs from the camera.
+
+There are no rocks where the ground is more than 4.5 studs below the character's centre (it is 3 when standing). At most 120 dash rocks are on screen at once, counted apart from the rocks of impacts.
