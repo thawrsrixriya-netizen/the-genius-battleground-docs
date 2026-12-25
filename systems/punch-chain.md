@@ -22,7 +22,7 @@ There are no animations yet. Each hitbox is drawn as a see-through red box so ti
 Details:
 - A punch into the front of a blocker (except a slam) does nothing to it and stuns the attacker. A blocking player cannot punch. See `block.md`.
 - A missed punch still counts as a step of the chain.
-- After a Volt Rush that stunned someone, the next punch is punch 1 (attribute `RestartPunchChain`, `skills.md`).
+- After a Volt Rush that stunned someone, the next punch is punch 1 and `FinisherRest` does not apply (attribute `RestartPunchChain`, `skills.md`).
 - A press up to `BufferTime` too early is kept and used as soon as the next punch is allowed. Earlier presses are ignored.
 - Being stunned or dying during `HitDelay` cancels the punch.
 - The attacker walks at `WalkSpeedMultiplier` of normal speed for `SlowTime` after the start of each punch, hit or miss.
@@ -67,7 +67,7 @@ It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal pu
 
 ## Uppercut (hold punch and jump)
 Punch 4 while both buttons are held throws the target about 12 studs straight up. It lands after about 0.75 seconds.
-- **Down time:** `Uppercut.KnockdownTime` (2.2 seconds) counts from the hit, flight included. The target cannot be hit meanwhile, not even in the air.
+- **Down time:** `Uppercut.KnockdownTime` (2.2 seconds) counts from the hit, flight included. The target cannot be punched meanwhile, not even in the air. A Volt Rush can hit it in the air (`skills.md`).
 - **Targets on the ground cannot be picked up:** a lying target is not hit at all, and one that is getting up takes the damage only.
 - **Holding from punch 1 works:** the attacker stays on the ground, because holding punch stops jumping. If jump was pressed first, the attacker
   finishes that jump. The hitbox is tall, so the uppercut also hits from the air.
@@ -98,6 +98,7 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 |---|---|---|
 | `Stunned` | While stunned | `Stun` |
 | `KnockedDown` | While lying limp | `Ragdoll` |
+| `Uppercut` | From an uppercut's hit until the target gets up | `Knockback` |
 | `GettingUp` | For `GetUpTime` after standing up | `Ragdoll` |
 | `Punching` | From the start of a punch until its hit check is over | `PunchServer` |
 
@@ -198,7 +199,7 @@ end
 - `Knockback.Uppercut(target, direction)` throws the target up, with the `Punch.Uppercut` values.
 - `Knockback.Throw(...)` throws with any velocity, for skills. See `skills.md`.
 - `Stun`, `Ragdoll.Knockdown` and `Knockback` do nothing to a character with the attribute `SuperArmor`.
-- `Knockback.Recover(target)` ends a launch early: no more push or stun, and the target stands up.
+- `Knockback.Recover(target, isUnprotected)` ends a launch early: no more push or stun, and the target stands up. With `isUnprotected = true` it gets no `GettingUp` protection.
 - `MoveSpeed.Set(humanoid, "MyEffect", 0.5)` slows a character, and `MoveSpeed.Set(humanoid, "MyEffect", nil)` ends it.
   Several slowdowns multiply together. Values above 1 speed a character up, but do not count while any slowdown is active.
   `"Punch"`, `"Block"`, `"Skill"`, `"Stun"` and `"Run"` are already used as names. **Do not write `WalkSpeed` directly.**

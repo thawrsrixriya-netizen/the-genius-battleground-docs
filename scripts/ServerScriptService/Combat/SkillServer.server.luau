@@ -23,6 +23,7 @@ local skillRemote = ReplicatedStorage.Remotes.Skill :: RemoteEvent
 
 export type Context = {
 	DamageMultiplier: number, -- multiply all damage of the skill by this
+	Heading: Vector3?, -- horizontal unit vector while the player holds back, for skills that can go backward
 	StartCooldown: () -> (),
 	SetActiveFor: (seconds: number?) -> (), -- shows on the HUD that the skill stays on for this long; nil: not any more
 }
@@ -66,7 +67,17 @@ local function run(character: Model, skillId: string, context: Context): boolean
 	return ok
 end
 
-skillRemote.OnServerEvent:Connect(function(player: Player, slot: unknown)
+-- Returns the direction sent by the client as a horizontal unit vector, or nil when there is none or it is not usable.
+local function readHeading(value: unknown): Vector3?
+	if typeof(value) ~= "Vector3" then
+		return nil
+	end
+	local flat = value * Vector3.new(1, 0, 1)
+	-- Also rejects NaN and infinity
+	return if flat.Magnitude > 0.01 and flat.Magnitude < 10 then flat.Unit else nil
+end
+
+skillRemote.OnServerEvent:Connect(function(player: Player, slot: unknown, heading: unknown)
 	if type(slot) ~= "string" or isWaiting[player] then
 		return
 	end
@@ -109,6 +120,7 @@ skillRemote.OnServerEvent:Connect(function(player: Player, slot: unknown)
 
 	local ok = run(character, skill.Id, {
 		DamageMultiplier = LightningMode.TakeSkillMultiplier(character), -- also ends the mode
+		Heading = readHeading(heading),
 		StartCooldown = startCooldown,
 		SetActiveFor = function(seconds: number?)
 			player:SetAttribute(`Skill{slot}ActiveUntil`, if seconds then Workspace:GetServerTimeNow() + seconds else nil)

@@ -37,14 +37,14 @@ end
 
 -- The user can neither move, turn nor jump. In the air they fall straight down, as gravity is left alone. Ends through defer.
 -- Returns where the user faces, as a rotation, and the Attachment that holds the LinearVelocity and AlignOrientation, for a
--- skill that moves or turns its user. Constraints also work on players, who simulate their own body.
-function SkillCast.Freeze(character: Model, defer: Defer): (CFrame, Attachment)
+-- skill that moves or turns its user. look makes the user face another way than now. Constraints also work on players, who simulate their own body.
+function SkillCast.Freeze(character: Model, defer: Defer, look: Vector3?): (CFrame, Attachment)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
 
 	-- Just after a dash the client knows better where it faces
-	local look = (AttackPose.Get(character) or root.CFrame).LookVector * Vector3.new(1, 0, 1)
-	local facing = CFrame.lookAlong(Vector3.zero, if look.Magnitude > 0.01 then look else -Vector3.zAxis)
+	local flat = (look or (AttackPose.Get(character) or root.CFrame).LookVector) * Vector3.new(1, 0, 1)
+	local facing = CFrame.lookAlong(Vector3.zero, if flat.Magnitude > 0.01 then flat else -Vector3.zAxis)
 	MoveSpeed.Set(humanoid, "Skill", 0)
 
 	local attachment = Instance.new("Attachment")

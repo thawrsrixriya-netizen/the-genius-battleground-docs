@@ -201,8 +201,9 @@ function Ragdoll.Knockdown(character: Model, duration: number)
 	end)
 end
 
--- Ends a running knockdown at once. The character counts as getting up for GetUpTime, as after any knockdown.
-function Ragdoll.GetUp(character: Model)
+-- Ends a running knockdown at once. The character counts as getting up for GetUpTime, as after any knockdown,
+-- unless isUnprotected is true: then the next hit can stun it again.
+function Ragdoll.GetUp(character: Model, isUnprotected: boolean?)
 	local knockdown = knockdowns[character]
 	if not knockdown then
 		return
@@ -212,6 +213,10 @@ function Ragdoll.GetUp(character: Model)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid and humanoid.Health > 0 then
 		knockdown.restore()
+		if isUnprotected then
+			character:SetAttribute("KnockedDown", nil)
+			return
+		end
 		character:SetAttribute("GettingUp", true)
 		character:SetAttribute("KnockedDown", nil)
 		task.delay(CombatConfig.Punch.GetUpTime, function()

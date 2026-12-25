@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CharacterKits = require(Shared:WaitForChild("CharacterKits"))
@@ -16,13 +17,28 @@ local skillRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Skil
 local player = Players.LocalPlayer :: Player
 local combatGui = player:WaitForChild("PlayerGui"):WaitForChild("CombatGui")
 
+local BACK_SHARE = 0.5 -- how much of the movement input must point back, 0 to 1, so S together with A or D counts too
+
+-- Where "back" is, seen from the camera, while the player holds S or pulls the thumbstick back. Otherwise nil.
+local function getBackHeading(): Vector3?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local camera = Workspace.CurrentCamera
+	if not humanoid or not camera or humanoid.MoveDirection.Magnitude < 0.1 then
+		return nil
+	end
+	local _, yaw = camera.CFrame:ToOrientation()
+	local back = CFrame.fromOrientation(0, yaw, 0).ZVector
+	return if humanoid.MoveDirection.Unit:Dot(back) >= BACK_SHARE then back else nil
+end
+
 local function setUp(slot: string, skill: CharacterKits.Skill)
 	local hudSlot = slot :: CombatHud.SlotName
 	CombatHud.SetSlot(hudSlot, skill.DisplayName)
 
 	local action = context:WaitForChild("Skill" .. slot) :: InputAction
 	action.Pressed:Connect(function()
-		skillRemote:FireServer(slot)
+		skillRemote:FireServer(slot, getBackHeading())
 	end)
 
 	-- The server sets this when it accepts the press

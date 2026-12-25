@@ -92,7 +92,7 @@ It works the same after a slam or an uppercut (`punch-chain.md`), which have a l
 | `ServerScriptService.Combat.DashServer` | Script | Cooldowns, `Dashing`, forward punch |
 | `ServerScriptService.Combat.EscapeCooldown` | ModuleScript | Cooldown of the escape dash: `EscapeCooldown.TryStart`, `EscapeCooldown.CountHit` |
 | `ServerScriptService.Combat.AttackPose` | ModuleScript | `AttackPose.Open`, `AttackPose.Get`: checked client position during a dash |
-| `ReplicatedStorage.Shared.PassThrough` | ModuleScript | `PassThrough.Start(character, radius)`: turns collisions with nearby characters off, returns a function that turns them on |
+| `ReplicatedStorage.Shared.PassThrough` | ModuleScript | `PassThrough.Start(character, radius, includeLimp)`: turns collisions with nearby characters off, returns a function that turns them on. `includeLimp = true` also covers the loose limbs of knocked down characters |
 | `ReplicatedStorage.Shared.CombatConfig` | ModuleScript | Numbers, under `Dash` |
 | `ReplicatedStorage.Inputs.CombatContext.Dash` | InputAction | Bindings `Keyboard` (Q) and `Touch` |
 | `ReplicatedStorage.Remotes.Dash` | RemoteEvent | Client to server: the direction, and `true` for a lightning dash |

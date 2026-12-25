@@ -151,7 +151,7 @@ return {
 		-- Tesla, slot 2: dashes through the first enemy ahead and ends up behind it, facing it
 		VoltRush = {
 			Cooldown = 12, -- seconds, from the press, also when it hits nobody or is interrupted
-			WindUp = 0.2, -- seconds the path is shown before the dash. Being hit during it cancels the skill
+			WindUp = 0.4, -- seconds the path is shown before the dash. Being hit during it cancels the skill
 			Distance = 25, -- studs; also how far away a target can be
 			Speed = 120, -- studs per second
 
@@ -162,8 +162,9 @@ return {
 			BlockedStun = 0.5, -- seconds the user is stunned when it was blocked
 
 			HitboxWidth = 4, -- studs
-			HitboxHeight = 14, -- studs. Tall, to reach the ground from the top of a jump
-			HitboxDrop = 3, -- studs the centre of the box is below the user's centre
+			HitboxUp = 14, -- studs above the user's centre, to reach someone thrown up by an uppercut
+			HitboxDown = 10, -- studs below it, to reach the ground from the top of a jump
+			AirHeight = 5, -- studs from the ground to the centre of an uppercut victim above which it can still be hit
 			HitboxReach = 4, -- studs ahead of the user's centre
 		},
 

@@ -1,7 +1,8 @@
 --!strict
--- Hides characters during a lightning dash, on this screen only. Looks only: the server decides who can be hit.
+-- Hides characters during a lightning dash or the dash of a skill, on this screen only. Looks only: the server decides who can be hit.
 -- Other players: the character attribute Vanished, set by the server. This player: the Player attribute Vanishing, set by
--- DashInput, so it does not wait for the network.
+-- DashInput, so it does not wait for the network. In the dash of a skill the server moves this player, so there the character
+-- attribute SkillHidden is right: it arrives together with the movement.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -29,7 +30,7 @@ end
 
 local function isVanished(player: Player, character: Model): boolean
 	if player == localPlayer then
-		return player:GetAttribute("Vanishing") == true
+		return player:GetAttribute("Vanishing") == true or character:GetAttribute("SkillHidden") == true
 	end
 	return character:GetAttribute("Vanished") == true
 end

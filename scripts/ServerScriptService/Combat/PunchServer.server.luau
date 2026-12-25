@@ -165,6 +165,10 @@ punchRemote.OnServerEvent:Connect(function(player: Player, inAir: unknown, holds
 		return
 	end
 
+	-- A skill that continues a combo also ends the rest after the last punch
+	if player.Character and player.Character:GetAttribute("RestartPunchChain") then
+		state.readyAt = 0
+	end
 	local early = state.readyAt - os.clock()
 	if early > config.BufferTime then
 		return

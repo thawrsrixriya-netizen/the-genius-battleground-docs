@@ -9,6 +9,30 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 73): Volt Rush goes backward, hits in the air and hides its user
+- Requested by the owner, for the Volt Rush (`2`):
+  - Holding `S` at the press dashes backward (away from where the camera looks), with the same distance and rules.
+  - The hitbox reaches higher, so it hits someone thrown up by an uppercut. Targets lying on the ground are still not hit.
+  - The user is invisible and cannot be hit during the dash.
+  - The wind-up is 0.4 seconds instead of 0.2. A hit during it still cancels the skill.
+- **Our choices, not approved yet:** a target caught in the air is brought down at once, standing and stunned for the normal 1 second, so punches can go on; it gets no get-up protection.
+  The rest after punch 4 is waived after a Volt Rush that stunned someone, otherwise the punches after an uppercut would come too late. Going backward, the user keeps facing the way the camera looks.
+  `S` together with `A` or `D`, or the thumbstick pulled back, also counts as back.
+- **Timing with 0.4 seconds (measured with dummies):** 3 punches, `2`, 3 punches, punch 4 still connects, but `2` must be pressed within about 0.15 seconds of punch 3 hitting (the punch stun is 0.6 seconds).
+  After an uppercut, `2` must be pressed within about 0.2 seconds of the hit, or the target has fallen too low.
+- **Scripts changed:** `CombatConfig`, `PassThrough`, `SkillInput`, `VanishEffect`, `SkillServer`, `SkillCast`, `Ragdoll`, `Knockback`, `PunchServer`, `Skills.VoltRush`. The previous versions are in `ServerStorage.Backups.Combat_v70`.
+- **Config keys** (`Skills.VoltRush`): `WindUp` 0.2 to 0.4; `HitboxHeight` and `HitboxDrop` replaced by `HitboxUp` (14) and `HitboxDown` (10); `AirHeight` (5) added.
+- **Remote changed:** `Skill` has an optional second argument, the backward direction (Vector3).
+- **Attributes added:** `SkillHidden` and `Uppercut` (character). `Vanished` is now also set by `VoltRush`.
+- **Functions changed:** `SkillCast.Freeze(character, defer, look?)`, `Ragdoll.GetUp(character, isUnprotected?)`, `Knockback.Recover(target, isUnprotected?)`, `PassThrough.Start(character, radius, includeLimp?)`; new `Knockback.Drop(target, height, speed)`; skills get `context.Heading`.
+- **Tested in Play mode (one player and dummies):** backward with real `S` and `2` keys, with and without shift lock; backward into a blocker (0.5 seconds of stun, no damage); 3 punches, `2`, 3 punches, punch 4;
+  uppercut, `2`, 4 punches; both combos also with a simulated mobile connection (about 120 ms ping); a lying target is not hit; the user is found by hitboxes during the wind-up and not during the dash;
+  damage 0.35 seconds into the wind-up cancels the skill (health was taken by a test script, not by a punch).
+- **Not tested:** player against player, how the invisibility looks to another player, two attackers, touch, a wall behind a backward dash, lightning mode with this version, a live (published) server.
+- **Known issue:** dashing over a lying body lifts the user by about 3 studs for a moment.
+- **Note:** versions 71 and 72 appeared during this work without a save by us.
+- **Impact:** the `Cast` animation of the Volt Rush now has 0.4 seconds before the dash. Code that reads `HitboxHeight` or `HitboxDrop` of the Volt Rush must use the new keys.
+
 ## 2026-12-25 (place version 70): Volt Rush on 2
 - Requested by the owner, who chose it from three proposals: a skill that continues a combo. After 0.2 seconds the user dashes 25 studs ahead through the first enemy, deals 6 damage,
   stuns it for 1 second without a knockdown and ends up behind it, facing it. 12 seconds of cooldown. A block stops it and stuns the user for 0.5 seconds. Full rules: `systems/skills.md`.

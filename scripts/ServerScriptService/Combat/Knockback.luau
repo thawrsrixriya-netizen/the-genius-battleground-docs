@@ -76,6 +76,12 @@ function Knockback.Uppercut(target: Model, direction: Vector3)
 	local uppercut = config.Uppercut
 	Stun.Apply(target, uppercut.KnockdownTime)
 	Ragdoll.Knockdown(target, uppercut.KnockdownTime)
+	if Ragdoll.IsDown(target) then
+		target:SetAttribute("Uppercut", true) -- until it gets up, for skills that can hit it in the air
+		target:GetAttributeChangedSignal("KnockedDown"):Once(function()
+			target:SetAttribute("Uppercut", nil)
+		end)
+	end
 	local speed = direction * uppercut.PushSpeed + Vector3.yAxis * uppercut.UpSpeed
 	push(target, direction, speed, uppercut.Spin, uppercut.PushTime)
 end
@@ -107,14 +113,20 @@ function Knockback.Throw(
 	end
 end
 
+-- Brings a standing target in the air down at once. height: studs to fall, speed: studs per second.
+function Knockback.Drop(target: Model, height: number, speed: number)
+	push(target, Vector3.zero, -Vector3.yAxis * speed, 0, height / speed)
+end
+
 -- Ends a launch early: stops the push and the stun and puts the target on its feet.
-function Knockback.Recover(target: Model)
+-- isUnprotected: see Ragdoll.GetUp.
+function Knockback.Recover(target: Model, isUnprotected: boolean?)
 	local root = target:FindFirstChild("HumanoidRootPart")
 	local attachment = root and root:FindFirstChild("KnockbackAttachment")
 	if attachment then
 		attachment:Destroy()
 	end
-	Ragdoll.GetUp(target)
+	Ragdoll.GetUp(target, isUnprotected)
 	Stun.Clear(target)
 end
 

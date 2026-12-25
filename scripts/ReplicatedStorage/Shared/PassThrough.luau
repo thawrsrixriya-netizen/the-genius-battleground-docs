@@ -1,5 +1,5 @@
 --!strict
--- Lets a character move past others without their bodies catching on each other. Used by the forward dash.
+-- Lets a character move past others without their bodies catching on each other. Used by the forward dash and by skills.
 -- The server and the dashing player's client both call it: the client for an instant effect, the server for everyone else.
 
 local Workspace = game:GetService("Workspace")
@@ -10,7 +10,8 @@ local SOLID_PARTS = { "Head", "Torso" }
 local PassThrough = {}
 
 -- Turns off collisions between the character and everyone within the radius. Returns a function that turns them on again.
-function PassThrough.Start(character: Model, radius: number): () -> ()
+-- includeLimp also covers the loose limbs of knocked down characters, which are solid. Without it they can throw the character up.
+function PassThrough.Start(character: Model, radius: number, includeLimp: boolean?): () -> ()
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then
 		return function() end
@@ -29,10 +30,17 @@ function PassThrough.Start(character: Model, radius: number): () -> ()
 			continue
 		end
 		done[other] = true
+		local solids: { Instance } = {}
+		for _, item in other:GetDescendants() do
+			local isSolid = item.Parent == other and table.find(SOLID_PARTS, item.Name) ~= nil
+			if item:IsA("BasePart") and (isSolid or (includeLimp and item.CanCollide)) then
+				table.insert(solids, item)
+			end
+		end
 		for _, ownName in SOLID_PARTS do
-			for _, otherName in SOLID_PARTS do
-				local own, theirs = character:FindFirstChild(ownName), other:FindFirstChild(otherName)
-				if own and theirs and own:IsA("BasePart") and theirs:IsA("BasePart") then
+			for _, theirs in solids do
+				local own = character:FindFirstChild(ownName)
+				if own and own:IsA("BasePart") and theirs:IsA("BasePart") then
 					local constraint = Instance.new("NoCollisionConstraint")
 					constraint.Part0 = own
 					constraint.Part1 = theirs

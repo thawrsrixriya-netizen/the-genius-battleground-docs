@@ -59,7 +59,7 @@ Details:
 |---|---|---|---|
 | `Mode` | character | `"Lightning"` while the mode is on | `LightningMode` |
 | `ModeDashesLeft` | character | Lightning dashes left. Not set outside the mode | `LightningMode` |
-| `Vanished` | character | `true` while invisible in a lightning dash. `Hitbox` skips such characters | `DashServer` |
+| `Vanished` | character | `true` while invisible in a lightning dash or a Volt Rush (`skills.md`). `Hitbox` skips such characters | `DashServer`, `VoltRush` |
 | `SkillRActiveUntil` | Player | When the mode runs out, in `Workspace:GetServerTimeNow()` time. Not set outside the mode | `SkillServer` |
 | `SkillRReadyAt` | Player | When it can be used again, same kind of time | `SkillServer` |
 | `Vanishing`, `LightningDashAt` | Player, own client only | This player is in a lightning dash; when the last one started | `DashInput` |
