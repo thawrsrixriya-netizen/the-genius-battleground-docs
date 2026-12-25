@@ -4,12 +4,13 @@
 -- each call Restore before and Update after they write. So the swipe lies on top of both, in whatever order they run:
 -- legs and left arm go on walking or standing, only the right arm, the torso and the head change.
 -- The values to change are the attributes in ReplicatedStorage.Effects.Swipe.
--- The movement of the slam (SlamPose) lies on top of this one: Restore and Update include it.
+-- The movements of the slam (SlamPose) and the uppercut (UppercutPose) lie on top of this one: Restore and Update include them.
 -- A punch with an AnimationId in ReplicatedStorage.Animations.Punch plays that animation instead.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SlamPose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("SlamPose"))
+local UppercutPose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("UppercutPose"))
 local settings = ReplicatedStorage:WaitForChild("Effects"):WaitForChild("Swipe")
 local animations = ReplicatedStorage:WaitForChild("Animations"):WaitForChild("Punch")
 
@@ -218,6 +219,7 @@ end
 
 -- Takes the swipe off the joints. Call it before the animations are applied and before writing the joints
 function SwipePose.Restore()
+	UppercutPose.Restore() -- the last one on is the first one off
 	SlamPose.Restore()
 	for _, swing in swings do
 		restore(swing)
@@ -244,6 +246,7 @@ function SwipePose.Update()
 		end
 	end
 	SlamPose.Update()
+	UppercutPose.Update()
 end
 
 return SwipePose

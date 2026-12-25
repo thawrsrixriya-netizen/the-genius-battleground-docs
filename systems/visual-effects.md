@@ -135,7 +135,7 @@ All values are provisional.
 
 # Normal punch: swipe with electric claws
 
-Punches 1 to 4 are swipes with the right hand. Ragged bolts of lightning follow the hand and only hint at the marks of a claw; they fork, break apart and fade. Small lightning flickers in the air around them. The slam has its own effect (below); the uppercut and the punch of the forward dash have none.
+Punches 1 to 4 are swipes with the right hand. Ragged bolts of lightning follow the hand and only hint at the marks of a claw; they fork, break apart and fade. Small lightning flickers in the air around them. The slam and the uppercut have their own effects (below); the punch of the forward dash has none.
 
 ## Changing the look in Studio (no code)
 Everything is in `ReplicatedStorage.Effects.Swipe`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
@@ -285,12 +285,48 @@ The motion, only in `SlamSwipe`:
 2. **Body:** `ReplicatedStorage.Client.SlamPose` moves all six joints. It measures the fall and rolls just fast enough to be round at the landing, within `TurnTimeMin` and `TurnTimeMax`. When the feet touch the ground first, the turn ends there with a small hop. Without ground it gives up after 3 seconds.
    It lies on top of standing, walking, jumping and the swipe: `SwipePose.Restore` and `SwipePose.Update` call it, so a script that writes the same joints needs only those two.
    Only `Motor6D.Transform` is changed, on the clients. The root part does not turn, so movement, hitboxes and camera do not notice it, and the player is not locked.
-3. **Lightning:** `ReplicatedStorage.Client.SlamEffect` notes where the right arm is in every frame and draws the bolts along it. They touch nothing, and no hitbox or raycast finds them. At most 6 slams are on screen at once, none farther than 200 studs from the camera. One slam uses about 500 parts, about 670 in lightning mode.
+3. **Lightning:** `ReplicatedStorage.Client.SlamEffect` starts `ReplicatedStorage.Client.HandLightning`, which notes where the right arm is in every frame and draws the bolts along it. They touch nothing, and no hitbox or raycast finds them. At most 6 slams and uppercuts together are on screen at once, none farther than 200 studs from the camera. One slam uses about 500 parts, about 670 in lightning mode.
 4. **Landing:** when the hand is on the ground, `SlamEffect` fires the BindableEvent `ReplicatedStorage.Client.GroundImpact.PlayAt`, which scatters the rocks of `ReplicatedStorage.Effects.SlamLanding` there.
 
 The motion ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill`, `Vanished` or `Dashing`, or dies.
 
 **Real animation:** put an id into `ReplicatedStorage.Animations.Punch.Slam`. The scripted motion is then off and the lightning follows the hand of the animation. The lightning and the small rocks still follow the times of the scripted motion.
+
+# Uppercut: turn and lightning
+
+The attacker dips, turns once around the upright body like a spinning top with the right hand low, and swipes the right hand straight up past the head out of the turn. The left hand is in the pocket. Ragged bolts follow the right hand around the body and up, and fade as soon as it has arrived. The rocks and dust where the **target** lands are a separate effect, see the top of this page.
+
+## Changing the look in Studio (no code)
+Everything is in `ReplicatedStorage.Effects.UppercutSwipe`. It has the same parts, light and lightning attributes as `SlamSwipe` above, with the same starting values, except `AttackAngle`. Changing one does not change the other. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
+
+| Attribute of `UppercutSwipe` | Value | Meaning |
+|---|---|---|
+| `StrikeLift` | 0.8 | How strongly the long lightning bends upwards. 0: straight away from the body. Also works in `SlamSwipe`, where it is not set |
+| `WindUp` | 0.06 | Seconds to dip |
+| `Turns` | 1 | Full turns around the upright axis, to the left. 0: no turn |
+| `TurnTime` | 0.15 | Seconds until the turn is complete. Keep it close to `Punch.HitDelay` (0.15), so that the attacker faces the target at the hit |
+| `SwingDelay` | 0.11 | Seconds from the start until the hand goes up |
+| `SwingTime` | 0.11 | Seconds the hand needs to the top. It is in front of the body at about the moment of the hit |
+| `Dip` | 0.8 | Studs the body goes down. The legs spread so that the feet stay on the ground |
+| `Lean` | 25 | Degrees the body leans forward in the dip. At the top it leans back by 40% of this |
+| `Rise` | 0.4 | Studs the body is lifted at the top |
+| `HoldTime` | 0.1 | Seconds with the hand at the top |
+| `ReturnTime` | 0.2 | Seconds back to normal |
+
+`UppercutSwipeLightning` is used while the attacker is in lightning mode and starts with the values of `SlamSwipeLightning`; what is missing in it comes from `UppercutSwipe`. The motion is always read from `UppercutSwipe`. All values are provisional.
+
+## How it works
+1. **Server:** `PunchHit.PlayAnimation` fires `ReplicatedStorage.Remotes.UppercutSwipe` to all clients with the attacker when an uppercut starts, hit or miss. Players and the attacking dummy both use it. The attacker's own client also waits for it, so with delay the motion starts late, together with the hit.
+2. **Body:** `ReplicatedStorage.Client.UppercutPose` moves all six joints, on top of standing, walking, the swipe and the slam: `SwipePose.Restore` and `SwipePose.Update` call it, so a script that writes the same joints needs only those two.
+   Only `Motor6D.Transform` is changed, on the clients. The root part does not turn, so movement, hitboxes and camera do not notice it, and the player is not locked.
+3. **Lightning:** `ReplicatedStorage.Client.UppercutEffect` starts `ReplicatedStorage.Client.HandLightning`, which notes where the right arm is in every frame and draws the bolts along it. Because the arm is very fast here, it also fills in places between two frames.
+
+The motion ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill`, `Vanished` or `Dashing`, or dies.
+
+**Real animation:** put an id into `ReplicatedStorage.Animations.Punch.Uppercut`. The scripted motion is then off and the lightning follows the hand of the animation, from 0.03 seconds after the start until `SwingDelay` + `SwingTime`.
+
+## Lightning behind a hand for another attack
+Client scripts can call `HandLightning.Start` with a table: `Name`, `Arm`, `Root`, `Settings` and `Fallback` (effect folders like `SlamSwipe`), `GetPhase` (returns `"Before"`, `"Draw"` or `"After"`) and, if needed, `GetCutAt` and `MaxTurn`. `SlamEffect` and `UppercutEffect` are examples. The slam and the uppercut share its limit of 6 effects on screen at once.
 
 # Lightning mode: electricity on the arms and legs
 

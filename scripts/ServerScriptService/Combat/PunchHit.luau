@@ -19,6 +19,7 @@ local lastStep = #config.Damage
 local animations = ReplicatedStorage.Animations.Punch
 local swipeRemote = ReplicatedStorage.Remotes.PunchSwipe :: RemoteEvent
 local slamRemote = ReplicatedStorage.Remotes.SlamSwipe :: RemoteEvent
+local uppercutRemote = ReplicatedStorage.Remotes.UppercutSwipe :: RemoteEvent
 
 -- Special versions of the last punch. Each has its own numbers in CombatConfig.Punch and its own animation.
 export type Finisher = "Slam" | "Uppercut"
@@ -27,12 +28,15 @@ local PunchHit = {}
 
 -- Plays ReplicatedStorage.Animations.Punch.Punch<step>, Slam or Uppercut, if its AnimationId is not empty.
 -- A normal punch also shows the electric claws, and a swipe while it has no animation (SwipeEffect on the clients).
--- The slam has its own lightning, and a movement while it has no animation (SlamEffect on the clients).
+-- The slam and the uppercut each have their own lightning, and a movement while they have no animation (SlamEffect and
+-- UppercutEffect on the clients).
 function PunchHit.PlayAnimation(character: Model, step: number, finisher: Finisher?)
 	if not finisher then
 		swipeRemote:FireAllClients(character, step)
 	elseif finisher == "Slam" then
 		slamRemote:FireAllClients(character)
+	elseif finisher == "Uppercut" then
+		uppercutRemote:FireAllClients(character)
 	end
 	local animation = animations:FindFirstChild(finisher or "Punch" .. step) :: Animation?
 	local animator = character:FindFirstChild("Animator", true) :: Animator?

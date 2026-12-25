@@ -78,7 +78,7 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 - **Input:** the client decides whether both are held. Jump is read from `Humanoid.Jump`, which the default controls keep true while jump is
   held, even while jumping is turned off. It flickers at take-off and landing, so `PunchInput` ignores gaps of up to 0.1 seconds. The server cannot check it; it only selects the move.
 - **Escape dash:** works against it, also in mid-air, if it is off cooldown. See `dash.md`.
-- **Looks:** rocks and dust scatter where the target falls back to the ground. See `visual-effects.md`.
+- **Looks:** the attacker dips, turns once around the upright axis and swipes up with the right hand, followed by lightning. Rocks and dust scatter where the target falls back to the ground. See `visual-effects.md`.
 
 ## Where things are
 | Path | Type | Role |
@@ -89,6 +89,7 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 | `ReplicatedStorage.Remotes.Punch` | RemoteEvent | Client to server, two booleans: is the player in the air, are punch and jump both held |
 | `ReplicatedStorage.Remotes.PunchSwipe` | RemoteEvent | Server to all clients: attacker character and punch 1 to 4. Starts the swipe, looks only (`visual-effects.md`) |
 | `ReplicatedStorage.Remotes.SlamSwipe` | RemoteEvent | Server to all clients: attacker character. Starts the motion and lightning of the slam, looks only (`visual-effects.md`) |
+| `ReplicatedStorage.Remotes.UppercutSwipe` | RemoteEvent | Server to all clients: attacker character. Starts the motion and lightning of the uppercut, looks only (`visual-effects.md`) |
 | `ReplicatedStorage.Animations.Punch` | Folder | `Punch1` to `Punch4`, `Slam` and `Uppercut`, Animation objects with empty ids |
 | `StarterGui.CombatGui.PunchButton` | TextButton | Touch button |
 | `ServerScriptService.Combat.PunchServer` | Script | Chain, timing, hit check |
@@ -165,7 +166,7 @@ Keep `SlowTime` longer than `Interval`, or the attacker speeds up briefly betwee
    Punches 1 to 3 should read well within 0.4 seconds, because the next punch can start then.
 2. Put each asset id in the `AnimationId` of `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`, `Slam` and `Uppercut`.
    The experience must have permission to use the animation asset, otherwise it will not play.
-3. No code change is needed. An id in `Punch1` to `Punch4` or `Slam` switches off the scripted motion of that punch; the lightning stays. The server plays them at priority `Action`, not looped. An empty id is skipped.
+3. No code change is needed. An id in `Punch1` to `Punch4`, `Slam` or `Uppercut` switches off the scripted motion of that punch; the lightning stays. The server plays them at priority `Action`, not looped. An empty id is skipped.
 
 The animation does not trigger the hit. If the contact moment differs, change `HitDelay`.
 
