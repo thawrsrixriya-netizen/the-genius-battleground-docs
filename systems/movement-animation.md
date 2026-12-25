@@ -58,6 +58,7 @@ Put its id in the slot in `ReplicatedStorage.Animations.Movement` (R6). No code 
 It fades out in about 0.07 seconds, and the default animation or the attack's own shows:
 - while the character has `Grabbed`, `Stunned`, `Blocking`, `Punching`, `Dashing`, `KnockedDown`, `UsingSkill`, `Vanished` or `SkillPose`, or the own character is dashing (`HumanoidRootPart.DashAttachment`);
 - while any animation with a priority above `Movement` plays;
+- `Punching` does not count during the swipe of a normal punch: the walk goes on, and the swipe lies on top of it (`visual-effects.md`);
 - when dead, limp, sitting, climbing or swimming, and more than 250 studs from the camera.
 
 ## How it works
@@ -70,4 +71,5 @@ It fades out in about 0.07 seconds, and the default animation or the attack's ow
 
 ## Rules for other scripts
 - A new attack without an animation needs one of the attributes above, or the character keeps running during it.
+- A script that writes the same joints of a standing or walking character must call `SwipePose.Restore()` before and `SwipePose.Update()` after writing, or it hides the swipe of the punches.
 - Read positions from `HumanoidRootPart`, not from the head, torso or limbs: on the client those now move more.

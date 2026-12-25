@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local MovementPose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("MovementPose"))
+local SwipePose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("SwipePose"))
 local settings = ReplicatedStorage:WaitForChild("Effects"):WaitForChild("Movement")
 local slots = ReplicatedStorage:WaitForChild("Animations"):WaitForChild("Movement")
 local localPlayer = Players.LocalPlayer :: Player
@@ -208,8 +209,10 @@ local function isBusy(state: State): boolean
 	if humanoid.Health <= 0 or humanoid.Sit or humanoid.PlatformStand or not state.joints[3].motor.Enabled then
 		return true
 	end
+	-- The swipe of a punch lies on top of the walk, so the legs go on
+	local isSwiping = SwipePose.IsActive(character)
 	for _, name in BUSY do
-		if character:GetAttribute(name) then
+		if character:GetAttribute(name) and not (isSwiping and name == "Punching") then
 			return true
 		end
 	end
@@ -526,6 +529,7 @@ end
 
 -- Taken off again before the next frame is animated, so nothing can stay behind
 RunService.PreAnimation:Connect(function()
+	SwipePose.Restore() -- first, because it lies on top
 	for _, state in states do
 		for _, joint in state.joints do
 			local written = joint.written
@@ -540,12 +544,14 @@ RunService.PreAnimation:Connect(function()
 end)
 
 RunService.PreSimulation:Connect(function(dt: number)
+	SwipePose.Restore()
 	if isChanged then
 		isChanged = false
 		shapes = loadShapes()
 	end
 	local camera = Workspace.CurrentCamera
 	if not camera then
+		SwipePose.Update()
 		return
 	end
 	local cameraPosition = camera.CFrame.Position
@@ -566,6 +572,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 		end
 		update(player, state, cameraPosition, dt)
 	end
+	SwipePose.Update()
 end)
 
 Players.PlayerRemoving:Connect(function(player)

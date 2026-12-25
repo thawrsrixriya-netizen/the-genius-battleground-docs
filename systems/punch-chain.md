@@ -5,7 +5,7 @@
 ## Purpose
 The normal attack: four punches in a row. The first three hold the target in place, the fourth knocks it
 back limp (ragdoll) until it gets up. Thrown in the air, the fourth is a **slam** instead, and while punch and jump are both held it is an **uppercut**: see below. The attacker walks at 50% speed while punching.
-There are no animations yet. Each hitbox is drawn as a see-through red box so timing and reach can be checked.
+Punches 1 to 4 look like swipes of the right hand with electric claw marks, moved by a client script (`visual-effects.md`). There are no uploaded animations yet. Each hitbox is drawn as a see-through red box so timing and reach can be checked.
 
 ## How it works
 1. **Input:** left mouse button, or the on-screen `PUNCH` button (shown only while `PreferredInput` is `Touch`).
@@ -43,7 +43,7 @@ Details:
 
 The newest press before punch 4 decides, so a button released up to about 0.2 seconds earlier can still count as held.
 
-**Looks of the normal punch 4:** rocks and dust scatter where the target lands. See `visual-effects.md`.
+**Looks of the normal punch 4:** a downward swipe with claws, like punches 1 to 3 in other directions. Rocks and dust scatter where the target lands. See `visual-effects.md`.
 
 ## Slam (punches 1 to 3, release, jump, punch)
 Punch 4 thrown while the attacker is in the air drives the target into the ground where it stands, instead of launching it.
@@ -87,6 +87,7 @@ Punch 4 while both buttons are held throws the target about 12 studs straight up
 | `ReplicatedStorage.Client.PunchInput` | Script (RunContext Client) | Sends presses, shows the touch button |
 | `ReplicatedStorage.Inputs.CombatContext.Punch` | InputAction | Bindings `Mouse` and `Touch` |
 | `ReplicatedStorage.Remotes.Punch` | RemoteEvent | Client to server, two booleans: is the player in the air, are punch and jump both held |
+| `ReplicatedStorage.Remotes.PunchSwipe` | RemoteEvent | Server to all clients: attacker character and punch 1 to 4. Starts the swipe, looks only (`visual-effects.md`) |
 | `ReplicatedStorage.Animations.Punch` | Folder | `Punch1` to `Punch4`, `Slam` and `Uppercut`, Animation objects with empty ids |
 | `StarterGui.CombatGui.PunchButton` | TextButton | Touch button |
 | `ServerScriptService.Combat.PunchServer` | Script | Chain, timing, hit check |
@@ -163,7 +164,7 @@ Keep `SlowTime` longer than `Interval`, or the attacker speeds up briefly betwee
    Punches 1 to 3 should read well within 0.4 seconds, because the next punch can start then.
 2. Put each asset id in the `AnimationId` of `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`, `Slam` and `Uppercut`.
    The experience must have permission to use the animation asset, otherwise it will not play.
-3. No code change is needed. The server plays them at priority `Action`, not looped. An empty id is skipped.
+3. No code change is needed. An id in `Punch1` to `Punch4` switches off the scripted swipe of that punch; the claw marks stay. The server plays them at priority `Action`, not looped. An empty id is skipped.
 
 The animation does not trigger the hit. If the contact moment differs, change `HitDelay`.
 

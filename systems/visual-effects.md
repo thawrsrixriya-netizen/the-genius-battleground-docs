@@ -132,3 +132,53 @@ All values are provisional.
 - `VanishEffect` still hides and shows the real body. The static is made of separate parts placed over it, so this script never changes the character.
 - The static does not delay the dash: at the start it stays behind where the body was; at the end the body can already be hit.
 - At most 10 bolts and 600 pixels are on screen at once, and nothing more than 200 studs from the camera is drawn.
+
+# Normal punch: swipe with electric claws
+
+Punches 1 to 4 are swipes with the right hand. Claw marks of lightning follow the hand, stay for a moment and fade. The slam, the uppercut and the punch of the forward dash do not have it.
+
+## Changing the look in Studio (no code)
+Everything is in `ReplicatedStorage.Effects.Swipe`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
+
+| To change | Where |
+|---|---|
+| Colour of the marks and of the glow around them | `Color` of the parts `Bolt` and `Glow`. `Transparency` of `Glow`: lower is stronger |
+| Light on the surroundings | `Light`, a PointLight: `Color`, `Brightness`, `Range` |
+| Direction and size of one punch | Attributes of `Swipe1` to `Swipe4`, see below |
+
+| Attribute of `Swipe` | Value | Meaning |
+|---|---|---|
+| `ClawCount` | 4 | Claw marks per swipe, 1 to 8 |
+| `ClawSpacing` | 0.75 | Studs between two marks |
+| `ClawWidth` | 0.16 | Studs, thickness of a mark in its thickest place |
+| `GlowWidth` | 0.42 | Studs, thickness of the glow |
+| `ClawLength` | 120 | Degrees, how much of a circle around the attacker a mark covers |
+| `ClawRadius` | 4.2 | Studs from the attacker to the marks |
+| `Jitter` | 0.12 | How jagged the marks are. 0: smooth |
+| `SparkCount` | 8 | Short sparks along the marks |
+| `HandArcCount` | 5 | Short sparks around the hand |
+| `FadeTime` | 0.22 | Seconds the marks take to fade after the swing |
+| `WindUp` | 0.06 | Seconds the hand is drawn back |
+| `SwingTime` | 0.1 | Seconds of the swing. `WindUp` + `SwingTime` should stay close to `Punch.HitDelay` (0.15), the moment of the hit |
+| `HoldTime` | 0.08 | Seconds the arm stays at the end of the swing |
+| `ReturnTime` | 0.16 | Seconds until the arm is back. All four times together should not be much longer than `Punch.Interval` (0.4) |
+| `ArmAngle` | 60 | Degrees the arm swings to each side of the front |
+| `Twist` | 32 | Degrees the body turns with a level swipe |
+| `Lean` | 14 | Degrees the body bends with a downward swipe |
+
+| Attribute | `Swipe1` | `Swipe2` | `Swipe3` | `Swipe4` | Meaning |
+|---|---|---|---|---|---|
+| `Angle` | 45 | 205 | 5 | 78 | Direction of the hand in degrees, seen from behind. 0: right to left, 90: down, 180: left to right, 270: up |
+| `Scale` | 1 | 1 | 1 | 1.25 | Size of the marks |
+
+All values are provisional. For the same direction in every punch, give all four the same `Angle`.
+
+## How it works
+1. **Server:** `PunchHit.PlayAnimation` fires `ReplicatedStorage.Remotes.PunchSwipe` to all clients with the attacker and the punch (1 to 4), unless the punch is a slam or an uppercut. Players and dummies both use it. The attacker's own client also waits for it, so with delay the swipe starts late, together with the hit.
+   A fourth punch pressed in the air that the server then does not accept as a slam hits like a normal punch, but shows no swipe.
+2. **Claws:** `ReplicatedStorage.Client.SwipeEffect` draws the marks. They move with the attacker during the swing and then stay where they are. They touch nothing and no hitbox or raycast finds them. At most 10 swipes are on screen at once, none farther than 200 studs from the camera.
+3. **Body:** `ReplicatedStorage.Client.SwipePose` turns the right arm, torso and head, and turns the legs back so that they keep their direction. It lies on top of the standing and walking pose. `MovementAnimation` and `TGBStandingIdle` write the same joints, so each calls `SwipePose.Restore()` before and `SwipePose.Update()` after writing. Only `Motor6D.Transform` is changed, on the clients, so server hitboxes do not notice it.
+
+The swipe of the body ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill` or `Vanished`, or dies.
+
+**Real animations:** put an id into `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`. The swipe pose of that punch is then off, and the claws stay.

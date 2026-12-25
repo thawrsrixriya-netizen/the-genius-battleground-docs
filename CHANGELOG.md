@@ -9,6 +9,17 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 129): normal punches are swipes with electric claws
+- Requested by the owner: an electric effect for the normal attack that looks like claws, done with one hand, as a swipe instead of a punch.
+- **Now:** punches 1 to 4 swipe with the right hand, and four jagged claw marks of lightning follow the hand and fade. Sparks play around the hand, and the surroundings light up. The left arm and the legs go on standing or walking, so the left hand stays in the pocket. Looks only: damage, timing, hitboxes and chain rules are unchanged.
+- **Our choices, not approved yet:** each punch swipes in another direction (down to the left, back up to the right, level to the left, straight down with marks 25 % larger); the dummies that punch show it too.
+- **Unchanged:** the slam and the uppercut have no swipe and no claws, and still no motion of their own. Neither has the punch of the forward dash.
+- **Scripts added:** `ReplicatedStorage.Client.SwipePose` (ModuleScript), `ReplicatedStorage.Client.SwipeEffect` (Script, client). **Scripts changed:** `ServerScriptService.Combat.PunchHit` (`PlayAnimation` fires the new remote), `ReplicatedStorage.Client.MovementAnimation` and `StarterPlayer.StarterPlayerScripts.TGBStandingIdle` (which we did not make). The last two go on during a swipe instead of stopping at `Punching`, and call `SwipePose.Restore` and `SwipePose.Update`. The previous versions are in `ServerStorage.Backups.Combat_v128`.
+- **Remote added:** `ReplicatedStorage.Remotes.PunchSwipe` (server to all clients: attacker character, punch 1 to 4). **Instances added:** `ReplicatedStorage.Effects.Swipe` with its attributes, see `systems/visual-effects.md`. **Config keys, character attributes:** none.
+- **Tested in Play mode (one player, no simulated delay):** a held combo on the Dummy with real mouse input (damage 3, 3, 4, 4; hits 0.16 to 0.17 seconds after each punch starts, as before), a combo while walking, the Attack Dummy's punches 1 to 4, one punch into the Block Dummy, an uppercut with real input, a slam started by a test script (both without claws). Video frames looked at. No errors, and no parts left behind.
+- **Not tested:** a second player, simulated delay, a phone, the Counter Dummy, lightning mode, punches during dashes, skills started during a swipe, being hit during a swipe, a real punch animation in the slots, other avatars.
+- **Impact:** a script that writes the arm, torso, neck or hip joints of a standing or walking character must call `SwipePose.Restore()` before and `SwipePose.Update()` after it writes, or it hides the swipe. When a real animation is put into `Punch1` to `Punch4`, the swipe pose of that punch switches off by itself and the claws stay.
+
 ## 2026-12-25 (place version 128): arms closer to the body in the jump
 - Requested by the owner: the arms spread too wide in the jump.
 - **Now:** the sideways angles of both arms going up, coming down and landing are 60 % of what they were (the widest was 45 degrees and is now 27). How high the arms go, the legs and the jump height are unchanged. Looks only.

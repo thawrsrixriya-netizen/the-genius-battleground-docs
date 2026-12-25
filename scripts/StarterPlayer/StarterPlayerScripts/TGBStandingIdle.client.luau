@@ -1,5 +1,6 @@
 local Players=game:GetService("Players")
 local Run=game:GetService("RunService")
+local SwipePose=require(game:GetService("ReplicatedStorage"):WaitForChild("Client"):WaitForChild("SwipePose"))
 local function decode(name)
 local frames=game:GetService("HttpService"):JSONDecode(script:WaitForChild(name).Value)
 for _,row in frames do
@@ -35,8 +36,10 @@ local function locomotion(s)
  if state~=Enum.HumanoidStateType.Running and state~=Enum.HumanoidStateType.RunningNoPhysics then return false end
  local v=s.root.AssemblyLinearVelocity
  local speed=math.sqrt(v.X*v.X+v.Z*v.Z)
+ -- The swipe of a punch lies on top of this pose, so it stays
+ local swiping=SwipePose.IsActive(s.c)
  for _,key in flags do
-  if s.c:GetAttribute(key) or h:GetAttribute(key) then return false end
+  if (s.c:GetAttribute(key) or h:GetAttribute(key)) and not (swiping and key=="Punching") then return false end
  end
  local animator=h:FindFirstChildOfClass("Animator")
  if animator then
@@ -55,6 +58,7 @@ end
 Players.PlayerRemoving:Connect(function(p) cache[p]=nil end)
 -- Restore before Animator evaluates, so we never accumulate offsets.
 Run.PreAnimation:Connect(function()
+ SwipePose.Restore()
  for _,s in cache do
   if s.base then
    for i,m in s.joints do
@@ -65,6 +69,7 @@ Run.PreAnimation:Connect(function()
  end
 end)
 Run.PreSimulation:Connect(function(dt)
+ SwipePose.Restore()
  for _,p in Players:GetPlayers() do
   local c=p.Character
   local s=cache[p]
@@ -97,4 +102,5 @@ Run.PreSimulation:Connect(function(dt)
    s.last[j]=m.Transform
   end
  end
+ SwipePose.Update()
 end)

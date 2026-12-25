@@ -17,14 +17,19 @@ local Stun = require(ServerScriptService.Combat.Stun)
 local config = CombatConfig.Punch
 local lastStep = #config.Damage
 local animations = ReplicatedStorage.Animations.Punch
+local swipeRemote = ReplicatedStorage.Remotes.PunchSwipe :: RemoteEvent
 
 -- Special versions of the last punch. Each has its own numbers in CombatConfig.Punch and its own animation.
 export type Finisher = "Slam" | "Uppercut"
 
 local PunchHit = {}
 
--- Plays ReplicatedStorage.Animations.Punch.Punch<step>, Slam or Uppercut. Does nothing while its AnimationId is empty.
+-- Plays ReplicatedStorage.Animations.Punch.Punch<step>, Slam or Uppercut, if its AnimationId is not empty.
+-- A normal punch also shows the electric claws, and a swipe while it has no animation (SwipeEffect on the clients).
 function PunchHit.PlayAnimation(character: Model, step: number, finisher: Finisher?)
+	if not finisher then
+		swipeRemote:FireAllClients(character, step)
+	end
 	local animation = animations:FindFirstChild(finisher or "Punch" .. step) :: Animation?
 	local animator = character:FindFirstChild("Animator", true) :: Animator?
 	if not animation or animation.AnimationId == "" or not animator then
