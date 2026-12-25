@@ -105,6 +105,9 @@ Details:
 3. **Dashes** (`DashCount` in `DashTime`): the user dashes through the attacker again and again, `DashDamage` each time.
 4. **Explosion:** `ExplosionDamage` and a knockdown of `KnockdownTime`, away from the user, who reappears beside the attacker, looking at them. The attacker takes 15 damage in total.
 
+**Combo:** it is not meant to be continued. On open ground the attacker comes to rest about 45 studs away, about 50 from the user, so `1`, `2` and `3` used at once all miss (measured). They lie for 2 seconds, so a user who runs or dashes after them at once
+can still catch them with `1` or `3`, which reach lying targets. A wall behind the attacker keeps them within reach.
+
 **What it counters**
 | Attack | Setting in `CombatConfig` | Now |
 |---|---|---|
@@ -120,8 +123,9 @@ Details:
 - **No hit:** the user is stunned for `MissStun`. The cooldown starts at the press and is always paid in full.
 - **A countered attack stops completely**, also for everyone else it would have hit. A countered Storm Field lets everybody go without a fling, and an attacker who is holding someone with a Shock Grab lets them go.
 - **The attacker** cannot move, act or block, and cannot be hit by others (`Grabbed`). In the air they fall. After the explosion the escape dash works as after any knockdown.
-- **Everyone else** near a dash or within `ExplosionRadius` takes `OthersDamageMultiplier` of the damage: 1 for each dash that touches them and 2.5 from the explosion, which also knocks them down. The dashes do not stun them.
+- **Everyone else** near a dash or within `ExplosionRadius` takes `OthersDamageMultiplier` of the damage: 0.625 for each dash that touches them and 2.5 from the explosion, which also knocks them down. The dashes do not stun them.
   Blocking towards the attacker in the middle stops all of it. Characters lying on the ground are not hit, and those getting up take damage only.
+- **Camera:** during the dashes the user's camera stays on the attacker, and glides back to the user at the end.
 - **Two attackers:** the first one is caught. The second is a bystander.
 - **Distance and walls:** there is no limit. From behind a wall, or from more than 60 studs away, the user appears beside the attacker at once. The dashes stop at walls, and the last one ends where there is ground.
 - **Dying or leaving:** if the attacker dies or leaves, the explosion comes at once. If the user does, the attacker is let go without one.
@@ -144,7 +148,7 @@ Details:
 | `ServerScriptService.Combat.Skills.StormField` | ModuleScript | The skill itself. `Run` returns after the pull; the field runs on in its own thread |
 | `ServerScriptService.Combat.Skills.VoltCounter` | ModuleScript | The skill itself |
 | `ServerScriptService.Combat.Counter` | ModuleScript | Counter stances. `Counter.Check` is called by every attack, `Counter.Start` by a counter skill |
-| `ReplicatedStorage.Client.SkillCamera` | Script (RunContext Client) | Turns the camera when a skill turns its user around |
+| `ReplicatedStorage.Client.SkillCamera` | Script (RunContext Client) | Turns the camera when a skill turns its user around, and keeps it on the target while a skill moves its user to and fro |
 | `ServerScriptService.Combat.SkillCast` | ModuleScript | Shared by skills: `Freeze(character, defer, look)` stops moving, turning and jumping but not falling, turns the user to `look` if given, and returns the facing and the Attachment with its constraints, `WindUp(character, seconds)` returns false when a hit cancels it, `WaitWhile`, `IsAlive` |
 | `ServerScriptService.Combat.CombatAnimation` | ModuleScript | `CombatAnimation.Play(character, animation, looped)`. Skips an empty id |
 | `ReplicatedStorage.Inputs.CombatContext.Skill1` | InputAction | Bindings `Keyboard` (1) and `Touch` |
@@ -152,6 +156,7 @@ Details:
 | `ReplicatedStorage.Inputs.CombatContext.Skill3` | InputAction | Bindings `Keyboard` (3) and `Touch` |
 | `ReplicatedStorage.Inputs.CombatContext.Skill4` | InputAction | Bindings `Keyboard` (4) and `Touch` |
 | `ReplicatedStorage.Remotes.SkillTrail` | RemoteEvent | Server to all clients: a list of `{ from, to }` (Vector3), seconds. Draws lightning between fixed points |
+| `ReplicatedStorage.Remotes.FocusCamera` | RemoteEvent | Server to the user's client: target Model, seconds. The camera follows the target for that long, or until the skill ends |
 | `ReplicatedStorage.Remotes.TurnCamera` | RemoteEvent | Server to the user's client: Vector3, the direction the camera should look |
 | `ReplicatedStorage.Remotes.Skill` | RemoteEvent | Client to server: the slot as a string, `"1"` to `"4"` or `"R"`, and optionally a Vector3, the direction of "back" while the player holds back |
 | `ReplicatedStorage.Remotes.SkillEffect` | RemoteEvent | Server to all clients: user Model, target Model, seconds. Draws lightning between them |
@@ -228,19 +233,19 @@ proposed and accepted for now. **Every other value is provisional.**
 | `VoltCounter.Cooldown` | 25 | Seconds, from the press |
 | `VoltCounter.StanceTime` | 1 | Seconds the stance lasts |
 | `VoltCounter.MissStun` | 0.5 | Seconds the user is stunned when nobody hit them |
-| `VoltCounter.DashCount`, `DashTime` | 5, 1.2 | Number of dashes, and seconds for all of them together |
-| `VoltCounter.DashDamage` | 2 | Each dash, to the caught attacker |
+| `VoltCounter.DashCount`, `DashTime` | 8, 1.2 | Number of dashes, and seconds for all of them together |
+| `VoltCounter.DashDamage` | 1.25 | Each dash, to the caught attacker |
 | `VoltCounter.DashRadius` | 8 | Studs from the attacker at which each dash ends |
 | `VoltCounter.DashWidth` | 4 | Studs, width of the path in which others are hit |
 | `VoltCounter.ExplosionDamage`, `ExplosionRadius` | 5, 12 | Damage to the caught attacker, and studs around them |
 | `VoltCounter.OthersDamageMultiplier` | 0.5 | Share of the damage everyone else takes |
 | `VoltCounter.KnockdownTime` | 2 | Seconds from the explosion until they stand up |
-| `VoltCounter.KnockbackSpeed`, `KnockbackLift`, `KnockbackTime` | 35, 15, 0.25 | Studs per second outwards and upwards, seconds |
+| `VoltCounter.KnockbackSpeed`, `KnockbackLift`, `KnockbackTime` | 75, 22, 0.3 | Studs per second outwards and upwards, seconds. They come to rest about 45 studs away |
 | `VoltCounter.KnockbackSpin` | 4 | Radians per second, tips them over |
 | `VoltCounter.ShowAura` | true | `false` hides the blue ball |
 | `<Id>.Counterable` | see the Volt Counter | Whether a counter skill stops this skill. Missing counts as `false` |
 
-For the Volt Counter the owner accepted `Cooldown`, `StanceTime`, `MissStun`, `DashCount`, `DashTime`, `DashDamage`, `ExplosionDamage`, `ExplosionRadius`, `OthersDamageMultiplier` and `KnockdownTime` from a proposal.
+For the Volt Counter the owner accepted `Cooldown`, `StanceTime`, `MissStun`, `DashCount`, `DashTime`, `DashDamage`, `ExplosionDamage`, `ExplosionRadius`, `OthersDamageMultiplier` and `KnockdownTime` from a proposal, and later asked for more dashes and a farther throw; the present `DashCount`, `DashDamage` and knockback are our numbers for that.
 For the Storm Field the owner accepted `Cooldown`, `WindUp`, `AreaSide`, `PullDistance`, `ShockTime`, `Damage`, `ShockTicks` and `KnockdownTime` from a proposal and later asked for a lower `FloatHeight` and a longer `ShockTime` with the same total `Damage`.
 For the Volt Rush the owner chose `Cooldown`, `WindUp`, `Distance`, `Damage`, `HitStun` and `BlockedStun` from a proposal, and later set `WindUp` to 0.3.
 

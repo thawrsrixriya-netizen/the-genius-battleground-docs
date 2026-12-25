@@ -29,6 +29,7 @@ local animations = ReplicatedStorage.Animations.Skills.VoltCounter
 local effectRemote = ReplicatedStorage.Remotes.SkillEffect :: RemoteEvent
 local trailRemote = ReplicatedStorage.Remotes.SkillTrail :: RemoteEvent
 local cameraRemote = ReplicatedStorage.Remotes.TurnCamera :: RemoteEvent
+local focusRemote = ReplicatedStorage.Remotes.FocusCamera :: RemoteEvent
 
 local FLAT = Vector3.new(1, 0, 1)
 local BODY_SIZE = Vector3.new(2, 3, 1) -- the part of the user that a wall stops. Low steps are left out
@@ -40,6 +41,7 @@ local MAX_FIRST_DASH = 60 -- studs; from farther away, or from behind a wall, th
 local HIT_HEIGHT = 8 -- studs, of the box around the path that hits others
 local CATCH_UP_TIME = 0.5 -- seconds to wait at most until the server sees the user arrive
 local CATCH_UP_DISTANCE = 2 -- studs from the goal that count as arrived
+local CATCH_UP_ANGLE = 10 -- degrees from the wanted facing that count as turned
 local PASS_TAIL = 0.3 -- seconds the user still passes through others afterwards
 local TRAIL_TIME = 0.25 -- seconds the lightning along a dash is drawn
 local EXPLOSION_BOLTS = 10
@@ -314,6 +316,10 @@ function VoltCounter.Run(character: Model, defer: SkillCast.Defer, context: any)
 	end
 	local move = startMove(hold)
 	effectRemote:FireAllClients(character, target, config.DashTime)
+	local player = Players:GetPlayerFromCharacter(character)
+	if player then
+		focusRemote:FireClient(player, target, config.DashTime) -- following the user would shake the view
+	end
 
 	local startedAt = os.clock()
 	local dashTime = config.DashTime / config.DashCount
@@ -331,8 +337,10 @@ function VoltCounter.Run(character: Model, defer: SkillCast.Defer, context: any)
 			if look.Magnitude > 0.01 then
 				facing = CFrame.lookAlong(Vector3.zero, look)
 				local turn = hold:FindFirstChildOfClass("AlignOrientation") :: AlignOrientation
+				turn.RigidityEnabled = false -- a rigid one needs 0.25 seconds for half a turn
+				turn.MaxTorque = math.huge
+				turn.Responsiveness = 200
 				turn.CFrame = facing
-				local player = Players:GetPlayerFromCharacter(character)
 				if player then
 					cameraRemote:FireClient(player, facing.LookVector)
 				end
@@ -394,12 +402,15 @@ function VoltCounter.Run(character: Model, defer: SkillCast.Defer, context: any)
 	end
 	character:SetAttribute("SkillHidden", nil)
 
-	-- The server sees the user arrive late. Until then they could be hit in the wrong place
+	-- The server sees the user arrive and turn late. Until then they could be hit in the wrong place, and hit the wrong way
 	local giveUpAt = os.clock() + CATCH_UP_TIME
 	local function hasArrived(): boolean
 		return ((root.Position - position) * FLAT).Magnitude <= CATCH_UP_DISTANCE
 	end
-	while SkillCast.IsAlive(character) and os.clock() < giveUpAt and not hasArrived() do
+	local function hasTurned(): boolean
+		return root.CFrame.LookVector:Dot(facing.LookVector) >= math.cos(math.rad(CATCH_UP_ANGLE))
+	end
+	while SkillCast.IsAlive(character) and os.clock() < giveUpAt and not (hasArrived() and hasTurned()) do
 		RunService.Heartbeat:Wait()
 	end
 	if SkillCast.IsAlive(character) and not hasArrived() then

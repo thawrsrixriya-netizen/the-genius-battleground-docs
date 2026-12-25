@@ -9,6 +9,19 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 86): Volt Counter dashes more often and throws farther
+- Requested by the owner, without numbers: more and faster dashes, and a farther throw so that a combo cannot easily go on.
+- **Now:** 8 dashes instead of 5 in the same 1.2 seconds, 1.25 damage each instead of 2, so the total stays 15. The attacker comes to rest about 45 studs away instead of about 18, which is about 50 studs from the user. Bystanders are thrown just as far.
+- **Our choices, not approved yet:** the numbers, and that the camera of the user now stays on the attacker during the dashes and glides back at the end. Following the user through 8 dashes would have shaken the view.
+- **Fixed:** the user did not always face the attacker at the end, because the turn took longer than the last dash. The skill now also waits for the turn (at most 0.5 seconds, as before for the position).
+- **Scripts changed:** `CombatConfig`, `SkillCamera`, `Skills.VoltCounter`. The previous versions are in `ServerStorage.Backups.Combat_v83`.
+- **Config keys changed** (`Skills.VoltCounter`): `DashCount` 5 to 8, `DashDamage` 2 to 1.25, `KnockbackSpeed` 35 to 75, `KnockbackLift` 15 to 22, `KnockbackTime` 0.25 to 0.3. **Remote added:** `FocusCamera`. **Attributes:** none.
+- **Tested in Play mode (one player and dummies, no simulated delay):** 15 damage; `1`, `2` and `3` used at once on the thrown attacker all miss on open ground; `3` catches one who was thrown against a wall 20 studs away, and one the user has come within 28 studs of while they were still lying;
+  a player who was countered was thrown 41 studs; the camera position during the dashes and its return; the `4` key against the Attack Dummy; a bystander.
+- **Not tested:** running after the attacker with real keys, a respawn or a leaving attacker while the camera is on them, shift lock, how it looks to another player, simulated delay, a live (published) server.
+- **Note:** versions 84 and 85 appeared without a save by us.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 83): Attack Dummy
 - Requested by the owner, who could not try the Volt Counter alone: a dummy that attacks. It stands 40 studs to the right of the plain dummy and punches any player within 7 studs every 1.5 seconds. Full rules: `systems/training-dummy.md`.
 - **Our choices, not approved yet:** the position, the range, the rhythm, the red name 0.6 seconds before each hit, that it does not walk, and that its fourth punch is in turn the normal one, a slam and an uppercut.

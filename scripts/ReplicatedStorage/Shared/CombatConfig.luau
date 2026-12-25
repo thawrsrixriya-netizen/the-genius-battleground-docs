@@ -213,9 +213,9 @@ return {
 			StanceTime = 1, -- seconds the stance lasts, from the press
 			MissStun = 0.5, -- seconds the user is stunned when nobody hit them
 
-			DashCount = 5,
+			DashCount = 8,
 			DashTime = 1.2, -- seconds for all dashes together
-			DashDamage = 2, -- each dash, to the attacker who was countered
+			DashDamage = 1.25, -- each dash, to the attacker who was countered
 			DashRadius = 8, -- studs from the attacker at which each dash ends, less at a wall
 			DashWidth = 4, -- studs around the path in which others are hit
 
@@ -223,9 +223,10 @@ return {
 			ExplosionRadius = 12, -- studs around them
 			OthersDamageMultiplier = 0.5, -- damage of the dashes and the explosion to everyone else
 			KnockdownTime = 2, -- seconds from the explosion until they get up, flight included
-			KnockbackSpeed = 35, -- studs per second, outwards
-			KnockbackLift = 15, -- studs per second, upwards
-			KnockbackTime = 0.25, -- seconds the push lasts
+			-- They come to rest 45 to 55 studs away on open ground, out of reach of the other skills, so that a combo cannot simply go on
+			KnockbackSpeed = 75, -- studs per second, outwards. Half of it is left when the push ends
+			KnockbackLift = 22, -- studs per second, upwards
+			KnockbackTime = 0.3, -- seconds the push lasts
 			KnockbackSpin = 4, -- radians per second, tips them over
 
 			ShowAura = true, -- false hides the see-through ball around a user in the stance
