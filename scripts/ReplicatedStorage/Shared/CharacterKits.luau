@@ -13,6 +13,7 @@ local KITS: { [string]: Kit } = {
 		["1"] = { Id = "ShockGrab", DisplayName = "Shock Grab" },
 		["2"] = { Id = "VoltRush", DisplayName = "Volt Rush" },
 		["3"] = { Id = "StormField", DisplayName = "Storm Field" },
+		["4"] = { Id = "VoltCounter", DisplayName = "Volt Counter" },
 		["R"] = { Id = "LightningMode", DisplayName = "Lightning" },
 	},
 }

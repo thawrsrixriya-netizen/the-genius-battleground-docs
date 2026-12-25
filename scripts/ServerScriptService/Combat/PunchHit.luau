@@ -6,6 +6,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local Block = require(ServerScriptService.Combat.Block)
+local Counter = require(ServerScriptService.Combat.Counter)
 local EscapeCooldown = require(ServerScriptService.Combat.EscapeCooldown)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Knockback = require(ServerScriptService.Combat.Knockback)
@@ -41,6 +42,9 @@ end
 -- step is the punch of the chain, 1 to 4. origin is where the attacker stands and faces.
 -- finisher turns the punch into the slam or the uppercut.
 function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, step: number, finisher: Finisher?)
+	if Counter.Check(targets, attacker, config.Counterable) then
+		return
+	end
 	local special = if finisher == "Slam" then config.Slam elseif finisher == "Uppercut" then config.Uppercut else nil
 	local damage = (if special then special.Damage else config.Damage[step]) * LightningMode.GetPunchMultiplier(attacker)
 	local ignoresBlock = special ~= nil and special.IgnoresBlock

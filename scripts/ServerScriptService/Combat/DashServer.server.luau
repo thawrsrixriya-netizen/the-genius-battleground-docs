@@ -10,6 +10,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local PassThrough = require(ReplicatedStorage.Shared.PassThrough)
 local AttackPose = require(ServerScriptService.Combat.AttackPose)
 local Block = require(ServerScriptService.Combat.Block)
+local Counter = require(ServerScriptService.Combat.Counter)
 local EscapeCooldown = require(ServerScriptService.Combat.EscapeCooldown)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
@@ -113,6 +114,9 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 	local targets, origin = Hitbox.Follow(character, offset, config.HitboxSize, endsAt, function(attacker: Model): BasePart?
 		return if state.dashId == dashId then getActiveRoot(attacker) else nil
 	end, accept)
+	if Counter.Check(targets, character, config.ForwardCounterable) then
+		return
+	end
 
 	local damage = config.ForwardDamage * LightningMode.GetPunchMultiplier(character)
 	local wasBlocked, hasHit = false, false

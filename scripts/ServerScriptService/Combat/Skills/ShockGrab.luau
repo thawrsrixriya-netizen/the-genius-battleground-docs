@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local Block = require(ServerScriptService.Combat.Block)
 local CombatAnimation = require(ServerScriptService.Combat.CombatAnimation)
+local Counter = require(ServerScriptService.Combat.Counter)
 local EscapeCooldown = require(ServerScriptService.Combat.EscapeCooldown)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
@@ -162,6 +163,9 @@ local function pickTargets(character: Model, origin: CFrame, area: CFrame, size:
 	table.sort(targets, function(a, b)
 		return distances[a] < distances[b]
 	end)
+	if Counter.Check(targets, character, config.Counterable) then
+		return nil, {}, false -- the skill ends without pulling anyone
+	end
 
 	local held: Model? = nil
 	local others: { Model } = {}
@@ -236,8 +240,9 @@ function ShockGrab.Run(character: Model, defer: SkillCast.Defer, context: any)
 		end
 	end)
 
+	-- The user is grabbed when a counter catches them, which can happen here through a Storm Field that is still going on
 	local function isHolding(): boolean
-		return SkillCast.IsAlive(character) and SkillCast.IsAlive(held)
+		return SkillCast.IsAlive(character) and SkillCast.IsAlive(held) and not character:GetAttribute("Grabbed")
 	end
 	if not SkillCast.WaitWhile(config.PullTime, isHolding) then
 		return

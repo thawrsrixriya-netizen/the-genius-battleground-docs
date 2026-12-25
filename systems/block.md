@@ -1,5 +1,7 @@
 # Block
 
+The stance of the Volt Counter is not a block: attacks call `Counter.Check` before `Block.Check` (`skills.md`).
+
 ## Purpose
 Holding the block stops every attack from the front, except the slam, and stuns the attacker, so the blocker can hit back.
 It does not cover the back, so getting behind the opponent with a dash beats it.

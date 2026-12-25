@@ -15,6 +15,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local PassThrough = require(ReplicatedStorage.Shared.PassThrough)
 local Block = require(ServerScriptService.Combat.Block)
 local CombatAnimation = require(ServerScriptService.Combat.CombatAnimation)
+local Counter = require(ServerScriptService.Combat.Counter)
 local EscapeCooldown = require(ServerScriptService.Combat.EscapeCooldown)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
@@ -195,6 +196,14 @@ function VoltRush.Run(character: Model, defer: SkillCast.Defer, context: any)
 
 	local target, travelled, isFree = findTarget(character, origin, limit, space, canGoOn)
 	if not isFree then
+		return
+	end
+	local function endDash()
+		move:Destroy()
+		character:SetAttribute("Vanished", nil)
+		character:SetAttribute("SkillHidden", nil)
+	end
+	if target and Counter.Check({ target }, character, config.Counterable, endDash) then
 		return
 	end
 

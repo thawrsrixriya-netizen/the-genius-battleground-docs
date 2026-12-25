@@ -11,6 +11,7 @@ return {
 	},
 
 	Punch = {
+		Counterable = true, -- a counter skill stops every punch, slam and uppercut included
 		Damage = { 3, 3, 4, 4 }, -- one entry per punch; the last one knocks back
 		Interval = 0.4, -- seconds from one punch to the next
 		HitDelay = 0.15, -- seconds from the start of a punch to its hitbox
@@ -92,6 +93,7 @@ return {
 		CloseDistance = 12, -- studs between the two centres when the dash starts
 		LaunchDelay = 0.4, -- seconds from the start of the dash to the punch that launches
 
+		ForwardCounterable = true, -- a counter skill stops the punch of the forward dash
 		ForwardDamage = 3, -- the punch at the end of the forward dash
 		ForwardHitDelay = 0.3, -- seconds from the start of the dash before it can hit
 		ForwardHitStun = 0.6, -- seconds the target is stunned
@@ -114,8 +116,12 @@ return {
 	Skills = {
 		BufferTime = 0.3, -- a skill pressed this many seconds before a punch or dash is over still comes out
 
+		-- Counterable, in each skill that attacks: true when a counter skill (VoltCounter) stops it. Leave it out or set it to
+		-- false for ultimates and for long-range skills (projectiles)
+
 		-- Tesla, slot 1: pulls everyone in a square ahead, shocks the nearest and throws everyone behind the user
 		ShockGrab = {
+			Counterable = true,
 			Cooldown = 15, -- seconds, from the press, also when it hits nobody or is interrupted
 			WindUp = 0.3, -- seconds the area is shown before the pull. Being hit during it cancels the skill
 
@@ -150,6 +156,7 @@ return {
 
 		-- Tesla, slot 2: dashes through the first enemy ahead and ends up behind it, facing it
 		VoltRush = {
+			Counterable = true,
 			Cooldown = 12, -- seconds, from the press, also when it hits nobody or is interrupted
 			WindUp = 0.3, -- seconds the path is shown before the dash. Being hit during it cancels the skill
 			Distance = 25, -- studs; also how far away a target can be
@@ -170,6 +177,7 @@ return {
 
 		-- Tesla, slot 3: pulls everyone in a square ahead to one place, shocks them in the air and flings them apart
 		StormField = {
+			Counterable = true,
 			Cooldown = 20, -- seconds, from the press, also when it hits nobody or is interrupted
 			WindUp = 0.4, -- seconds the area is shown before the pull. Being hit during it cancels the skill
 
@@ -193,6 +201,31 @@ return {
 			KnockdownTime = 1.5, -- seconds from the fling until they get up, flight included
 
 			BlockedStun = 0.5, -- seconds the user is stunned when it was blocked and nobody is caught
+		},
+
+		-- Tesla, slot 4: a stance. Whoever hits the user in it is held, dashed through again and again, and blown away
+		VoltCounter = {
+			Counterable = false, -- otherwise two of them could answer each other without end
+			Cooldown = 25, -- seconds, from the press, also when nobody hits the user
+			StanceTime = 1, -- seconds the stance lasts, from the press
+			MissStun = 0.5, -- seconds the user is stunned when nobody hit them
+
+			DashCount = 5,
+			DashTime = 1.2, -- seconds for all dashes together
+			DashDamage = 2, -- each dash, to the attacker who was countered
+			DashRadius = 8, -- studs from the attacker at which each dash ends, less at a wall
+			DashWidth = 4, -- studs around the path in which others are hit
+
+			ExplosionDamage = 5, -- to the attacker who was countered
+			ExplosionRadius = 12, -- studs around them
+			OthersDamageMultiplier = 0.5, -- damage of the dashes and the explosion to everyone else
+			KnockdownTime = 2, -- seconds from the explosion until they get up, flight included
+			KnockbackSpeed = 35, -- studs per second, outwards
+			KnockbackLift = 15, -- studs per second, upwards
+			KnockbackTime = 0.25, -- seconds the push lasts
+			KnockbackSpin = 4, -- radians per second, tips them over
+
+			ShowAura = true, -- false hides the see-through ball around a user in the stance
 		},
 
 		-- Tesla, slot R: a mode that makes the user stronger for a while

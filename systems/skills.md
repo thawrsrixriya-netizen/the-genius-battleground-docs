@@ -1,7 +1,7 @@
 # Skills
 
 ## Purpose
-Runs the skills in slots `1` to `4` and `R`. Built so far, all for the first character (Tesla): slot 1, the **Shock Grab**, slot 2, the **Volt Rush**, slot 3, the **Storm Field** (all on this page),
+Runs the skills in slots `1` to `4` and `R`. Built so far, all for the first character (Tesla): slot 1, the **Shock Grab**, slot 2, the **Volt Rush**, slot 3, the **Storm Field**, slot 4, the **Volt Counter** (all on this page),
 and slot `R`, the **lightning mode** (`lightning-mode.md`).
 There is no character selection yet, so **every player has Tesla's skills**. There are no animations yet.
 
@@ -10,7 +10,7 @@ There is no character selection yet, so **every player has Tesla's skills**. The
 `2`, or the on-screen `2` button above the `1` button, for the Volt Rush.
 `R` turns on the lightning mode.
 `3`, or the on-screen `3` button above the `2` button, for the Storm Field.
-Slot 4 is empty and has no key.
+`4`, or the on-screen `4` button above the `3` button, for the Volt Counter.
 
 ## Shock Grab (`ShockGrab`)
 "Shock Grab" is a working name, not chosen by the owner.
@@ -98,6 +98,39 @@ Details:
   Starting the first one in lightning mode would give about 77 (calculated). The target can only get away with the escape dash, while it is knocked down.
   It cannot be repeated because of the cooldowns (20, 15 and 12 seconds). Two attackers were not checked.
 
+## Volt Counter (`VoltCounter`)
+"Volt Counter" is a working name, not chosen by the owner. Slot 4, key `4`.
+1. **Stance** (`StanceTime`): active from the moment the server gets the press. The user stands still, and a see-through blue ball shows it (`ShowAura`). It works against hits from every direction.
+2. **Counter:** the first counterable attack that hits the user does nothing. Its attacker is held on the spot, and the user turns invisible and cannot be hit.
+3. **Dashes** (`DashCount` in `DashTime`): the user dashes through the attacker again and again, `DashDamage` each time.
+4. **Explosion:** `ExplosionDamage` and a knockdown of `KnockdownTime`, away from the user, who reappears beside the attacker, looking at them. The attacker takes 15 damage in total.
+
+**What it counters**
+| Attack | Setting in `CombatConfig` | Now |
+|---|---|---|
+| Punches 1 to 4, slam, uppercut | `Punch.Counterable` | yes |
+| Forward dash | `Dash.ForwardCounterable` | yes |
+| Shock Grab, Volt Rush, Storm Field | `Skills.<Id>.Counterable` | yes |
+| Volt Counter | `Skills.VoltCounter.Counterable` | no, otherwise two of them could answer each other without end |
+| Ultimates and long-range skills (none yet) | `Skills.<Id>.Counterable` | leave it out or set it to `false` (rule from the owner) |
+
+An attack that cannot be countered hits the user normally, and losing health, a stun or a knockdown ends the stance.
+
+Details:
+- **No hit:** the user is stunned for `MissStun`. The cooldown starts at the press and is always paid in full.
+- **A countered attack stops completely**, also for everyone else it would have hit. A countered Storm Field lets everybody go without a fling, and an attacker who is holding someone with a Shock Grab lets them go.
+- **The attacker** cannot move, act or block, and cannot be hit by others (`Grabbed`). In the air they fall. After the explosion the escape dash works as after any knockdown.
+- **Everyone else** near a dash or within `ExplosionRadius` takes `OthersDamageMultiplier` of the damage: 1 for each dash that touches them and 2.5 from the explosion, which also knocks them down. The dashes do not stun them.
+  Blocking towards the attacker in the middle stops all of it. Characters lying on the ground are not hit, and those getting up take damage only.
+- **Two attackers:** the first one is caught. The second is a bystander.
+- **Distance and walls:** there is no limit. From behind a wall, or from more than 60 studs away, the user appears beside the attacker at once. The dashes stop at walls, and the last one ends where there is ground.
+- **Dying or leaving:** if the attacker dies or leaves, the explosion comes at once. If the user does, the attacker is let go without one.
+- **ForceField:** an attacker who has one, or who is held by someone else or invisible, is stopped but not caught. The stance goes on. A user with a ForceField does not counter, because the ForceField already stops the hit.
+- **Two stances:** nothing happens, and both users are stunned.
+- **Lightning mode:** the damage is 22.5 in total and the mode ends at the press, so the automatic dodge cannot take the hit away from the stance. The attacker's own automatic dodge does not work against it.
+- It does not restart the punch chain. The whole skill counts as one hit for the escape dash cooldown, for each person hit.
+- In the air the user falls during the stance. During the dashes they follow the attacker's height.
+
 ## Where things are
 | Path | Type | Role |
 |---|---|---|
@@ -109,19 +142,24 @@ Details:
 | `ServerScriptService.Combat.Skills.ShockGrab` | ModuleScript | The skill itself |
 | `ServerScriptService.Combat.Skills.VoltRush` | ModuleScript | The skill itself |
 | `ServerScriptService.Combat.Skills.StormField` | ModuleScript | The skill itself. `Run` returns after the pull; the field runs on in its own thread |
+| `ServerScriptService.Combat.Skills.VoltCounter` | ModuleScript | The skill itself |
+| `ServerScriptService.Combat.Counter` | ModuleScript | Counter stances. `Counter.Check` is called by every attack, `Counter.Start` by a counter skill |
 | `ReplicatedStorage.Client.SkillCamera` | Script (RunContext Client) | Turns the camera when a skill turns its user around |
 | `ServerScriptService.Combat.SkillCast` | ModuleScript | Shared by skills: `Freeze(character, defer, look)` stops moving, turning and jumping but not falling, turns the user to `look` if given, and returns the facing and the Attachment with its constraints, `WindUp(character, seconds)` returns false when a hit cancels it, `WaitWhile`, `IsAlive` |
 | `ServerScriptService.Combat.CombatAnimation` | ModuleScript | `CombatAnimation.Play(character, animation, looped)`. Skips an empty id |
 | `ReplicatedStorage.Inputs.CombatContext.Skill1` | InputAction | Bindings `Keyboard` (1) and `Touch` |
 | `ReplicatedStorage.Inputs.CombatContext.Skill2` | InputAction | Bindings `Keyboard` (2) and `Touch` |
 | `ReplicatedStorage.Inputs.CombatContext.Skill3` | InputAction | Bindings `Keyboard` (3) and `Touch` |
+| `ReplicatedStorage.Inputs.CombatContext.Skill4` | InputAction | Bindings `Keyboard` (4) and `Touch` |
+| `ReplicatedStorage.Remotes.SkillTrail` | RemoteEvent | Server to all clients: a list of `{ from, to }` (Vector3), seconds. Draws lightning between fixed points |
 | `ReplicatedStorage.Remotes.TurnCamera` | RemoteEvent | Server to the user's client: Vector3, the direction the camera should look |
 | `ReplicatedStorage.Remotes.Skill` | RemoteEvent | Client to server: the slot as a string, `"1"` to `"4"` or `"R"`, and optionally a Vector3, the direction of "back" while the player holds back |
 | `ReplicatedStorage.Remotes.SkillEffect` | RemoteEvent | Server to all clients: user Model, target Model, seconds. Draws lightning between them |
 | `ReplicatedStorage.Animations.Skills.ShockGrab` | Folder | `Cast`, `Hold`, `Held`, `Throw`, with empty ids |
 | `ReplicatedStorage.Animations.Skills.VoltRush` | Folder | `Cast`, `Dash`, with empty ids |
 | `ReplicatedStorage.Animations.Skills.StormField` | Folder | `Cast`, `Held`, with empty ids |
-| `StarterGui.CombatGui.Skill1Button`, `Skill2Button`, `Skill3Button` | TextButton | Touch buttons |
+| `ReplicatedStorage.Animations.Skills.VoltCounter` | Folder | `Stance`, `Held`, `Explode`, with empty ids |
+| `StarterGui.CombatGui.Skill1Button`, `Skill2Button`, `Skill3Button`, `Skill4Button` | TextButton | Touch buttons |
 
 **Attributes**
 | Attribute | On | Meaning | Written only by |
@@ -130,10 +168,10 @@ Details:
 | `Grabbed` | character | `true` while held or floating. `Hitbox` skips such characters, except for the owner given to `Hitbox.SetFloating` | the skill |
 | `SuperArmor` | character | `true` while it cannot be stunned or knocked down. `Stun`, `Ragdoll` and `Knockback` check it | the skill |
 | `RestartPunchChain` | character | `true` after a Volt Rush that stunned someone or a Storm Field that caught someone. `PunchServer` then starts at punch 1 and clears it | `VoltRush`, `StormField`, `PunchServer` |
-| `Vanished` | character | `true` during the dash. `Hitbox` skips such characters and `VanishEffect` hides them from others (`lightning-mode.md`) | `DashServer`, `VoltRush` |
-| `SkillHidden` | character | `true` while the user is hidden on their own screen | `VoltRush` |
+| `Vanished` | character | `true` during the dash. `Hitbox` skips such characters and `VanishEffect` hides them from others (`lightning-mode.md`) | `DashServer`, `VoltRush`, `VoltCounter` |
+| `SkillHidden` | character | `true` while the user is hidden on their own screen | `VoltRush`, `VoltCounter` |
 | `Uppercut` | character | `true` on a target thrown up by an uppercut, until it gets up | `Knockback` |
-| `Skill1ReadyAt`, `Skill2ReadyAt`, `Skill3ReadyAt` | Player | When the skill in that slot is ready again, in `Workspace:GetServerTimeNow()` time | `SkillServer` |
+| `Skill1ReadyAt`, `Skill2ReadyAt`, `Skill3ReadyAt`, `Skill4ReadyAt` | Player | When the skill in that slot is ready again, in `Workspace:GetServerTimeNow()` time | `SkillServer` |
 
 ## Config (`CombatConfig.Skills`)
 Chosen by the owner: `WindUp`, `AreaSide`, `PullTime`, `HoldTime`, `ThrowKnockdownTime` and `OthersKnockdownTime`. `Cooldown` and the damage were
@@ -187,7 +225,22 @@ proposed and accepted for now. **Every other value is provisional.**
 | `StormField.FlingSpin` | 4 | Radians per second, tips them over |
 | `StormField.KnockdownTime` | 1.5 | Seconds from the fling until they stand up |
 | `StormField.BlockedStun` | 0.5 | Seconds the user is stunned when blocked with nobody caught |
+| `VoltCounter.Cooldown` | 25 | Seconds, from the press |
+| `VoltCounter.StanceTime` | 1 | Seconds the stance lasts |
+| `VoltCounter.MissStun` | 0.5 | Seconds the user is stunned when nobody hit them |
+| `VoltCounter.DashCount`, `DashTime` | 5, 1.2 | Number of dashes, and seconds for all of them together |
+| `VoltCounter.DashDamage` | 2 | Each dash, to the caught attacker |
+| `VoltCounter.DashRadius` | 8 | Studs from the attacker at which each dash ends |
+| `VoltCounter.DashWidth` | 4 | Studs, width of the path in which others are hit |
+| `VoltCounter.ExplosionDamage`, `ExplosionRadius` | 5, 12 | Damage to the caught attacker, and studs around them |
+| `VoltCounter.OthersDamageMultiplier` | 0.5 | Share of the damage everyone else takes |
+| `VoltCounter.KnockdownTime` | 2 | Seconds from the explosion until they stand up |
+| `VoltCounter.KnockbackSpeed`, `KnockbackLift`, `KnockbackTime` | 35, 15, 0.25 | Studs per second outwards and upwards, seconds |
+| `VoltCounter.KnockbackSpin` | 4 | Radians per second, tips them over |
+| `VoltCounter.ShowAura` | true | `false` hides the blue ball |
+| `<Id>.Counterable` | see the Volt Counter | Whether a counter skill stops this skill. Missing counts as `false` |
 
+For the Volt Counter the owner accepted `Cooldown`, `StanceTime`, `MissStun`, `DashCount`, `DashTime`, `DashDamage`, `ExplosionDamage`, `ExplosionRadius`, `OthersDamageMultiplier` and `KnockdownTime` from a proposal.
 For the Storm Field the owner accepted `Cooldown`, `WindUp`, `AreaSide`, `PullDistance`, `ShockTime`, `Damage`, `ShockTicks` and `KnockdownTime` from a proposal and later asked for a lower `FloatHeight` and a longer `ShockTime` with the same total `Damage`.
 For the Volt Rush the owner chose `Cooldown`, `WindUp`, `Distance`, `Damage`, `HitStun` and `BlockedStun` from a proposal, and later set `WindUp` to 0.3.
 
@@ -208,6 +261,8 @@ from the start of the dash and is stopped when the user may act again (0.3 to 0.
 In `ReplicatedStorage.Animations.Skills.StormField`: `Cast` plays once on the user from the press (the pull starts 0.4 seconds in, and the user can move 0.3 seconds later), and `Held` is looped on
 each target from the pull to the fling (2.8 seconds, less for latecomers).
 
+In `ReplicatedStorage.Animations.Skills.VoltCounter`: `Stance` is looped on the user during the stance (1 second at most), `Held` is looped on the caught attacker (1.2 seconds), and `Explode` plays once on the user at the explosion.
+
 ## Adding a skill
 1. Add its numbers to `CombatConfig.Skills.<Id>`. `Cooldown` is required.
 2. Create the ModuleScript `ServerScriptService.Combat.Skills.<Id>` with `Run(character, defer, context)`. It may wait, and the user cannot act until it
@@ -222,7 +277,17 @@ each target from the pull to the fling (2.8 seconds, less for latecomers).
 3. Put it in a slot in `CharacterKits`.
 4. For a new slot, add `ReplicatedStorage.Inputs.CombatContext.Skill<slot>` (bindings `Keyboard` and `Touch`) and `StarterGui.CombatGui.Skill<slot>Button`.
 
-Every skill must follow the rules for attacks: `Block.Check` (`block.md`), `HealthService.ApplyDamage`, `EscapeCooldown.CountHit` (`dash.md`).
+Every skill must follow the rules for attacks: `Counter.Check` (below), `Block.Check` (`block.md`), `HealthService.ApplyDamage`, `EscapeCooldown.CountHit` (`dash.md`).
+
+**Counter rule for every attack, ultimates included:** set `Counterable` in its config, and call this once with all targets, before `Block.Check` and before any damage:
+```lua
+if Counter.Check(targets, character, config.Counterable) then
+	return -- the whole attack ends; release everyone it holds
+end
+```
+A skill that keeps catching people later (as the Storm Field does) calls it again for each of them. If the attack makes its user invisible, pass a function as the fourth argument that ends this (see `VoltRush`), otherwise the user cannot be caught.
+A skill that gives its user `SuperArmor` must end when the user gets the attribute `Grabbed` (see `isHolding` in `ShockGrab`).
+
 Useful here:
 - `Hitbox.GetTargets(attacker, cframe, size, hideBox, includeDown)`: `includeDown = true` also returns characters that are knocked down.
 - `Knockback.Throw(target, speed, endSpeed, pushTime, spin, knockdownTime)` throws with any velocity. It also works on a lying target.

@@ -13,6 +13,7 @@ local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 local PassThrough = require(ReplicatedStorage.Shared.PassThrough)
 local Block = require(ServerScriptService.Combat.Block)
 local CombatAnimation = require(ServerScriptService.Combat.CombatAnimation)
+local Counter = require(ServerScriptService.Combat.Counter)
 local EscapeCooldown = require(ServerScriptService.Combat.EscapeCooldown)
 local HealthService = require(ServerScriptService.Combat.HealthService)
 local Hitbox = require(ServerScriptService.Combat.Hitbox)
@@ -160,8 +161,8 @@ local function shock(field: Field, target: Model)
 	end
 end
 
--- Catches everyone who came near and does not block.
-local function catchNear(field: Field)
+-- Catches everyone who came near and does not block. Returns true when one of them counters the field, which must end then.
+local function catchNear(field: Field): boolean
 	local height = field.lift + 2 * STAND_HEIGHT
 	local box = field.center * CFrame.new(0, height / 2 - STAND_HEIGHT, 0)
 	local size = Vector3.new(config.LateRadius * 2, height, config.LateRadius * 2)
@@ -173,6 +174,9 @@ local function catchNear(field: Field)
 		if not root or ((root.Position - field.center.Position) * FLAT).Magnitude > config.LateRadius then
 			continue
 		end
+		if Counter.Check({ target }, field.user, config.Counterable) then
+			return true
+		end
 		-- Blocking towards the user or towards the field both work
 		local isBlocked = Block.Check(target, field.user, getRoot(field.user).Position)
 			or Block.Check(target, field.user, field.center.Position)
@@ -180,6 +184,7 @@ local function catchNear(field: Field)
 			catch(field, target)
 		end
 	end
+	return false
 end
 
 -- Throws everyone outwards in a fan away from the user. A single target flies straight away.
@@ -220,7 +225,7 @@ local function flingAll(field: Field)
 	end
 end
 
--- Shocks until the time is over, then flings. Returns early when the user or every target is gone.
+-- Shocks until the time is over, then flings. Returns early when the user or every target is gone, or when it is countered.
 local function runField(field: Field)
 	local nextScanAt = field.startsAt
 	for tick = 1, config.ShockTicks do
@@ -241,7 +246,9 @@ local function runField(field: Field)
 			-- Not at the very end, when there is no time left to pull anyone in
 			if now >= nextScanAt and now < field.endsAt - config.PullTime then
 				nextScanAt = now + SCAN_INTERVAL
-				catchNear(field)
+				if catchNear(field) then
+					return
+				end
 			end
 			RunService.Heartbeat:Wait()
 		end
@@ -313,7 +320,11 @@ function StormField.Run(character: Model, defer: SkillCast.Defer, context: any)
 	}
 
 	local wasBlocked = false
-	for _, target in Hitbox.GetTargets(character, origin * offset, size, true, true) do
+	local targets = Hitbox.GetTargets(character, origin * offset, size, true, true)
+	if Counter.Check(targets, character, config.Counterable) then
+		return
+	end
+	for _, target in targets do
 		-- A ForceField (spawn protection) stops the damage, so it stops the pull too
 		if not target:FindFirstChild("HumanoidRootPart") or target:FindFirstChildOfClass("ForceField") then
 			continue

@@ -9,6 +9,29 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 82): Volt Counter on 4
+- Requested by the owner: a counter skill. The user stands in a stance for 1 second. Whoever hits them in it is held while the user, invisible, dashes through them 5 times in 1.2 seconds (2 damage each),
+  and is then blown away by an explosion (5 damage, 12 studs, 2 seconds down). People near take half the damage and can block it. Without a hit the user is stunned for 0.5 seconds. 25 seconds of cooldown. Full rules: `systems/skills.md`.
+- **What it counters** (chosen by the owner): everything except ultimates and long-range skills. This is a setting of each attack, `Counterable`. Now on: all punches with slam and uppercut, the forward dash, and the skills `1`, `2` and `3`.
+- **Our choices, not approved yet:** the name; a countered attack stops completely, also for its other targets; the Volt Counter itself cannot be countered; there is no distance limit, and from behind a wall or from more than 60 studs away the user appears beside the attacker;
+  with two attackers only the first is caught, the second counts as a bystander; if the caught attacker dies or leaves, the explosion comes at once; dashes do not stun bystanders, only the explosion knocks them down; bystanders who are lying are not hit;
+  a see-through blue ball shows the stance until there is an animation; an attacker with a ForceField or who is held by someone else is stopped but not caught.
+- **Scripts added:** `ServerScriptService.Combat.Counter`, `ServerScriptService.Combat.Skills.VoltCounter`.
+  **Scripts changed:** `CombatConfig`, `CharacterKits`, `SkillEffects`, `PunchHit`, `DashServer`, `Skills.ShockGrab`, `Skills.VoltRush`, `Skills.StormField`. The previous versions are in `ServerStorage.Backups.Combat_v80`.
+- **Config keys added:** everything under `Skills.VoltCounter`; `Punch.Counterable`, `Dash.ForwardCounterable`, and `Counterable` in `Skills.ShockGrab`, `Skills.VoltRush` and `Skills.StormField`.
+  **Remote added:** `SkillTrail`. **Attribute added:** `Skill4ReadyAt` (Player).
+- **Instances added:** `Inputs.CombatContext.Skill4`, `Animations.Skills.VoltCounter` (`Stance`, `Held`, `Explode`, empty ids), `StarterGui.CombatGui.Skill4Button`.
+- **Tested in Play mode (one player and dummies; the `4` key once, otherwise skills started by a test script, no simulated delay):**
+  - The player as the user: a countered punch; `1`, `2` and `3` countered, also with a third person in their area; a Storm Field that pulls the user in later, also while its owner is holding someone with `1` or is in a stance of their own; two attackers in the same frame; bystanders and a blocking bystander;
+    a wall between the two; a narrow corner; a small platform 30 studs up; both in the air; no hit; two stances facing each other; an attacker with a ForceField; an attack with `Counterable = false`; an attacker who dies or is removed; 22.5 damage with the lightning mode multiplier; a bystander in lightning mode (no dodge).
+  - A dummy as the user and the player as the attacker, with real keys: forward dash, `2`, `3` and a punch.
+  - A dummy as the user who dies or is removed in the middle: the attacker was let go.
+  - In every case nobody stayed held, stunned, invisible or slowed.
+- **Not tested:** player against player, how the invisibility looks to another player, simulated delay, a countered slam and uppercut, `4` pressed while really in lightning mode, the escape dash cooldown, the touch button, uneven ground, a live (published) server.
+- **Known limits:** the camera follows the user through the five quick dashes. The rules of `1` and `3` let them pick up a target that is lying, so they can also follow a Volt Counter (not measured).
+- **Note:** version 81 appeared without a save by us.
+- **Impact:** every new attack must call `Counter.Check` before `Block.Check`, and every new skill that may be countered needs `Counterable = true` (`systems/skills.md`). Leave it out for ultimates and projectiles. Animation slots `Animations.Skills.VoltCounter.Stance`, `Explode` (user) and `Held` (attacker), R6.
+
 ## 2026-12-25 (place version 80): Storm Field shocks longer and restarts the punch chain
 - Requested by the owner, for the Storm Field (`3`): the punch chain restarts as after a Volt Rush, and the shock lasts 2.5 seconds instead of 1.5, so that there is time to punch. The total damage stays 12.
 - **Now:** when somebody is caught, the next punch is punch 1 and the rest after punch 4 does not apply. A miss does not restart the chain. The damage is 10 shocks of 1.2 instead of 6 of 2; latecomers still take only the shocks that are left.

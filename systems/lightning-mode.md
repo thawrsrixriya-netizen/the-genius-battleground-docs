@@ -89,7 +89,7 @@ at priority `Action`. No code change is needed. Lightning dashes use the normal 
 
 ## Using it from other scripts (server only)
 `local LightningMode = require(game:GetService("ServerScriptService").Combat.Skills.LightningMode)`. Every function also works for characters without the mode.
-- **A new punch-like attack** must do this for each target, after `Block.Check` and before damage: `if LightningMode.TryDodge(target, attacker) then continue end`.
+- **A new punch-like attack** must first call `Counter.Check` once (`skills.md`), and then do this for each target, after `Block.Check` and before damage: `if LightningMode.TryDodge(target, attacker) then continue end`.
   It stuns the attacker itself. Multiply the damage by `LightningMode.GetPunchMultiplier(attacker)`, and call `LightningMode.CountPunch(attacker)` once if
   at least one target lost health.
 - **A new skill** must not call these. It multiplies its damage by `context.DamageMultiplier` (`skills.md`).

@@ -1,10 +1,11 @@
 --!strict
--- Draws lightning from the user of a skill to a target. Looks only: nothing here touches gameplay.
+-- Draws lightning from the user of a skill to a target, and lightning between fixed points. Looks only: nothing here touches gameplay.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local effectRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SkillEffect") :: RemoteEvent
+local trailRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SkillTrail") :: RemoteEvent
 
 local COLOR = Color3.fromRGB(120, 210, 255)
 local STEP_TIME = 0.04 -- seconds between two shapes of the lightning
@@ -47,6 +48,28 @@ local function drawBolt(segments: { Part }, from: Vector3, to: Vector3)
 		previous = point
 	end
 end
+
+-- lines: one { from, to } for each bolt
+trailRemote.OnClientEvent:Connect(function(lines: { { Vector3 } }, duration: number)
+	local folder = Instance.new("Folder")
+	folder.Name = "SkillLightning"
+	local bolts: { { Part } } = {}
+	for index in lines do
+		bolts[index] = {}
+		for _ = 1, BOLT_SEGMENTS do
+			table.insert(bolts[index], newSegment(folder))
+		end
+	end
+	folder.Parent = Workspace
+	local endsAt = os.clock() + duration
+	while os.clock() < endsAt do
+		for index, line in lines do
+			drawBolt(bolts[index], line[1], line[2])
+		end
+		task.wait(STEP_TIME)
+	end
+	folder:Destroy()
+end)
 
 effectRemote.OnClientEvent:Connect(function(user: Model?, target: Model?, duration: number)
 	-- Far away characters may not be streamed in
