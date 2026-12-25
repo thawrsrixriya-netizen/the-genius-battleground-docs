@@ -103,9 +103,10 @@ Details:
 1. **Stance** (`StanceTime`): active from the moment the server gets the press. The user stands still, and a see-through blue ball shows it (`ShowAura`). It works against hits from every direction.
 2. **Counter:** the first counterable attack that hits the user does nothing. Its attacker is held on the spot, and the user turns invisible and cannot be hit.
 3. **Dashes** (`DashCount` in `DashTime`): the user dashes through the attacker again and again, `DashDamage` each time.
-4. **Explosion:** `ExplosionDamage` and a knockdown of `KnockdownTime`, away from the user, who reappears beside the attacker, looking at them. The attacker takes 15 damage in total.
+4. **Wind-up** (`PunchWindUp`): the user reappears `PunchDistance` in front of the attacker, looking at them, and draws back the right fist. The attacker is still held, and the user still cannot be hit.
+5. **Punch and explosion:** `ExplosionDamage` and a knockdown of `KnockdownTime`, away from the user. The attacker takes 15 damage in total. The user may act after `PunchHoldTime`.
 
-**Combo:** it is not meant to be continued. On open ground the attacker comes to rest about 45 studs away, about 50 from the user, so `1`, `2` and `3` used at once all miss (measured). They lie for 2 seconds, so a user who runs or dashes after them at once
+**Combo:** it is not meant to be continued. On open ground the attacker comes to rest about 45 studs away, about 46 from the user, so `1`, `2` and `3` used at once all miss (measured). They lie for 2 seconds, so a user who runs or dashes after them at once
 can still catch them with `1` or `3`, which reach lying targets. A wall behind the attacker keeps them within reach.
 
 **What it counters**
@@ -128,7 +129,7 @@ Details:
 - **Camera:** during the dashes the user's camera stays on the attacker, and glides back to the user at the end.
 - **Two attackers:** the first one is caught. The second is a bystander.
 - **Distance and walls:** there is no limit. From behind a wall, or from more than 60 studs away, the user appears beside the attacker at once. The dashes stop at walls, and the last one ends where there is ground.
-- **Dying or leaving:** if the attacker dies or leaves, the explosion comes at once. If the user does, the attacker is let go without one.
+- **Dying or leaving:** if the attacker dies or leaves, the punch and the explosion come at once. If the user does, the attacker is let go without one.
 - **ForceField:** an attacker who has one, or who is held by someone else or invisible, is stopped but not caught. The stance goes on. A user with a ForceField does not counter, because the ForceField already stops the hit.
 - **Two stances:** nothing happens, and both users are stunned.
 - **Lightning mode:** the damage is 22.5 in total and the mode ends at the press, so the automatic dodge cannot take the hit away from the stance. The attacker's own automatic dodge does not work against it.
@@ -148,6 +149,7 @@ Details:
 | `ServerScriptService.Combat.Skills.StormField` | ModuleScript | The skill itself. `Run` returns after the pull; the field runs on in its own thread |
 | `ServerScriptService.Combat.Skills.VoltCounter` | ModuleScript | The skill itself |
 | `ServerScriptService.Combat.Counter` | ModuleScript | Counter stances. `Counter.Check` is called by every attack, `Counter.Start` by a counter skill |
+| `ReplicatedStorage.Client.SkillPose` | Script (RunContext Client) | Placeholder poses for missing animations, chosen by the attribute `SkillPose`. Only the end of the Volt Counter has one. Looks only |
 | `ReplicatedStorage.Client.SkillCamera` | Script (RunContext Client) | Turns the camera when a skill turns its user around, and keeps it on the target while a skill moves its user to and fro |
 | `ServerScriptService.Combat.SkillCast` | ModuleScript | Shared by skills: `Freeze(character, defer, look)` stops moving, turning and jumping but not falling, turns the user to `look` if given, and returns the facing and the Attachment with its constraints, `WindUp(character, seconds)` returns false when a hit cancels it, `WaitWhile`, `IsAlive` |
 | `ServerScriptService.Combat.CombatAnimation` | ModuleScript | `CombatAnimation.Play(character, animation, looped)`. Skips an empty id |
@@ -163,7 +165,7 @@ Details:
 | `ReplicatedStorage.Animations.Skills.ShockGrab` | Folder | `Cast`, `Hold`, `Held`, `Throw`, with empty ids |
 | `ReplicatedStorage.Animations.Skills.VoltRush` | Folder | `Cast`, `Dash`, with empty ids |
 | `ReplicatedStorage.Animations.Skills.StormField` | Folder | `Cast`, `Held`, with empty ids |
-| `ReplicatedStorage.Animations.Skills.VoltCounter` | Folder | `Stance`, `Held`, `Explode`, with empty ids |
+| `ReplicatedStorage.Animations.Skills.VoltCounter` | Folder | `Stance`, `Held`, `WindUp`, `Explode`, with empty ids |
 | `StarterGui.CombatGui.Skill1Button`, `Skill2Button`, `Skill3Button`, `Skill4Button` | TextButton | Touch buttons |
 
 **Attributes**
@@ -175,6 +177,8 @@ Details:
 | `RestartPunchChain` | character | `true` after a Volt Rush that stunned someone or a Storm Field that caught someone. `PunchServer` then starts at punch 1 and clears it | `VoltRush`, `StormField`, `PunchServer` |
 | `Vanished` | character | `true` during the dash. `Hitbox` skips such characters and `VanishEffect` hides them from others (`lightning-mode.md`) | `DashServer`, `VoltRush`, `VoltCounter` |
 | `SkillHidden` | character | `true` while the user is hidden on their own screen | `VoltRush`, `VoltCounter` |
+| `SkillShown` | character | `true` while others see the user although `Vanished` is set | `VoltCounter` |
+| `SkillPose` | character | Name of the placeholder pose: `VoltCounterWindUp` or `VoltCounterExplode`. Not set when that animation has an id | `VoltCounter` |
 | `Uppercut` | character | `true` on a target thrown up by an uppercut, until it gets up | `Knockback` |
 | `Skill1ReadyAt`, `Skill2ReadyAt`, `Skill3ReadyAt`, `Skill4ReadyAt` | Player | When the skill in that slot is ready again, in `Workspace:GetServerTimeNow()` time | `SkillServer` |
 
@@ -237,6 +241,9 @@ proposed and accepted for now. **Every other value is provisional.**
 | `VoltCounter.DashDamage` | 1.25 | Each dash, to the caught attacker |
 | `VoltCounter.DashRadius` | 8 | Studs from the attacker at which each dash ends |
 | `VoltCounter.DashWidth` | 4 | Studs, width of the path in which others are hit |
+| `VoltCounter.PunchWindUp` | 0.5 | Seconds from the last dash to the punch |
+| `VoltCounter.PunchHoldTime` | 0.25 | Seconds from the punch until the user may act again |
+| `VoltCounter.PunchDistance` | 3 | Studs from the attacker at which the user winds up |
 | `VoltCounter.ExplosionDamage`, `ExplosionRadius` | 5, 12 | Damage to the caught attacker, and studs around them |
 | `VoltCounter.OthersDamageMultiplier` | 0.5 | Share of the damage everyone else takes |
 | `VoltCounter.KnockdownTime` | 2 | Seconds from the explosion until they stand up |
@@ -245,7 +252,7 @@ proposed and accepted for now. **Every other value is provisional.**
 | `VoltCounter.ShowAura` | true | `false` hides the blue ball |
 | `<Id>.Counterable` | see the Volt Counter | Whether a counter skill stops this skill. Missing counts as `false` |
 
-For the Volt Counter the owner accepted `Cooldown`, `StanceTime`, `MissStun`, `DashCount`, `DashTime`, `DashDamage`, `ExplosionDamage`, `ExplosionRadius`, `OthersDamageMultiplier` and `KnockdownTime` from a proposal, and later asked for more dashes and a farther throw; the present `DashCount`, `DashDamage` and knockback are our numbers for that.
+For the Volt Counter the owner accepted `Cooldown`, `StanceTime`, `MissStun`, `DashCount`, `DashTime`, `DashDamage`, `ExplosionDamage`, `ExplosionRadius`, `OthersDamageMultiplier` and `KnockdownTime` from a proposal, and later asked for more dashes and a farther throw; the present `DashCount`, `DashDamage` and knockback are our numbers for that. The owner also asked for the wind-up of the punch; `PunchWindUp`, `PunchHoldTime` and `PunchDistance` are ours.
 For the Storm Field the owner accepted `Cooldown`, `WindUp`, `AreaSide`, `PullDistance`, `ShockTime`, `Damage`, `ShockTicks` and `KnockdownTime` from a proposal and later asked for a lower `FloatHeight` and a longer `ShockTime` with the same total `Damage`.
 For the Volt Rush the owner chose `Cooldown`, `WindUp`, `Distance`, `Damage`, `HitStun` and `BlockedStun` from a proposal, and later set `WindUp` to 0.3.
 
@@ -266,7 +273,11 @@ from the start of the dash and is stopped when the user may act again (0.3 to 0.
 In `ReplicatedStorage.Animations.Skills.StormField`: `Cast` plays once on the user from the press (the pull starts 0.4 seconds in, and the user can move 0.3 seconds later), and `Held` is looped on
 each target from the pull to the fling (2.8 seconds, less for latecomers).
 
-In `ReplicatedStorage.Animations.Skills.VoltCounter`: `Stance` is looped on the user during the stance (1 second at most), `Held` is looped on the caught attacker (1.2 seconds), and `Explode` plays once on the user at the explosion.
+In `ReplicatedStorage.Animations.Skills.VoltCounter`: `Stance` is looped on the user during the stance (1 second at most), `Held` is looped on the caught attacker (1.7 seconds). The punch is two animations on the user, each played once:
+- `WindUp`: 0.5 seconds (`PunchWindUp`), from the moment the user reappears. Draw back the fist and swing; the fist should land at the very end.
+- `Explode`: 0.25 seconds (`PunchHoldTime`), from the explosion. Start with the arm stretched out and return to normal. A longer one plays on while the user can already move.
+
+Until then `SkillPose` shows a simple pose for each of the two. Setting an id switches off the pose of that one only. If the wind-up should last longer or shorter, change `PunchWindUp`.
 
 ## Adding a skill
 1. Add its numbers to `CombatConfig.Skills.<Id>`. `Cooldown` is required.

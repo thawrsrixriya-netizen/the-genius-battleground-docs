@@ -32,7 +32,8 @@ local function isVanished(player: Player, character: Model): boolean
 	if player == localPlayer then
 		return player:GetAttribute("Vanishing") == true or character:GetAttribute("SkillHidden") == true
 	end
-	return character:GetAttribute("Vanished") == true
+	-- SkillShown: visible again, although still impossible to hit
+	return character:GetAttribute("Vanished") == true and character:GetAttribute("SkillShown") ~= true
 end
 
 local function update(player: Player, character: Model, humanoid: Humanoid, root: BasePart, dt: number)

@@ -9,6 +9,20 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 97): Volt Counter winds up its final punch
+- Requested by the owner: the final hit came too fast, and the user should draw back a fist first.
+- **Now:** after the last dash the user reappears 3 studs in front of the attacker (8 before), draws back the right fist for 0.5 seconds and punches. The explosion and the throw come with the punch. The user may act 0.25 seconds after it.
+  All that time the attacker stays held, and the user is visible but cannot be hit. Damage, dashes and throw are unchanged.
+- **Our choices, not approved yet:** the three numbers and the pose. From the hit that is countered until the user is free it now takes about 2 seconds instead of about 1.4.
+- **Placeholder pose:** the new script `SkillPose` moves the joints on every client. It replaces no animation: as soon as `WindUp` or `Explode` in `ReplicatedStorage.Animations.Skills.VoltCounter` has an id, that animation plays instead (lengths in `systems/skills.md`).
+- **Scripts added:** `ReplicatedStorage.Client.SkillPose`. **Scripts changed:** `CombatConfig`, `VanishEffect`, `Skills.VoltCounter`. The previous versions are in `ServerStorage.Backups.Combat_v86`.
+- **Config keys added** (`Skills.VoltCounter`): `PunchWindUp` 0.5, `PunchHoldTime` 0.25, `PunchDistance` 3. **Animation added:** `WindUp`, with an empty id. **Attributes added:** `SkillPose`, `SkillShown`. **Remotes:** none.
+- **Tested in Play mode (one player and dummies, no simulated delay):** 15 damage, of which 5 with the punch; a punch at the user during the wind-up does nothing; `1`, `2` and `3` right after it miss; the attacker dies or leaves, and the user dies, during the wind-up;
+  the pose and all attributes are gone afterwards; a bystander; the `4` key against the Attack Dummy; how the pose looks from the side and from behind.
+- **Not tested:** how it looks to another player (`SkillShown` only matters there), simulated delay, a real animation in `WindUp`, a live (published) server.
+- **Note:** the game also has `StarterPlayer.StarterPlayerScripts.TGBStandingIdle`, which we did not add or change and which has no page here. It poses standing and running players, and stops by itself during skills, so the two do not collide.
+- **Impact:** animations for the end of the Volt Counter are now two: `WindUp` and `Explode`. A script that hides characters with `Vanished` must show them while `SkillShown` is set.
+
 ## 2026-12-25 (place version 86): Volt Counter dashes more often and throws farther
 - Requested by the owner, without numbers: more and faster dashes, and a farther throw so that a combo cannot easily go on.
 - **Now:** 8 dashes instead of 5 in the same 1.2 seconds, 1.25 damage each instead of 2, so the total stays 15. The attacker comes to rest about 45 studs away instead of about 18, which is about 50 studs from the user. Bystanders are thrown just as far.

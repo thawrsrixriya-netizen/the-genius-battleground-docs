@@ -1,6 +1,7 @@
 --!strict
 -- Tesla, skill 4. The user stands still in a stance. Whoever hits them in it is held on the spot while the user, invisible, dashes
--- through them several times, and is then blown away together with everyone near. Without a hit the user is stunned.
+-- through them several times. The user then reappears, draws back a fist, and the punch blows the attacker away together with
+-- everyone near. Without a hit the user is stunned.
 -- Started by SkillServer. Numbers are in CombatConfig.Skills.VoltCounter. Which attacks can be countered: see Combat.Counter.
 -- Hits are worked out here from the planned path, so they do not depend on how late the server sees the user move.
 
@@ -99,7 +100,7 @@ local function catch(target: Model): (keepStun: boolean?) -> ()
 	target:SetAttribute("Grabbed", true) -- also ends a Shock Grab of theirs
 	target:SetAttribute("SuperArmor", nil)
 	Knockback.Recover(target) -- they may be lying while a Storm Field of theirs goes on
-	Stun.Apply(target, config.DashTime + 1) -- the explosion or the release ends it
+	Stun.Apply(target, config.DashTime + config.PunchWindUp + 1) -- the explosion or the release ends it
 
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "SkillHold"
@@ -156,11 +157,11 @@ local function newSolidParams(center: Vector3): RaycastParams
 end
 
 -- The end of a dash on that side of the attacker, before any wall. The second value is false when there is no ground below.
-local function getEnd(center: Vector3, angle: number, params: RaycastParams): (Vector3, boolean)
+local function getEnd(center: Vector3, angle: number, params: RaycastParams, distance: number): (Vector3, boolean)
 	local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
 	local from = CFrame.lookAlong(center, direction)
-	local wall = Workspace:Blockcast(from, BODY_SIZE, direction * config.DashRadius, params)
-	local point = center + direction * (if wall then math.max(wall.Distance - 0.5, 0) else config.DashRadius)
+	local wall = Workspace:Blockcast(from, BODY_SIZE, direction * distance, params)
+	local point = center + direction * (if wall then math.max(wall.Distance - 0.5, 0) else distance)
 	local ground = Workspace:Raycast(point, -Vector3.yAxis * GROUND_REACH, params)
 	if not ground then
 		return point, false
@@ -171,7 +172,7 @@ end
 -- The last dash must not leave the user above a drop, so other sides are tried first.
 local function getLastEnd(center: Vector3, angle: number, params: RaycastParams): Vector3
 	for _, offset in { 0, 30, -30, 60, -60, 90, -90, 135, -135, 180 } do
-		local point, hasGround = getEnd(center, angle + math.rad(offset), params)
+		local point, hasGround = getEnd(center, angle + math.rad(offset), params, config.PunchDistance)
 		if hasGround and ((point - center) * FLAT).Magnitude > 1 then
 			return point
 		end
@@ -234,6 +235,8 @@ function VoltCounter.Run(character: Model, defer: SkillCast.Defer, context: any)
 			release()
 			character:SetAttribute("Vanished", nil)
 			character:SetAttribute("SkillHidden", nil)
+			character:SetAttribute("SkillShown", nil)
+			character:SetAttribute("SkillPose", nil)
 		end
 	end)
 
@@ -311,11 +314,11 @@ function VoltCounter.Run(character: Model, defer: SkillCast.Defer, context: any)
 		task.delay(PASS_TAIL, endPassThrough)
 	end)
 	if (position - center).Magnitude > MAX_FIRST_DASH or Workspace:Raycast(position, center - position, params) then
-		position = getEnd(center, angle, params)
+		position = getEnd(center, angle, params, config.DashRadius)
 		placeRoot(character, root.CFrame.Rotation + position)
 	end
 	local move = startMove(hold)
-	effectRemote:FireAllClients(character, target, config.DashTime)
+	effectRemote:FireAllClients(character, target, config.DashTime + config.PunchWindUp)
 	local player = Players:GetPlayerFromCharacter(character)
 	if player then
 		focusRemote:FireClient(player, target, config.DashTime) -- following the user would shake the view
@@ -329,7 +332,7 @@ function VoltCounter.Run(character: Model, defer: SkillCast.Defer, context: any)
 		angle += TURN
 		local goal: Vector3
 		if index < config.DashCount then
-			goal = getEnd(center, angle, params)
+			goal = getEnd(center, angle, params, config.DashRadius)
 		else
 			-- The user reappears here, looking at the attacker
 			goal = getLastEnd(center, angle, params)
@@ -378,9 +381,31 @@ function VoltCounter.Run(character: Model, defer: SkillCast.Defer, context: any)
 		end
 	end
 
-	-- The explosion
+	-- The user is seen again, but still cannot be hit. A pose stands in for each missing animation
+	local function show(animation: Animation): AnimationTrack?
+		character:SetAttribute("SkillPose", if animation.AnimationId == "" then `VoltCounter{animation.Name}` else nil)
+		return CombatAnimation.Play(character, animation, false)
+	end
+	character:SetAttribute("SkillShown", true)
+	character:SetAttribute("SkillHidden", nil)
+
+	-- The wind-up of the punch. It is left out when the attacker died or left
+	if SkillCast.IsAlive(target) then
+		local windUpTrack = show(animations.WindUp)
+		SkillCast.WaitWhile(config.PunchWindUp, function()
+			return SkillCast.IsAlive(character) and SkillCast.IsAlive(target)
+		end)
+		if windUpTrack then
+			windUpTrack:Stop()
+		end
+		if not SkillCast.IsAlive(character) then
+			return
+		end
+	end
+
+	-- The punch and the explosion
 	updateCenter()
-	CombatAnimation.Play(character, animations.Explode, false)
+	show(animations.Explode)
 	showExplosion(center)
 	for _, other in Hitbox.GetTargets(character, CFrame.new(center), Vector3.one * config.ExplosionRadius * 2, true) do
 		local otherRoot = other:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -400,7 +425,9 @@ function VoltCounter.Run(character: Model, defer: SkillCast.Defer, context: any)
 		release(true)
 		blowAway(target, facing.LookVector)
 	end
-	character:SetAttribute("SkillHidden", nil)
+	SkillCast.WaitWhile(config.PunchHoldTime, function()
+		return SkillCast.IsAlive(character)
+	end)
 
 	-- The server sees the user arrive and turn late. Until then they could be hit in the wrong place, and hit the wrong way
 	local giveUpAt = os.clock() + CATCH_UP_TIME

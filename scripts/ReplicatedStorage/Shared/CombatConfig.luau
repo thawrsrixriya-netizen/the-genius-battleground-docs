@@ -219,11 +219,16 @@ return {
 			DashRadius = 8, -- studs from the attacker at which each dash ends, less at a wall
 			DashWidth = 4, -- studs around the path in which others are hit
 
+			-- The user reappears, draws back a fist and punches. The explosion comes with the punch
+			PunchWindUp = 0.5, -- seconds from the last dash to the punch
+			PunchHoldTime = 0.25, -- seconds after the punch until the user may act again
+			PunchDistance = 3, -- studs from the attacker at which the user stands, less at a wall
+
 			ExplosionDamage = 5, -- to the attacker who was countered
 			ExplosionRadius = 12, -- studs around them
 			OthersDamageMultiplier = 0.5, -- damage of the dashes and the explosion to everyone else
 			KnockdownTime = 2, -- seconds from the explosion until they get up, flight included
-			-- They come to rest 45 to 55 studs away on open ground, out of reach of the other skills, so that a combo cannot simply go on
+			-- They come to rest about 45 studs away on open ground, out of reach of the other skills, so that a combo cannot simply go on
 			KnockbackSpeed = 75, -- studs per second, outwards. Half of it is left when the push ends
 			KnockbackLift = 22, -- studs per second, upwards
 			KnockbackTime = 0.3, -- seconds the push lasts
