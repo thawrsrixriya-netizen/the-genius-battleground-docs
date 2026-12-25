@@ -24,13 +24,13 @@ On the folder itself: `Enabled` (true; off: the default Roblox walk) and `TurnLe
 | `Speed` | 8 | 16 | 24 | Studs per second at which this look is shown pure. In between, two are mixed. It does not change the real speed |
 | `StepLength` | 3 | 4.8 | 6.4 | Studs per step. Smaller: quicker steps |
 | `Lean` | 6 | 20 | 43 | Degrees the body leans forward |
-| `LeanUpright` | 2 | 8 | 18 | The same while the legs pass under the body |
+| `LeanUpright` | 3 | 14 | 30 | The same while the legs pass under the body |
 | `Twist` | 10 | 15 | 20 | Degrees the chest turns with the arms |
 | `LegForward`, `LegBack` | 26, 50 | 34, 72 | 48, 98 | Degrees |
 | `ArmForward`, `ArmBack` | 38, 42 | 58, 62 | 85, 95 | Degrees. 90 is level |
 | `ArmOut` | 8 | 16 | 25 | Degrees the arm behind points away from the body |
 | `Bounce` | 0.05 | 0.25 | 0.5 | Studs of flight between two steps |
-| `Snap` | 0.7 | 1.1 | 1.7 | Higher: the arms hold both ends longer and swing through faster |
+| `Snap` | 0.4 | 0.5 | 0.7 | Higher: the arms hold both ends longer and swing through faster. Above about 1 it looks like stuttering |
 
 | Attribute of `Stop` | Value | | Attribute of `Jump` | Value |
 |---|---|---|---|---|
@@ -57,6 +57,7 @@ It fades out in about 0.07 seconds, and the default animation or the attack's ow
 
 ## How it works
 - `ReplicatedStorage.Client.MovementPose` (ModuleScript) builds the poses from the attributes. While a foot stands, its leg angle follows from the ground passing below, so feet hardly slide.
+  The body, the hips and the free leg move in even waves. Until version 116 they held a pose and snapped to the next one within a few frames, as in the clip; in the game that looked like stuttering.
 - `ReplicatedStorage.Client.MovementAnimation` (Script, client) runs on every client for every player. It reads the speed and direction of the character, so there is no remote.
   It writes `Motor6D.Transform` in `PreSimulation` and takes it off again in `PreAnimation`. `C0` and `C1` are never changed.
 - `Transform` is not sent to the server. There the torso stays on the root (measured), so server hitboxes do not notice the leaning. The `HumanoidRootPart` does not move either.

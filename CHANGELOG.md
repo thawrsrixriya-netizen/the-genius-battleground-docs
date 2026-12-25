@@ -9,6 +9,17 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 118): walking and running no longer stutter
+- Reported by the owner with a recording: walking and running looked jerky.
+- **Cause:** the timing of the poses, not the frame rate (steady 60 frames per second) and not another animation. Copied from the reference clip, each pose was held for up to about 8 frames and then snapped to the next: at 24 studs per second a leg jumped up to 38 degrees in one frame, and the body dropped from 43 to 18 degrees and back within about 8 frames, twice per cycle.
+- **Now:** legs, arms, body and hips move in even waves. The widest leg and arm positions, the greatest lean, the step length and the real speed are the same as before. Largest change in one frame while running: leg 15 instead of 38 degrees, body 2.5 instead of 11.5, arm 21 instead of 33 (calculated at 60 frames per second).
+- **Our choices, not approved yet:** the body straightens less between steps than in the clip (to 30 instead of 18 degrees while running), because the full movement is what jerked.
+- **Script changed:** `ReplicatedStorage.Client.MovementPose` (only `Bake`). **Attributes changed** in `ReplicatedStorage.Effects.Movement`: `LeanUpright` (`Slow` 2 to 3, `Walk` 8 to 14, `Run` 18 to 30) and `Snap` (0.7 to 0.4, 1.1 to 0.5, 1.7 to 0.7). The previous script and values are in `ServerStorage.Backups.Combat_v116`. **Config keys, remotes:** none.
+- **Tested in Play mode (one player, no simulated delay, real key presses):** walking and running measured frame by frame and looked at in consecutive video frames; the planted foot slides about 3 to 4 studs per second (median). Run mode, a jump while running, stopping, and with the shift lock key pressed left, backwards, a block and a back dash: speeds as before (16, 24, 8 while blocking), no errors.
+- **Not tested:** how sideways, backwards, the jump and the stop look (only that they run without errors; the stop and jump poses were not changed), a second player, a real phone, slopes and stairs, simulated delay, a live (published) server.
+- **Note:** version 117 appeared without a save by us.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 116): walking, running, stopping and jumping
 - Requested by the owner: movement like in a reference clip, made directly in Studio.
 - **Now:** players have their own walk, run, stop, jump and landing, also sideways and backwards. The run leans far forward with both arms swinging. Looks only: speed, hitboxes, damage and hit detection are unchanged. Full rules: `systems/movement-animation.md`.

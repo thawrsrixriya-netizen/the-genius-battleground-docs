@@ -9,6 +9,7 @@ local LEG = 2 -- studs from the hip to the sole
 local FOOT = 0.5 -- studs from the middle of the sole to its front and back edge
 local STAND = 3 -- studs from the ground to the root of a standing character
 local SAMPLES = 64 -- poses stored for one cycle
+local HIP_SMOOTHING = 12 -- times the height of the hips is averaged with its neighbours
 local TOE_OFF = 40 -- degrees the standing leg points back when it leaves the ground
 
 local MovementPose = {}
@@ -100,8 +101,8 @@ function MovementPose.Bake(settings: Instance): Gait
 	local passing = 0.45 * (footReach(landing) - footReach(toeOff)) / stride -- the standing leg is upright here
 
 	local function leanAt(phase: number): number
-		local distance = (phase - passing + 0.25) % 0.5 - 0.25
-		return lean - (lean - leanUpright) * math.exp(-(distance / 0.055) ^ 2)
+		-- One even wave per step. A short dip here looks like a stutter
+		return lean - (lean - leanUpright) * (0.5 + 0.5 * math.cos(4 * math.pi * (phase - passing)))
 	end
 	-- The torso is moved forward a little when it leans, see Build
 	local function hipAhead(phase: number): number
@@ -128,21 +129,10 @@ function MovementPose.Bake(settings: Instance): Gait
 		stance += 0.002
 	end
 
-	-- The free leg: kicks up behind, stays there, snaps forward, reaches out and comes back to the ground
-	local kicked = math.min(stance + 0.14, 0.54)
-	local released = math.max(0.575, kicked + 0.02)
-	local swung = released + 0.075
-	local times = { stance, (stance + kicked) / 2, kicked, released, swung, swung + 0.065, 0.9, 1 }
-	local values = {
-		toeOff,
-		toeOff + (legBack - toeOff) * 0.65,
-		legBack,
-		legBack * 0.88,
-		legBack * 0.12,
-		legForward * 0.45,
-		legForward,
-		landing,
-	}
+	-- The free leg: kicks up behind, swings forward in one even move, reaches out and comes back to the ground
+	local kicked = math.min(stance + 0.16, 0.6)
+	local times = { stance, kicked, 0.9, 1 }
+	local values = { toeOff, legBack, legForward, landing }
 	local function legAt(phase: number): number
 		phase %= 1
 		return if phase <= stance then standingAngle(phase) else curve(times, values, phase)
@@ -158,6 +148,21 @@ function MovementPose.Bake(settings: Instance): Gait
 		return from + (to - from) * x + 4 * bounce * x * (1 - x)
 	end
 
+	-- The hips rise and sink evenly, and never so low that a foot sinks into the ground
+	local needed, hips = {}, {}
+	for i = 0, SAMPLES - 1 do
+		local phase = i / SAMPLES
+		needed[i] = math.max(legHeight(legAt(phase)), legHeight(legAt(phase + 0.5)))
+		hips[i] = math.max(hipAt(phase), needed[i])
+	end
+	for _ = 1, HIP_SMOOTHING do
+		local before = table.clone(hips)
+		for i = 0, SAMPLES - 1 do
+			local average = (before[(i - 1) % SAMPLES] + 2 * before[i] + before[(i + 1) % SAMPLES]) / 4
+			hips[i] = math.max(average, needed[i])
+		end
+	end
+
 	local frames: { Pose } = table.create(SAMPLES + 1)
 	for i = 0, SAMPLES do
 		local phase = i / SAMPLES
@@ -170,7 +175,7 @@ function MovementPose.Bake(settings: Instance): Gait
 			leanAt(phase),
 			-3 * math.cos(2 * math.pi * (phase - passing)),
 			twist * swing,
-			hipAt(phase),
+			hips[i % SAMPLES],
 			legAt(phase),
 			legAt(phase + 0.5),
 			arm(swing),
