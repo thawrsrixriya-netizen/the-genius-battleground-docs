@@ -187,6 +187,30 @@ The swipe of the body ends early when the character gets `Stunned`, `KnockedDown
 
 **Real animations:** put an id into `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`. The swipe pose of that punch is then off, and the claws stay.
 
+## Stronger swipe in lightning mode
+While the attacker is in lightning mode (`lightning-mode.md`, character attribute `Mode`), punches 1 to 4 use the values in `ReplicatedStorage.Effects.SwipeLightning` instead. Changing them does not change the normal swipe.
+The folder has its own `Bolt`, `Glow` and `Light`. It accepts the attributes of `Swipe` from the table above except those for times of the swing and the body (`WindUp`, `SwingTime`, `HoldTime`, `ReturnTime`, `ArmAngle`, `Twist`, `Lean`). What is missing in it comes from `Swipe`.
+
+| Attribute of `SwipeLightning` | Value | In `Swipe` |
+|---|---|---|
+| `ClawCount` | 5 | 3 |
+| `ClawSpacing` | 0.75 | 0.8 |
+| `ClawWidth` | 0.17 | 0.11 |
+| `GlowWidth` | 0.5 | 0.3 |
+| `Jitter` | 0.4 | 0.34 |
+| `BranchCount` | 12 | 7 |
+| `ArcCount` | 22 | 16 |
+| `ArcSpread` | 3 | 2.2 |
+| `ArcLength` | 2.4 | 1.8 |
+| `HandArcCount` | 8 | 5 |
+| `FadeTime` | 0.38 | 0.28 |
+| `Size` | 1.15 | Not set (1). Size of the whole effect, multiplied by `Scale` of the punch |
+| `StrikeCount` | 5 | Not set (0). Long lightning that shoots outwards, 0 to 12 |
+| `StrikeLength` | 3.5 | Not set. Studs, usual length of it |
+
+`Light` has `Brightness` 6 and `Range` 22 (normal: 3 and 16). All values are provisional. The effect is larger than the hitbox and says nothing about the reach.
+The look is chosen when the swipe starts and stays until it has faded, also when the mode ends meanwhile.
+
 # Lightning mode: electricity on the arms and legs
 
 While lightning mode (`lightning-mode.md`) is on, ragged bolts crawl over both arms and both legs, and small sparks jump off. There is no effect yet for the moment `R` is pressed.

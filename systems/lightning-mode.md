@@ -3,7 +3,7 @@
 ## Purpose
 Tesla's special on `R`. For a short time the user has stronger side and back dashes, stronger punches, one stronger skill, a wider block and
 one automatic dodge. There is no character selection yet, so **every player has it**. No animation yet.
-While it is on, electricity crawls over the arms and legs, and the side and back dashes have static and lightning (`visual-effects.md`). Nothing shows yet at the press. "Lightning" on the HUD is a working name.
+While it is on, electricity crawls over the arms and legs, normal punches have a stronger swipe effect, and the side and back dashes have static and lightning (`visual-effects.md`). Nothing shows yet at the press. "Lightning" on the HUD is a working name.
 
 ## Turning it on
 `R`, or the on-screen `R` button left of the `1` button (shown only while `PreferredInput` is `Touch`). No gamepad binding yet.

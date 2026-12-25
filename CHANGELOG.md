@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 135): stronger swipe effect in lightning mode
+- Requested by the owner: a normal attack that has the 30 % damage bonus of the `R` mode gets more of an effect than usual.
+- **Now:** while the mode is on, the swipe of punches 1 to 4 has more and thicker bolts, more forks and small lightning around it, a brighter light, a slower fade, and long lightning that shoots outwards. The eighth punch that hits ends the mode, so the next swipe looks normal again. Looks only: damage, timing, hitboxes and the movement of the body are unchanged, and so is the swipe outside the mode.
+- **Details:** every swipe in the mode shows it, also one that misses or is blocked, although such a punch does not use up one of the 8. The slam, the uppercut and the forward dash get the bonus too, but still have no swipe, because the owner mentioned only the normal attack.
+- **Our choices, not approved yet:** all values, and the same blue-white as the normal swipe.
+- **Script changed:** `ReplicatedStorage.Client.SwipeEffect`. **Instances added:** `ReplicatedStorage.Effects.SwipeLightning` with its attributes, see `systems/visual-effects.md`. **Config keys, remotes, character attributes:** none; it reads the existing attribute `Mode`. The previous script is in `ServerStorage.Backups.Combat_v134`.
+- **Tested in Play mode (one player, no simulated delay):** with real input on the Dummy: a combo without the mode (damage 3, 3, 4, 4, normal look), then `R` and two combos (3.9, 3.9, 5.2, 5.2 each, strong look for all 8), then normal swipes again. Hits land about 0.15 seconds after the swipe starts, as before. Still pictures from behind; for these the attribute `Mode` was set by a test script. No errors, nothing left behind. About 410 parts per swipe instead of 226; average frame time on the PC unchanged, longest frame 29 ms.
+- **Not tested:** a second player, several attackers in the mode at once, simulated delay, a phone (lower `ArcCount` and `BranchCount` if it is slow), blocked punches in the mode, video of the movement.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 134): electricity on the arms and legs in lightning mode
 - Requested by the owner: while the mode of `R` is on, electricity clings to the arms and legs. Nothing for the moment `R` is pressed yet. This is a first version that the owner will adjust.
 - **Now:** ragged bolts crawl over both arms and both legs and small sparks jump off, from when the mode turns on (after the 0.6 seconds of standing still) until it ends for any reason. Then they fade in 0.2 seconds. They disappear with the body during lightning dashes. Looks only; the rules of the mode are unchanged.
