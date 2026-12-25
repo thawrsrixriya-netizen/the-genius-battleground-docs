@@ -7,7 +7,7 @@ one automatic dodge. There is no character selection yet, so **every player has 
 
 ## Turning it on
 `R`, or the on-screen `R` button left of the `1` button (shown only while `PreferredInput` is `Touch`). No gamepad binding yet.
-1. The user stands still for `WindUp` (0.6 seconds): no moving, turning, jumping, punching, dashing or blocking. In the air they stay at that height.
+1. The user stands still for `WindUp` (0.6 seconds): no moving, turning, jumping, punching, dashing or blocking. In the air they fall straight down meanwhile (`skills.md`).
 2. Losing health, being stunned or being knocked down meanwhile cancels it. The mode does not start and the full cooldown begins.
 3. Otherwise the mode is on for `Duration` (20 seconds).
 

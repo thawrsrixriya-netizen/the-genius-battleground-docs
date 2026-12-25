@@ -35,7 +35,7 @@ function SkillCast.WaitWhile(seconds: number, condition: () -> boolean): boolean
 	return condition()
 end
 
--- The user can neither move, turn nor jump, and does not fall when in the air. Ends through defer.
+-- The user can neither move, turn nor jump. In the air they fall straight down, as gravity is left alone. Ends through defer.
 -- Returns where the user faces, as a rotation. Constraints also work on players, who simulate their own body.
 function SkillCast.Freeze(character: Model, defer: Defer): CFrame
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
@@ -52,7 +52,11 @@ function SkillCast.Freeze(character: Model, defer: Defer): CFrame
 	stop.Attachment0 = attachment
 	stop.RelativeTo = Enum.ActuatorRelativeTo.World
 	stop.ForceLimitsEnabled = false
-	stop.VectorVelocity = Vector3.zero
+	-- Only stops horizontal movement
+	stop.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	stop.PrimaryTangentAxis = Vector3.xAxis
+	stop.SecondaryTangentAxis = Vector3.zAxis
+	stop.PlaneVelocity = Vector2.zero
 	stop.Parent = attachment
 	local turn = Instance.new("AlignOrientation")
 	turn.Mode = Enum.OrientationAlignmentMode.OneAttachment

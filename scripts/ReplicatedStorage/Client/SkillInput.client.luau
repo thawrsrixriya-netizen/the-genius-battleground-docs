@@ -55,6 +55,23 @@ local function setUp(slot: string, skill: CharacterKits.Skill)
 	updateButton()
 end
 
+-- A skill started while still rising from a jump ends the rise, so the player falls at once. The server keeps them from
+-- moving sideways (SkillCast.Freeze). This part is here because each client simulates its own body.
+local function onCharacter(character: Model)
+	character:GetAttributeChangedSignal("UsingSkill"):Connect(function()
+		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root or character:GetAttribute("UsingSkill") == nil then
+			return
+		end
+		local velocity = root.AssemblyLinearVelocity
+		root.AssemblyLinearVelocity = Vector3.new(velocity.X, math.min(velocity.Y, 0), velocity.Z)
+	end)
+end
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	onCharacter(player.Character)
+end
+
 for slot, skill in CharacterKits.GetKit(player) do
 	task.spawn(setUp, slot, skill)
 end

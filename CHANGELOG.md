@@ -9,6 +9,23 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 66): Skills used in the air let the user fall
+- Requested by the owner: whatever skill is pressed in the air, the user must come down to the ground instead of being held in the air. Applies to the Shock Grab (`1`),
+  lightning mode (`R`) and every later skill that uses `SkillCast.Freeze`.
+- **Now:** the user falls straight down with normal gravity while the skill goes on. Moving, turning and jumping stay blocked. The target held by the Shock Grab
+  follows the user's height, so both land. Timings, damage and area size are unchanged.
+- **Our choice, not approved yet:** a jump that is still rising ends when the skill starts, so the fall begins at once. Without this the user kept rising during the wind-up
+  and the Shock Grab passed over a target on the ground.
+- **Scripts changed:** `ServerScriptService.Combat.SkillCast`, `ServerScriptService.Combat.Skills.ShockGrab`, `ReplicatedStorage.Client.SkillInput`.
+  The previous versions are in `ServerStorage.Backups.Combat_v63`. **Config keys, remotes and attributes:** none.
+- **Tested in Play mode (one player and dummies, simulated keys, positions logged):** `1` in a jump with the nearest dummy held, shocked and thrown (10 damage); `1` from 60 studs up with a held
+  dummy, both on the ground after about 1 second and the throw as usual; `R` in a jump while walking: on the ground after about 0.3 seconds, no sideways movement, the mode starts.
+  The `R` test, `1` on the ground, and `1` in a jump with a second dummy thrown behind the user were done before the last edit, which only changed how the held target follows.
+- **Not tested:** player against player (a held player instead of a dummy), network delay, being hit while falling, uneven ground, the touch button, a live (published) server.
+- **Note:** the place was already at version 63 before this work. Versions 62 and 63 are not ours and not documented here; the map then had a piano, a Christmas tree and a model
+  "R6 [Dummy]" that we did not add or change. Versions 64 and 65 appeared during this work without a save by us; what made them is not known.
+- **Impact:** a new skill must not hold its user in the air. Use `SkillCast.Freeze`, and let anything held near the user follow their height (`systems/skills.md`).
+
 ## 2026-12-24 (place version 61): Slower lightning dashes
 - Requested by the owner after playing it: the side and back dashes of the lightning mode were too fast.
 - **Config key changed:** `Skills.LightningMode.DashSpeedMultiplier` 2 to 1.5. The distance is unchanged, so a side dash now takes 0.3 seconds instead of 0.225 and a back dash 0.4 instead of 0.3.

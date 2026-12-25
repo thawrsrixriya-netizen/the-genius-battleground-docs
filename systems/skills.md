@@ -22,10 +22,12 @@ Slots 2 to 4 are empty and have no keys.
 Details:
 - **Block:** works against it from the front. A blocker is not pulled and takes no damage, and the next nearest target is held instead.
   If somebody blocked and nobody is held, the user is stunned for `BlockedStun`. If somebody is held, the user is not stunned.
-- **The user** cannot move, turn, jump, punch, dash or block from the press until the throw. In the air they stay at that height.
+- **The user** cannot move, turn, jump, punch, dash or block from the press until the throw.
+  In the air they fall straight down with normal gravity while the skill goes on, and a jump that is still rising ends at once.
   Losing health, being stunned or being knocked down during the wind-up cancels the skill.
 - **While holding,** the user still takes damage but cannot be stunned or knocked down (attribute `SuperArmor`). If the user or the
   target dies, the hold ends and the target is free.
+- **A held target** stays in front of the user, also while the user falls, so both reach the ground together.
 - **The held target** cannot be hit by others (attribute `Grabbed`), cannot act and cannot use the escape dash. After the throw
   the escape dash works as after any knockdown.
 - A user who is holding someone cannot be pulled by another Shock Grab, and only takes `OthersDamage` from it.
@@ -41,11 +43,11 @@ Details:
 |---|---|---|
 | `ReplicatedStorage.Shared.CharacterKits` | ModuleScript | Which skill each character has in each slot, and its display name. `GetKit(player)` |
 | `ReplicatedStorage.Shared.CombatConfig` | ModuleScript | Numbers, under `Skills` |
-| `ReplicatedStorage.Client.SkillInput` | Script (RunContext Client) | Sends presses, fills the HUD slot, shows its cooldown and the touch button |
+| `ReplicatedStorage.Client.SkillInput` | Script (RunContext Client) | Sends presses, ends the rise of a jump when any skill starts, fills the HUD slot, shows its cooldown and the touch button |
 | `ReplicatedStorage.Client.SkillEffects` | Script (RunContext Client) | Draws the lightning. Looks only |
 | `ServerScriptService.Combat.SkillServer` | Script | Permission, cooldown, starts the skill, cleans up after it |
 | `ServerScriptService.Combat.Skills.ShockGrab` | ModuleScript | The skill itself |
-| `ServerScriptService.Combat.SkillCast` | ModuleScript | Shared by skills: `Freeze(character, defer)` holds the user still and returns the facing, `WindUp(character, seconds)` returns false when a hit cancels it, `WaitWhile`, `IsAlive` |
+| `ServerScriptService.Combat.SkillCast` | ModuleScript | Shared by skills: `Freeze(character, defer)` stops moving, turning and jumping but not falling, and returns the facing, `WindUp(character, seconds)` returns false when a hit cancels it, `WaitWhile`, `IsAlive` |
 | `ServerScriptService.Combat.CombatAnimation` | ModuleScript | `CombatAnimation.Play(character, animation, looped)`. Skips an empty id |
 | `ReplicatedStorage.Inputs.CombatContext.Skill1` | InputAction | Bindings `Keyboard` (1) and `Touch` |
 | `ReplicatedStorage.Remotes.Skill` | RemoteEvent | Client to server, one string: the slot, `"1"` to `"4"` or `"R"` |
@@ -107,6 +109,8 @@ Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedSt
    - Multiply all damage by `context.DamageMultiplier` (1.5 in lightning mode, otherwise 1).
    - The cooldown starts at the press. If it should start later, set `StartsOwnCooldown = true` on the module and call `context.StartCooldown()` once.
    - A skill that stays on calls `context.SetActiveFor(seconds)`, and `context.SetActiveFor(nil)` when it ends early. The HUD slot lights up meanwhile.
+   - Rule from the owner: no skill may hold its user in the air. Use `SkillCast.Freeze` to keep the user in place; it lets them fall.
+     Anything that must stay near the user has to follow their height, as `grab` in `ShockGrab` does.
 3. Put it in a slot in `CharacterKits`.
 4. For a new slot, add `ReplicatedStorage.Inputs.CombatContext.Skill<slot>` (bindings `Keyboard` and `Touch`) and `StarterGui.CombatGui.Skill<slot>Button`.
 

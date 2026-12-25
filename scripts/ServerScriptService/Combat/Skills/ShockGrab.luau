@@ -5,6 +5,7 @@
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
@@ -88,8 +89,8 @@ local function flingPast(target: Model, origin: CFrame, spaceBehind: number)
 	)
 end
 
--- Pulls the target in front of the user and keeps it there. Everything is undone by defer.
-local function grab(target: Model, origin: CFrame, defer: SkillCast.Defer)
+-- Pulls the target in front of the user and keeps it there, also while the user falls. Everything is undone by defer.
+local function grab(target: Model, user: BasePart, origin: CFrame, defer: SkillCast.Defer)
 	local root = getRoot(target) :: BasePart
 	target:SetAttribute("Grabbed", true) -- no other attack can hit it
 	Knockback.Recover(target) -- a target that is lying is picked up
@@ -106,6 +107,15 @@ local function grab(target: Model, origin: CFrame, defer: SkillCast.Defer)
 	move.MaxVelocity = math.max((goal.Position - root.Position).Magnitude / config.PullTime, 20)
 	move.Position = goal.Position
 	move.Parent = attachment
+	-- The place follows the user, who may still be falling. Not an attachment on the user (TwoAttachment): that also copies
+	-- the user's speed, which pushes a target that stands on the ground into it.
+	local pulledAt = os.clock() + config.PullTime
+	local follow = RunService.Heartbeat:Connect(function()
+		move.Position = goal.Position + (user.Position - origin.Position)
+		if os.clock() >= pulledAt then
+			move.MaxVelocity = math.huge -- once pulled in, it keeps up with any fall
+		end
+	end)
 	local turn = Instance.new("AlignOrientation")
 	turn.Mode = Enum.OrientationAlignmentMode.OneAttachment
 	turn.Attachment0 = attachment
@@ -122,6 +132,7 @@ local function grab(target: Model, origin: CFrame, defer: SkillCast.Defer)
 		end
 		isReleased = true
 		attachment:Destroy()
+		follow:Disconnect()
 		target:SetAttribute("Grabbed", nil)
 		if track then
 			track:Stop()
@@ -215,7 +226,7 @@ function ShockGrab.Run(character: Model, defer: SkillCast.Defer, context: any)
 	defer(function()
 		character:SetAttribute("SuperArmor", nil)
 	end)
-	local release = grab(held, origin, defer)
+	local release = grab(held, root, origin, defer)
 	passThrough(held, { character }, config.PullTime + 0.1)
 	effectRemote:FireAllClients(character, held, config.PullTime + config.HoldTime)
 	local holdTrack = CombatAnimation.Play(character, animations.Hold, true)
