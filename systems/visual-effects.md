@@ -186,3 +186,36 @@ All values are provisional. For the same direction in every punch, give all four
 The swipe of the body ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill` or `Vanished`, or dies.
 
 **Real animations:** put an id into `ReplicatedStorage.Animations.Punch.Punch1` to `Punch4`. The swipe pose of that punch is then off, and the claws stay.
+
+# Lightning mode: electricity on the arms and legs
+
+While lightning mode (`lightning-mode.md`) is on, ragged bolts crawl over both arms and both legs, and small sparks jump off. There is no effect yet for the moment `R` is pressed.
+
+## Changing the look in Studio (no code)
+Everything is in `ReplicatedStorage.Effects.LightningLimbs`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
+
+| To change | Where |
+|---|---|
+| Colour of the bolts and of the glow around them | `Color` of the parts `Bolt` and `Glow`. `Transparency` of `Glow`: lower is stronger |
+| Light on the surroundings | `Light`, a PointLight: `Color`, `Brightness`, `Range` |
+
+| Attribute of `LightningLimbs` | Value | Meaning |
+|---|---|---|
+| `BoltCount` | 5 | Bolts that crawl over each limb, 0 to 12. Read when the mode turns on |
+| `ArcCount` | 3 | Sparks that jump off each limb, 0 to 12. Read when the mode turns on |
+| `BoltWidth` | 0.05 | Studs, thickness of a bolt. Each piece differs |
+| `GlowWidth` | 0.15 | Studs, thickness of the glow |
+| `Distance` | 0.12 | Studs between the limb and the bolts |
+| `Jitter` | 0.16 | Studs, how far the bolts stray. Higher: wilder |
+| `Gaps` | 0.12 | Share of each bolt that is missing |
+| `ArcLength` | 0.9 | Studs, usual length of a spark |
+| `StepTime` | 0.05 | Seconds between two shapes. Lower: more nervous. At least 0.02 |
+| `FadeTime` | 0.2 | Seconds the electricity takes to fade when the mode ends |
+
+All values are provisional.
+
+## How it works
+`ReplicatedStorage.Client.LightningLimbs` runs on every client and draws the effect for every player it sees whose character has the attribute `Mode` = `"Lightning"`. There is no remote.
+- The bolts are placed over `Left Arm`, `Right Arm`, `Left Leg` and `Right Leg` in every frame, after `VanishEffect`. A limb with a `LocalTransparencyModifier` of 0.9 or more has none, so a character hidden in a lightning dash is not given away.
+- They touch nothing, and no hitbox or raycast finds them.
+- At most 8 characters have it on screen at once, none farther than 150 studs from the camera. One character uses 416 parts.

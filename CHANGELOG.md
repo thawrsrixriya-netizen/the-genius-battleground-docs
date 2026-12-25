@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 134): electricity on the arms and legs in lightning mode
+- Requested by the owner: while the mode of `R` is on, electricity clings to the arms and legs. Nothing for the moment `R` is pressed yet. This is a first version that the owner will adjust.
+- **Now:** ragged bolts crawl over both arms and both legs and small sparks jump off, from when the mode turns on (after the 0.6 seconds of standing still) until it ends for any reason. Then they fade in 0.2 seconds. They disappear with the body during lightning dashes. Looks only; the rules of the mode are unchanged.
+- **Our choices, not approved yet:** the same blue-white as the swipe, a weak flickering light around the character, and all values.
+- **Script added:** `ReplicatedStorage.Client.LightningLimbs` (Script, client). **Instances added:** `ReplicatedStorage.Effects.LightningLimbs` with its attributes, see `systems/visual-effects.md`. **Config keys, remotes, character attributes:** none; it reads the existing attribute `Mode`.
+- **Tested in Play mode (one player, no simulated delay):** with real keys: `R`, walking, a left, a back and a right lightning dash (no electricity while the body is hidden, gone after the third), ending by using skill 3, and ending when the 20 seconds ran out. With the attribute set by a test script: death and the look in still pictures from several sides. No errors, nothing left behind. 416 parts for one character and no measurable change in frame time on the PC. The final script differs from the one in these tests only in default values that the attributes override; it was checked once more with the attribute set by a test script.
+- **Not tested:** how it looks to a second player, the dashes seen by others, several players in the mode at once, a phone (lower `BoltCount` and `ArcCount` if it is slow), first person, ending by the automatic dodge or the eighth punch, punches and block in the mode, video of the movement.
+- **Note:** version 133 has the same effect; version 132 appeared without a save by us.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 131): the swipe is raw electricity instead of clear claw marks
 - Requested by the owner: version 129 looked too much like a drawn claw. It should look like electricity without such a clear shape, with lightning scattered around.
 - **Now:** three ragged bolts follow the hand. Each starts, ends and lies somewhere else in every swipe, is uneven in thickness, has gaps and forks, and breaks apart while it fades. Up to 16 small bolts flicker in the air around the swipe. Looks only; the movement of the body, damage, timing and hitboxes are unchanged.

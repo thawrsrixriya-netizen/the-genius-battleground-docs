@@ -3,7 +3,7 @@
 ## Purpose
 Tesla's special on `R`. For a short time the user has stronger side and back dashes, stronger punches, one stronger skill, a wider block and
 one automatic dodge. There is no character selection yet, so **every player has it**. No animation yet.
-The side and back dashes have static and lightning (`visual-effects.md`); the rest of the mode has no visual effects. "Lightning" on the HUD is a working name.
+While it is on, electricity crawls over the arms and legs, and the side and back dashes have static and lightning (`visual-effects.md`). Nothing shows yet at the press. "Lightning" on the HUD is a working name.
 
 ## Turning it on
 `R`, or the on-screen `R` button left of the `1` button (shown only while `PreferredInput` is `Touch`). No gamepad binding yet.
@@ -48,6 +48,7 @@ Details:
 | `ReplicatedStorage.Client.DashInput` | Script (RunContext Client) | Moves the user in a lightning dash |
 | `ReplicatedStorage.Client.VanishEffect` | Script (RunContext Client) | Hides characters, their faces and names. Looks only |
 | `ReplicatedStorage.Client.LightningDashEffect` | Script (RunContext Client) | Static and lightning of the dashes. Looks only, see `visual-effects.md` |
+| `ReplicatedStorage.Client.LightningLimbs` | Script (RunContext Client) | Electricity on the arms and legs. Looks only, see `visual-effects.md` |
 | `ServerScriptService.Combat.SkillCast` | ModuleScript | Standing still and the wind-up, shared with the Shock Grab (`skills.md`) |
 | `ReplicatedStorage.Inputs.CombatContext.SkillR` | InputAction | Bindings `Keyboard` (R) and `Touch` |
 | `ReplicatedStorage.Animations.Skills.LightningMode.Activate` | Animation | Empty id |
