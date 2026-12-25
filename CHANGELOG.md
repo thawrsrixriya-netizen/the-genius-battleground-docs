@@ -9,6 +9,16 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 138): the slam turns like a cartwheel
+- Requested by the owner: the turn of version 137 was around the wrong axis. The body should turn in the plane of the drawing.
+- **Now:** the body tips over to the left, the right arm hammers down for the hit, and the body goes on tipping the same way, over the head, until it is upright again, like a cartwheel seen from behind. Then it lands on the right hand as before. After the hit the right arm swings out to the side, in one line with the left one, so the lightning runs in a circle around the body. In version 137 it turned around an upright axis.
+- Looks only. Times, lightning values, damage, hitboxes and all other rules are unchanged.
+- **Our choice, not approved yet:** the direction, to the left as seen from behind.
+- **Scripts changed:** `ReplicatedStorage.Client.SlamPose`, `ReplicatedStorage.Client.SlamEffect` (a comment only). **Config keys, remotes, attributes:** none added; `Tilt` of `ReplicatedStorage.Effects.SlamSwipe` is now also where the turn begins, and the hop and the turn times count for the rest of the circle. The previous versions are in `ServerStorage.Backups.Combat_v137`.
+- **Tested in Play mode (one player, no simulated delay):** three punches and a slam on the Dummy with real mouse input, the jump started by a test script (damage 3, 3, 4, 4; hit 0.15 seconds after the start; target down for 2 seconds), and a slam on the ground started by a test script. Still pictures of the whole sequence from behind. No errors, nothing left behind.
+- **Not tested:** video of the movement at real speed, and everything listed as not tested for version 137. The look in lightning mode and a slam cut short were not tried again.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 137): the slam has a motion and lightning, and punch 4 is stronger to look at
 - Requested by the owner, with a drawing: in the slam the attacker tips over sideways in the air, hammers down, turns once all the way round and lands with the right hand on the ground, with an effect that follows the hand. The slam and the normal punch 4 should both have more of an effect than punches 1 to 3.
 - **Slam, motion:** 0.08 seconds to tip 70 degrees to the left with the right arm up, the arm hammers down until the hit, then the body turns 360 degrees around an upright axis while it falls. It lands low on the right hand and stands up again. The whole motion takes about 0.9 seconds after a press near the top of a jump and longer after an early press.

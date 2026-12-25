@@ -231,9 +231,9 @@ The folder has its own `Bolt`, `Glow` and `Light`. It accepts the attributes of 
 `Light` has `Brightness` 6 and `Range` 22 (normal: 3 and 16). All values are provisional. The effect is larger than the hitbox and says nothing about the reach.
 The look is chosen when the swipe starts and stays until it has faded, also when the mode ends meanwhile.
 
-# Slam: tilted turn and lightning
+# Slam: cartwheel and lightning
 
-The attacker tips over sideways in the air (head to the left, right arm up), hammers the right arm down, turns once all the way round an upright axis while falling, and lands low with the right hand on the ground. Ragged bolts follow the right hand on its whole way; where it lands, bolts run over the ground. The rocks and dust where the **target** lands are a separate effect, see the top of this page.
+The attacker tips over sideways in the air (head to the left, right arm up), hammers the right arm down, goes on tipping the same way until it is upright again, like a cartwheel seen from behind, and lands low with the right hand on the ground. Ragged bolts follow the right hand on its whole way; where it lands, bolts run over the ground. The rocks and dust where the **target** lands are a separate effect, see the top of this page.
 
 ## Changing the look in Studio (no code)
 Everything is in `ReplicatedStorage.Effects.SlamSwipe`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
@@ -267,12 +267,12 @@ The motion, only in `SlamSwipe`:
 
 | Attribute | Value | Meaning |
 |---|---|---|
-| `Tilt` | 70 | Degrees the body tips to the left. 0: upright, 90: level |
+| `Tilt` | 70 | Degrees the body tips to the left before the hit, 0 to 180. The turn does the rest of the circle |
 | `WindUp` | 0.08 | Seconds to tip over with the right arm up |
 | `SwingTime` | 0.08 | Seconds the arm takes to hammer down. `WindUp` + `SwingTime` should stay close to `Punch.HitDelay` (0.15), the moment of the hit |
-| `TurnDelay` | 0.14 | Seconds from the start until the body begins to turn |
-| `TurnTimeMin` | 0.26 | Seconds of the full turn when the ground is close. Lower: faster |
-| `TurnTimeMax` | 0.5 | Seconds of the full turn at most, in a long fall |
+| `TurnDelay` | 0.14 | Seconds from the start until the body goes on turning |
+| `TurnTimeMin` | 0.26 | Seconds of the turn when the ground is close. Lower: faster |
+| `TurnTimeMax` | 0.5 | Seconds of the turn at most, in a long fall |
 | `Hop` | 1.2 | Studs the body is lifted while it turns close to the ground |
 | `LandHold` | 0.24 | Seconds on the ground with the hand down |
 | `ReturnTime` | 0.22 | Seconds to stand up again |

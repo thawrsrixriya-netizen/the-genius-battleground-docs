@@ -1,6 +1,6 @@
 --!strict
--- The lightning of the slam: ragged bolts trail behind the right hand on its whole way, from above the head down and once
--- around the body, small lightning flickers around them, and bolts run over the ground where the hand lands.
+-- The lightning of the slam: ragged bolts trail behind the right hand on its whole way, from above the head down and round
+-- in a circle with the body, small lightning flickers around them, and bolts run over the ground where the hand lands.
 -- Looks only. The server fires SlamSwipe when a player starts a slam, hit or miss.
 -- What it looks like is in ReplicatedStorage.Effects.SlamSwipe: the parts, the light and the attributes there.
 -- An attacker in lightning mode (character attribute Mode) has a stronger one: ReplicatedStorage.Effects.SlamSwipeLightning

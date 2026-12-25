@@ -66,7 +66,7 @@ It lies there for `Slam.KnockdownTime` (2 seconds, against 1.5 after a normal pu
   Punches 1 to 3 are still stopped by a block and stun the attacker.
 - **Escape dash:** works against a slam as against any knockdown, if it is off cooldown. See `dash.md`.
 - The Counter Dummy never slams.
-- **Looks:** the attacker tips over sideways, hammers down, turns once all the way round and lands on the right hand, with lightning that follows the hand. This goes on after the hit and does not lock the player. Rocks, pebbles and dust scatter where the target reaches the ground. See `visual-effects.md`.
+- **Looks:** the attacker tips over sideways, hammers down, turns over like a cartwheel and lands on the right hand, with lightning that follows the hand. This goes on after the hit and does not lock the player. Rocks, pebbles and dust scatter where the target reaches the ground. See `visual-effects.md`.
 
 ## Uppercut (hold punch and jump)
 Punch 4 while both buttons are held throws the target about 12 studs straight up. It lands after about 0.75 seconds.
