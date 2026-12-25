@@ -151,7 +151,7 @@ return {
 		-- Tesla, slot 2: dashes through the first enemy ahead and ends up behind it, facing it
 		VoltRush = {
 			Cooldown = 12, -- seconds, from the press, also when it hits nobody or is interrupted
-			WindUp = 0.4, -- seconds the path is shown before the dash. Being hit during it cancels the skill
+			WindUp = 0.3, -- seconds the path is shown before the dash. Being hit during it cancels the skill
 			Distance = 25, -- studs; also how far away a target can be
 			Speed = 120, -- studs per second
 

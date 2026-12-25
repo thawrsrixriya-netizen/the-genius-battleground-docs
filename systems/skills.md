@@ -47,8 +47,8 @@ Details:
    Only one enemy is hit. Without a hit the user travels the whole distance.
 
 **Combo:** 3 punches, `2`, 3 punches, then punch 4 (also as slam or uppercut). A hit that stuns restarts the punch chain, so the next punch is punch 1.
-Punches 1 to 3, `2`, punches 1 to 4 deal 30 damage. Press `2` within about 0.15 seconds of punch 3 hitting: the punch stun is 0.6 seconds and the wind-up takes 0.4.
-- **After an uppercut:** `2` within about 0.2 seconds of the hit catches the target in the air. It is brought down at once, standing, and is stunned for `HitStun` without get-up protection,
+Punches 1 to 3, `2`, punches 1 to 4 deal 30 damage. Press `2` within about 0.25 seconds of punch 3 hitting: the punch stun is 0.6 seconds and the wind-up takes 0.3.
+- **After an uppercut:** `2` within about 0.35 seconds of the hit catches the target in the air. It is brought down at once, standing, and is stunned for `HitStun` without get-up protection,
   so 4 more punches can follow. The rest after punch 4 (`Punch.FinisherRest`) does not apply after a Volt Rush that stunned someone.
 - **No endless loop for one attacker:** the skill has a 12-second cooldown, does not hit targets lying on the ground and does not stun targets that are getting up, and the combo ends in a knockdown.
   Until that knockdown the target cannot act at all (about 3 seconds), because the escape dash only works while lying. Using `1` instead of the last punch makes it longer. Two attackers were not checked.
@@ -126,7 +126,7 @@ proposed and accepted for now. **Every other value is provisional.**
 | `ShockGrab.ThrowSpin` | 4 | Radians per second, tips thrown targets over |
 | `ShockGrab.BlockedStun` | 0.5 | Seconds the user is stunned when blocked with nobody held |
 | `VoltRush.Cooldown` | 12 | Seconds, from the press |
-| `VoltRush.WindUp` | 0.4 | Seconds from the press to the dash |
+| `VoltRush.WindUp` | 0.3 | Seconds from the press to the dash |
 | `VoltRush.Distance` | 25 | Studs. A target's centre can be this far away; the user then stops 3 studs farther |
 | `VoltRush.Speed` | 120 | Studs per second, so the whole distance takes about 0.2 seconds |
 | `VoltRush.Damage` | 6 | |
@@ -137,7 +137,7 @@ proposed and accepted for now. **Every other value is provisional.**
 | `VoltRush.HitboxUp`, `HitboxDown` | 14, 10 | Studs the box reaches above and below the user's centre |
 | `VoltRush.AirHeight` | 5 | Studs. An uppercut victim can be hit while no ground is this close below its centre |
 
-For the Volt Rush the owner chose `Cooldown`, `WindUp`, `Distance`, `Damage`, `HitStun` and `BlockedStun` from a proposal, and later raised `WindUp` to 0.4.
+For the Volt Rush the owner chose `Cooldown`, `WindUp`, `Distance`, `Damage`, `HitStun` and `BlockedStun` from a proposal, and later set `WindUp` to 0.3.
 
 The red area follows `HitboxDebug.Visible`. If that is turned off, both skills need another way to show their area during the wind-up.
 
@@ -150,7 +150,7 @@ Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedSt
 | `Held` | target | Looped, for the same time |
 | `Throw` | user | Once, at the moment of the throw. The user can already move |
 
-In `ReplicatedStorage.Animations.Skills.VoltRush`, both on the user: `Cast` plays once from the press (the dash starts 0.4 seconds in), and `Dash` plays once
+In `ReplicatedStorage.Animations.Skills.VoltRush`, both on the user: `Cast` plays once from the press (the dash starts 0.3 seconds in), and `Dash` plays once
 from the start of the dash and is stopped when the user may act again (0.3 to 0.7 seconds). The user is invisible during the dash, so `Dash` is hardly seen.
 
 ## Adding a skill

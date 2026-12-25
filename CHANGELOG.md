@@ -9,6 +9,15 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 74): Volt Rush wind-up 0.3 seconds
+- Requested by the owner: 0.4 seconds left too little time to press `2` in a combo. The punch stun stays at 0.6 seconds.
+- **Script changed:** `ReplicatedStorage.Shared.CombatConfig`. **Config key changed:** `Skills.VoltRush.WindUp`, 0.4 to 0.3. Remotes and attributes: none.
+- **New time to press `2`:** within about 0.25 seconds of punch 3 hitting (was 0.15), and within about 0.35 seconds of an uppercut hitting (was 0.2).
+- **Tested in Play mode (one player and a dummy, remotes fired by a test script, no simulated delay):** after punch 3, `2` pressed 0.24 seconds after the hit connects with the target stunned the whole time; at 0.30 and 0.35 it still hits,
+  but the stun ends just before, so a real player could get away. After an uppercut, 0.28, 0.35 and 0.38 seconds connect and 0.45 misses. All follow-up punches landed after every hit.
+- **Not tested:** the same as in version 73.
+- **Impact:** the `Cast` animation of the Volt Rush has 0.3 seconds before the dash.
+
 ## 2026-12-25 (place version 73): Volt Rush goes backward, hits in the air and hides its user
 - Requested by the owner, for the Volt Rush (`2`):
   - Holding `S` at the press dashes backward (away from where the camera looks), with the same distance and rules.
