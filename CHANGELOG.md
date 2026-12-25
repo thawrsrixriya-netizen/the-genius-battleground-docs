@@ -9,6 +9,17 @@ Entry format:
 
 ---
 
+## 2026-12-25 (place version 102): pebbles around the slam rocks
+- Requested by the owner: small bits of rock flying up around the outside as well.
+- **Now:** 14 pebbles, much smaller than the rocks, fly up in a ring 3 to 4.5 studs around the impact. The 10 rocks and the dust are unchanged. Looks only.
+- **Our choices, not approved yet:** all numbers of the pebbles. The limit on screen is now 120 pieces instead of 60, because each impact has 24.
+- **Fixed:** the rocks could still fly before the body fell, when a player's screen showed the fall late (seen once, on the first slam after starting Play). They now wait until the body lies. The fix described under version 101 was not enough.
+- **Script changed:** `ReplicatedStorage.Client.GroundImpact`. The previous version is in `ServerStorage.Backups.Combat_v101`.
+- **Attributes added** on `ReplicatedStorage.Effects.Slam`: `PebbleCount`, `PebbleScale`, `PebbleRadius`, `PebbleSpeed`, `PebbleLift`. **Config keys, remotes:** none.
+- **Tested in Play mode (one player and dummies, no simulated delay):** three real punch chains with a slam after the fix (remotes fired by a test script): the rocks came as the body landed. Before the fix, with `Knockback.Slam` called by a test script: a 20-degree slope, a platform 5 studs wide, nine slams at once (120 pieces, about 60 frames per second on the laptop), nothing left over, screenshots.
+- **Not tested:** the late fall itself again (it did not come back), a second player, a real phone, simulated delay, Terrain, a target lying on another character, a live (published) server.
+- **Impact:** none.
+
 ## 2026-12-25 (place version 101): rocks scatter when a slam lands
 - Requested by the owner: some rock debris when the slam hits the ground. This is the first effect the owner can edit in Studio without code.
 - **Now:** where the target of a slam reaches the ground, 10 small rocks and a little dust scatter and are gone after 1.2 seconds. The rocks take the colour of the ground. Looks only: damage, timing and hit detection are unchanged. Full rules: `systems/visual-effects.md`.

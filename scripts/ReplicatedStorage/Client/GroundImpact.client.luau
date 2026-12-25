@@ -10,14 +10,34 @@ local effects = ReplicatedStorage:WaitForChild("Effects")
 local impactRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("GroundImpact") :: RemoteEvent
 
 local MAX_DISTANCE = 200 -- studs from the camera; farther impacts are not drawn
-local MAX_ROCKS = 60 -- rocks on screen at once, to stay light on phones
+local MAX_ROCKS = 120 -- rocks and pebbles on screen at once, to stay light on phones
 local LAND_TIMEOUT = 2 -- seconds to wait for the body to reach the ground
 local LAND_HEIGHT = 1.7 -- studs from the ground to the centre of a body that has landed
-local SETTLE_TIME = 0.8 -- after this many seconds a body that has stopped falling counts as landed too,
-local SETTLE_HEIGHT = 5 -- if the ground is this close (it may lie on somebody else). Shorter would be too early: the fall is seen with a delay
-local START_RADIUS = 1.5 -- studs around the impact where rocks start
+local SETTLE_TIME = 0.8 -- after this many seconds a body that lies still counts as landed too,
+local SETTLE_HEIGHT = 5 -- if the ground is this close (it may lie on somebody else)
 local FADE_TIME = 0.3 -- seconds
 local BOUNCE = 0.3 -- share of the speed a rock keeps on its first bounce
+
+-- What an impact throws. The attributes of the effect start with the name, such as RockCount and PebbleCount.
+-- These are the defaults for attributes that are missing.
+local LAYERS = {
+	{
+		name = "Rock", -- big ones from the middle
+		count = 10,
+		scale = NumberRange.new(0.6, 1.4),
+		radius = NumberRange.new(0.3, 1.5), -- studs from the impact where they start
+		speed = NumberRange.new(8, 18),
+		lift = NumberRange.new(16, 30),
+	},
+	{
+		name = "Pebble", -- small ones in a ring around it
+		count = 0,
+		scale = NumberRange.new(0.2, 0.45),
+		radius = NumberRange.new(3, 4.5),
+		speed = NumberRange.new(3, 9),
+		lift = NumberRange.new(14, 26),
+	},
+}
 
 local PLAIN_MATERIALS = { [Enum.Material.Plastic] = true, [Enum.Material.SmoothPlastic] = true }
 
@@ -84,7 +104,9 @@ local function waitForLanding(character: Model): RaycastResult?
 		local elapsed = os.clock() - startedAt
 		local hit = findGround(root.Position, SETTLE_HEIGHT)
 		if hit then
-			local hasSettled = elapsed > SETTLE_TIME and math.abs(root.AssemblyLinearVelocity.Y) < 2
+			-- A body that is still upright has not fallen yet: the fall is seen with a delay
+			local isLying = math.abs(root.CFrame.UpVector.Y) < 0.7
+			local hasSettled = elapsed > SETTLE_TIME and isLying and math.abs(root.AssemblyLinearVelocity.Y) < 2
 			if hit.Distance <= LAND_HEIGHT or hasSettled then
 				return hit
 			end
@@ -114,9 +136,19 @@ local function matchGround(part: BasePart, hit: RaycastResult)
 	end
 end
 
-local function newRock(effect: Instance, template: BasePart, hit: RaycastResult): Rock
+-- Returns nil where there is no ground, such as beyond the edge of a platform.
+local function newRock(effect: Instance, layer: typeof(LAYERS[1]), template: BasePart, hit: RaycastResult): Rock?
+	local angle = random:NextNumber(0, 2 * math.pi)
+	local outward = Vector3.new(math.cos(angle), 0, math.sin(angle))
+	local offset = outward * pick(read(effect, layer.name .. "Radius", layer.radius))
+	-- Follows the tilt of the ground
+	local position = hit.Position + offset - Vector3.yAxis * (offset:Dot(hit.Normal) / math.max(hit.Normal.Y, 0.1))
+	if not findGround(position + Vector3.yAxis, 3) then
+		return nil
+	end
+
 	local part = template:Clone()
-	part.Size *= pick(read(effect, "RockScale", NumberRange.new(0.6, 1.4)))
+	part.Size *= pick(read(effect, layer.name .. "Scale", layer.scale))
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
@@ -126,13 +158,11 @@ local function newRock(effect: Instance, template: BasePart, hit: RaycastResult)
 		matchGround(part, hit)
 	end
 
-	local angle = random:NextNumber(0, 2 * math.pi)
-	local outward = Vector3.new(math.cos(angle), 0, math.sin(angle))
-	local speed = pick(read(effect, "RockSpeed", NumberRange.new(8, 18)))
-	local lift = pick(read(effect, "RockLift", NumberRange.new(16, 30)))
+	local speed = pick(read(effect, layer.name .. "Speed", layer.speed))
+	local lift = pick(read(effect, layer.name .. "Lift", layer.lift))
 	local rock: Rock = {
 		part = part,
-		position = hit.Position + outward * random:NextNumber(0.3, START_RADIUS),
+		position = position,
 		velocity = outward * speed + Vector3.yAxis * lift,
 		rotation = CFrame.fromOrientation(random:NextNumber(0, 6), random:NextNumber(0, 6), 0),
 		spinAxis = random:NextUnitVector(),
@@ -180,18 +210,22 @@ local function throwRocks(effect: Instance, folder: Folder, hit: RaycastResult)
 			table.insert(templates, child)
 		end
 	end
-	local count = math.min(math.floor(read(effect, "RockCount", 10)), MAX_ROCKS - activeRocks)
-	if #templates == 0 or count <= 0 then
+	if #templates == 0 then
 		return
 	end
 
 	local rocks: { Rock } = {}
-	for index = 1, count do
-		local rock = newRock(effect, templates[random:NextInteger(1, #templates)], hit)
-		rock.part.Parent = folder
-		rocks[index] = rock
+	for _, layer in LAYERS do
+		local count = math.min(math.floor(read(effect, layer.name .. "Count", layer.count)), MAX_ROCKS - activeRocks)
+		for _ = 1, count do
+			local rock = newRock(effect, layer, templates[random:NextInteger(1, #templates)], hit)
+			if rock then
+				rock.part.Parent = folder
+				table.insert(rocks, rock)
+				activeRocks += 1
+			end
+		end
 	end
-	activeRocks += count
 
 	local lifetime = read(effect, "RockTime", 1.2)
 	local age = 0
@@ -206,7 +240,7 @@ local function throwRocks(effect: Instance, folder: Folder, hit: RaycastResult)
 			end
 		end
 	end
-	activeRocks -= count
+	activeRocks -= #rocks
 	for _, rock in rocks do
 		rock.part:Destroy()
 	end
