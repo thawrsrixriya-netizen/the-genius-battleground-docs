@@ -356,9 +356,47 @@ The motion ends early when the character gets `Stunned`, `KnockedDown`, `Grabbed
 ## Lightning behind a hand for another attack
 Client scripts can call `HandLightning.Start` with a table: `Name`, `Arm`, `Root`, `Settings` and `Fallback` (effect folders like `SlamSwipe`), `GetPhase` (returns `"Before"`, `"Draw"` or `"After"`) and, if needed, `GetCutAt` and `MaxTurn`. `SlamEffect` and `UppercutEffect` are examples. The slam, the uppercut and the backhand share its limit of 6 effects on screen at once.
 
+# Lightning mode: turning it on
+
+At the press of `R` (`lightning-mode.md`) the hands come out of the pockets, the arms open wide while the body floats up a little and the electricity catches, and the body comes down low with the right hand on the ground. It then stands up.
+
+## Changing the look in Studio (no code)
+Everything is in `ReplicatedStorage.Effects.ModeStart`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
+
+The times up to the landing are shares of `CombatConfig.Skills.LightningMode.WindUp` (1 second), so the motion gets slower or faster with it.
+
+| Attribute of `ModeStart` | Value | Meaning |
+|---|---|---|
+| `HandOutAt` | 0.18 | Share of the wind-up at which the hands are out of the pockets |
+| `SparkAt` | 0.24 | Share at which the electricity starts |
+| `OpenAt` | 0.42 | Share at which the arms are open and the body is up |
+| `FallAt` | 0.62 | Share at which the body starts to come down. The lightning at the hands ends here |
+| `LandAt` | 0.78 | Share at which the hand is on the ground |
+| `LandHold` | 0.18 | Seconds in the low pose after the wind-up |
+| `ReturnTime` | 0.35 | Seconds to stand up |
+| `Float` | 1.3 | Studs the body floats up. It drifts 0.12 higher while it hangs |
+| `ArmAngle` | 100 | Degrees between the open arms and straight down. 90: level |
+| `ArmBack` | 18 | Degrees the open arms point backwards |
+| `LeanBack` | 14 | Degrees the body leans back in the air |
+
+The lightning at the hands uses the parts `Bolt` and `Glow`, the PointLight `Light` and the same attributes as the slam, for each hand: `ClawCount` 3, `ClawSpacing` 0.6, `ClawWidth` 0.13, `GlowWidth` 0.38, `Jitter` 0.4, `Gaps` 0.1, `BranchCount` 8, `ArcCount` 14, `ArcSpread` 2.6, `ArcLength` 1.8, `StrikeCount` 5, `StrikeLength` 3.4, `StrikeLift` 0.2, `HandArcCount` 6, `FadeTime` 0.18, `Size` 1. The electricity on the limbs is `LightningLimbs`, see the next section.
+
+**Rocks at the hand:** `ReplicatedStorage.Effects.ModeLanding`, a copy of `SlamLanding` with `RockCount` 5.
+
+All values are provisional.
+
+## How it works
+1. `ReplicatedStorage.Client.ModePose` runs on every client and starts by itself for every player whose character gets `UsingSkill` = `"LightningMode"`. There is no remote. It starts from the joints as they were last on screen, so it blends out of standing, walking and running.
+2. It lies on top of all other scripted poses: `SwipePose.Restore` and `SwipePose.Update` call it. Only `Motor6D.Transform` changes; the root part and the hitboxes stay where they are. The body is lifted when a foot would go through the ground.
+3. In the air there is no extra float. The arms stay open until the feet reach the ground, then the hand goes down in 0.1 seconds.
+4. It is cancelled within 0.08 seconds when the wind-up is: `Stunned`, `KnockedDown`, `Grabbed`, death, or `UsingSkill` gone without `Mode`. After the wind-up it ends as fast with `Blocking`, `Punching`, `Dashing`, `UsingSkill` or `Vanished`, and in 0.12 seconds when the player walks or jumps.
+5. `ReplicatedStorage.Client.ModeEffect` starts `HandLightning` for both arms (up to 150 studs from the camera; two of its at most 6 effects per player) and fires `GroundImpact.PlayAt` with `"ModeLanding"` when the hand is down.
+
+For other client scripts: `ModePose.Get(character)` returns the running motion or nil, `ModePose.IsCharged(character)` is true from `SparkAt` until the wind-up is over.
+
 # Lightning mode: electricity on the arms and legs
 
-While lightning mode (`lightning-mode.md`) is on, ragged bolts crawl over both arms and both legs, and small sparks jump off. There is no effect yet for the moment `R` is pressed.
+While lightning mode (`lightning-mode.md`) is on, ragged bolts crawl over both arms and both legs, and small sparks jump off. It already starts while the mode turns on, see the section above.
 
 ## Changing the look in Studio (no code)
 Everything is in `ReplicatedStorage.Effects.LightningLimbs`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
@@ -384,7 +422,7 @@ Everything is in `ReplicatedStorage.Effects.LightningLimbs`. Changes apply the n
 All values are provisional.
 
 ## How it works
-`ReplicatedStorage.Client.LightningLimbs` runs on every client and draws the effect for every player it sees whose character has the attribute `Mode` = `"Lightning"`. There is no remote.
+`ReplicatedStorage.Client.LightningLimbs` runs on every client and draws the effect for every player it sees whose character has the attribute `Mode` = `"Lightning"`, and already during the wind-up when `ModePose.IsCharged` says so. If the wind-up is cancelled it disappears without fading. There is no remote.
 - The bolts are placed over `Left Arm`, `Right Arm`, `Left Leg` and `Right Leg` in every frame, after `VanishEffect`. A limb with a `LocalTransparencyModifier` of 0.9 or more has none, so a character hidden in a lightning dash is not given away.
 - They touch nothing, and no hitbox or raycast finds them.
 - At most 8 characters have it on screen at once, none farther than 150 studs from the camera. One character uses 416 parts.

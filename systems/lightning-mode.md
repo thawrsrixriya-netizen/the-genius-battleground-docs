@@ -2,12 +2,12 @@
 
 ## Purpose
 Tesla's special on `R`. For a short time the user has stronger side and back dashes, stronger punches, one stronger skill, a wider block and
-one automatic dodge. There is no character selection yet, so **every player has it**. No animation yet.
-While it is on, electricity crawls over the arms and legs, normal punches have a stronger swipe effect, and all dashes have static and lightning, the forward dash also a backhand (`visual-effects.md`). Nothing shows yet at the press. "Lightning" on the HUD is a working name.
+one automatic dodge. There is no character selection yet, so **every player has it**.
+While it is on, electricity crawls over the arms and legs, normal punches have a stronger swipe effect, and all dashes have static and lightning, the forward dash also a backhand (`visual-effects.md`). Turning it on has its own motion with lightning (`visual-effects.md`). "Lightning" on the HUD is a working name.
 
 ## Turning it on
 `R`, or the on-screen `R` button left of the `1` button (shown only while `PreferredInput` is `Touch`). No gamepad binding yet.
-1. The user stands still for `WindUp` (0.6 seconds): no moving, turning, jumping, punching, dashing or blocking. In the air they fall straight down meanwhile (`skills.md`).
+1. The user stands still for `WindUp` (1 second): no moving, turning, jumping, punching, dashing or blocking. In the air they fall straight down meanwhile (`skills.md`).
 2. Losing health, being stunned or being knocked down meanwhile cancels it. The mode does not start and the full cooldown begins.
 3. Otherwise the mode is on for `Duration` (20 seconds).
 
@@ -50,6 +50,8 @@ Details:
 | `ReplicatedStorage.Client.LightningDashEffect` | Script (RunContext Client) | Static and lightning of the dashes. Looks only, see `visual-effects.md` |
 | `ReplicatedStorage.Client.BackhandEffect` | Script (RunContext Client) | Backhand at the end of the forward dash. Looks only, see `visual-effects.md` |
 | `ReplicatedStorage.Client.LightningLimbs` | Script (RunContext Client) | Electricity on the arms and legs. Looks only, see `visual-effects.md` |
+| `ReplicatedStorage.Client.ModePose` | ModuleScript | Motion of the body while the mode turns on. Looks only, see `visual-effects.md` |
+| `ReplicatedStorage.Client.ModeEffect` | Script (RunContext Client) | Lightning at the hands and rocks at the landing while it turns on. Looks only |
 | `ServerScriptService.Combat.SkillCast` | ModuleScript | Standing still and the wind-up, shared with the Shock Grab (`skills.md`) |
 | `ReplicatedStorage.Inputs.CombatContext.SkillR` | InputAction | Bindings `Keyboard` (R) and `Touch` |
 | `ReplicatedStorage.Animations.Skills.LightningMode.Activate` | Animation | Empty id |
@@ -69,13 +71,13 @@ Details:
 | `Vanishing`, `LightningDashAt` | Player, own client only | This player is hidden in a dash of the mode; when the last one started | `DashInput` |
 
 ## Config (`CombatConfig.Skills.LightningMode`)
-The owner chose `WindUp`, `Duration`, `DashCount`, `DashInterval`, `DashSpeedMultiplier`, `ForwardDashSpeedMultiplier`, `PunchDamageMultiplier`, `PunchCount`, `SkillDamageMultiplier` and `BlockAngleMultiplier`.
+The owner chose `Duration`, `DashCount`, `DashInterval`, `DashSpeedMultiplier`, `ForwardDashSpeedMultiplier`, `PunchDamageMultiplier`, `PunchCount`, `SkillDamageMultiplier` and `BlockAngleMultiplier`.
 The other values were proposed to the owner and can still change.
 
 | Key | Value | Meaning |
 |---|---|---|
 | `Cooldown` | 25 | Seconds, from the end of the mode or from the hit that cancels the wind-up |
-| `WindUp` | 0.6 | Seconds the user stands still |
+| `WindUp` | 1 | Seconds the user stands still. 0.6 until version 176; the owner allowed more time for the motion, the exact number is our choice. The motion follows it |
 | `Duration` | 20 | Seconds, after `WindUp` |
 | `DashCount` | 3 | Lightning dashes |
 | `DashInterval` | 0.4 | Seconds from the start of one to the start of the next |
@@ -88,9 +90,9 @@ The other values were proposed to the owner and can still change.
 | `BlockAngleMultiplier` | 1.3 | Of `Block.FrontAngle` |
 | `DodgeStun` | 0.5 | Seconds the attacker is stunned by a dodge |
 
-## Adding the animation
-Make `Activate` for **R6**, about 0.6 seconds, and put its asset id in `ReplicatedStorage.Animations.Skills.LightningMode.Activate`. It plays once from the press
-at priority `Action`. No code change is needed. Lightning dashes use the normal dash animations, but the body is invisible then.
+## Replacing the motion with a real animation
+Make `Activate` for **R6**, about as long as `WindUp`, and put its asset id in `ReplicatedStorage.Animations.Skills.LightningMode.Activate`. It plays once from the press
+at priority `Action`, and the scripted motion is off. No code change is needed. The lightning follows the hands of the animation at the times of `Effects.ModeStart`. Not tested yet. Lightning dashes use the normal dash animations, but the body is invisible then.
 
 ## Using it from other scripts (server only)
 `local LightningMode = require(game:GetService("ServerScriptService").Combat.Skills.LightningMode)`. Every function also works for characters without the mode.

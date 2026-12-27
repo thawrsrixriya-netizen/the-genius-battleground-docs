@@ -1,6 +1,7 @@
 --!strict
 -- While a player is in lightning mode, ragged electricity crawls over both arms and both legs and jumps off them.
 -- Looks only. The server sets the character attribute Mode; this script draws it for every player on this screen.
+-- It begins earlier, while the mode turns on, when ModePose says so. If that is cancelled it is gone at once.
 -- What it looks like is in ReplicatedStorage.Effects.LightningLimbs: the parts, the light and the attributes there.
 
 local Players = game:GetService("Players")
@@ -8,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local ModePose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("ModePose"))
 local effect = ReplicatedStorage:WaitForChild("Effects"):WaitForChild("LightningLimbs")
 
 local MAX_DISTANCE = 150 -- studs from the camera; farther characters are not drawn
@@ -32,6 +34,7 @@ type Aura = {
 	brightness: number,
 	nextStepAt: number,
 	endedAt: number?, -- when the mode ended; from then on it fades
+	isEarly: boolean, -- the mode is not on yet
 }
 
 local random = Random.new()
@@ -168,6 +171,7 @@ local function newAura(character: Model): Aura
 		brightness = if light then light.Brightness else 0,
 		nextStepAt = 0,
 		endedAt = nil,
+		isEarly = false,
 	}
 end
 
@@ -258,7 +262,12 @@ RunService:BindToRenderStep("LightningLimbs", Enum.RenderPriority.Last.Value + 1
 			continue
 		end
 		local aura = auras[character]
-		if character:GetAttribute("Mode") == "Lightning" or (impacts[character] or 0)>now then
+		local isOn = character:GetAttribute("Mode") == "Lightning" or (impacts[character] or 0)>now
+		local isEarly = not isOn and ModePose.IsCharged(character)
+		if aura and aura.isEarly and not isOn and not isEarly then
+			continue -- cancelled
+		end
+		if isOn or isEarly then
 			if not aura and auraCount < MAX_CHARACTERS then
 				aura = newAura(character)
 				auras[character] = aura
@@ -273,6 +282,7 @@ RunService:BindToRenderStep("LightningLimbs", Enum.RenderPriority.Last.Value + 1
 			end
 		end
 		if aura then
+			aura.isEarly = isEarly
 			seen[character] = true
 			draw(aura, root, now, parts, frames)
 		end
