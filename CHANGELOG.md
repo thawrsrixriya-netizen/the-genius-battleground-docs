@@ -9,6 +9,18 @@ Entry format:
 
 ---
 
+## 2026-12-27 (place version 179): lightning mode turns on more slowly, arms open downwards
+- Requested by the owner after version 177: it was too fast, and the arms should open as in their drawing: out to both sides and slanting down, hands below the shoulders.
+- **Arms:** open to 53 degrees away from straight down (100 before, above level), the same on both sides, pointing much less backwards. The hands start closer to the body and never rise above the shoulders. The body stays more upright in the air.
+- **Slower (gameplay change):** `Skills.LightningMode.WindUp` 1.0 to 1.6 seconds. The hands are out at 0.30, the arms open softly until about 0.77 and the body is up at 0.86, it floats until 1.22, the hand is on the ground at 1.39, the mode is on at 1.6. The low pose then lasts 0.22 seconds and standing up 0.45. The user stands still, and can be hit and cancelled, 0.6 seconds longer than in version 177 and 1.0 longer than in version 175.
+- **Our choices, not approved yet:** the exact numbers. The arm shape and the slower speed are the owner's request.
+- **Unchanged:** the right hand on the ground, the lightning, duration, cooldown, cancel on a hit, dashes and damage.
+- **Script changed:** `ReplicatedStorage.Client.ModePose` (softer opening, new pose and defaults). **Config changed:** `Skills.LightningMode.WindUp`. **Attributes changed** on `ReplicatedStorage.Effects.ModeStart`: `HandOutAt`, `OpenAt`, `FallAt`, `LandAt`, `LandHold`, `ReturnTime`, `ArmAngle`, `ArmBack`, `LeanBack`. The previous versions of all three are in `ServerStorage.Backups.Combat_v177`. **Added:** nothing. **Remotes:** none.
+- **Tested in Play mode (one player, no simulated delay, real keys):** from standing, running (and running on afterwards), in shift lock (checked that it was on) with a forward dash right after, in a fall from 190 studs, in a jump, cancelled by a punch of the Attack Dummy, dying in the wind-up, the first press after the respawn, and a punch while standing up. Arm angle measured from the front: 52 to 54 degrees on both sides while it floats. No errors, no lightning left behind; longest frame 41 ms. The speed was judged from the logged times and still pictures, not by watching it move.
+- **Not tested:** a second player watching, simulated delay, a phone, first person, slopes and stairs, a jump or a block right after the mode turns on (tested in version 177).
+- **Note:** version 178 was not saved by us. All scripts were the same as in version 177.
+- **Impact:** turning the mode on takes 0.6 seconds longer.
+
 ## 2026-12-27 (place version 177): animation and lightning for turning lightning mode on (`R`)
 - Requested by the owner: from the normal standing pose with the hands in the pockets, take the hands out, open the arms, float up a little while the electricity catches, and come down propped on a hand.
 - **Now:** the hands come out of the pockets with a small dip (0 to 0.18 seconds), the arms fly open while the body floats up about 1.4 studs (to 0.42), it hangs there with lightning at both hands (to 0.62), drops onto the right hand (to 0.78) and stays low until the mode is on (1.0). After that it holds the pose for 0.18 seconds and stands up in 0.35. Walking, jumping, attacking, dashing, blocking or a skill ends the pose at once.

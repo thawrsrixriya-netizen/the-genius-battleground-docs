@@ -98,14 +98,14 @@ end
 
 -- Hands just out of the pockets, a little lower, ready to rise
 local function gatherPose(): Pose
-	return newPose(-0.28, turn(18, -16, 0), turn(-8, -10, 0), turn(18, -30, -24), turn(18, -22, 24), turn(18, -32, -5), turn(5, 28, 5))
+	return newPose(-0.28, turn(18, -16, 0), turn(-8, -10, 0), turn(18, -28, -10), turn(18, -22, 10), turn(18, -32, -5), turn(5, 28, 5))
 end
 
--- Arms open wide, chest out, head back, legs hanging. drift: 0 to 1 while it floats
+-- Arms open to both sides with the hands below the shoulders, head back, legs hanging. drift: 0 to 1 while it floats
 local function openPose(drift: number, float: number): Pose
-	local arm = read("ArmAngle", 100) + 8 * drift
-	local back = read("ArmBack", 18) + 6 * drift
-	local lean = read("LeanBack", 14)
+	local arm = read("ArmAngle", 53) + 2 * drift
+	local back = read("ArmBack", 5) + 2 * drift
+	local lean = read("LeanBack", 6)
 	return newPose(
 		float + 0.12 * drift,
 		turn(0, lean, 0),
@@ -268,7 +268,7 @@ local function advance(start: Start, now: number): number?
 		return if left > 0 then start.weight * left else nil
 	end
 
-	local fallAt, landAt = read("FallAt", 0.62), read("LandAt", 0.78)
+	local fallAt, landAt = read("FallAt", 0.76), read("LandAt", 0.87)
 	local progress = ModePose.GetProgress(start, now)
 	local downAt = start.downAt
 	if not downAt and isGrounded(start) then
@@ -283,8 +283,8 @@ local function advance(start: Start, now: number): number?
 	end
 	local castEndedAt = start.castEndedAt
 	if downAt and castEndedAt then
-		local returnAt = math.max(downAt + start.downTime, castEndedAt) + read("LandHold", 0.18)
-		local x = (now - returnAt) / math.max(read("ReturnTime", 0.35), 0.01)
+		local returnAt = math.max(downAt + start.downTime, castEndedAt) + read("LandHold", 0.22)
+		local x = (now - returnAt) / math.max(read("ReturnTime", 0.45), 0.01)
 		start.weight = 1 - smooth(x)
 		return if x < 1 then start.weight else nil
 	end
@@ -293,10 +293,10 @@ end
 
 local function write(start: Start, now: number, weight: number)
 	local progress = ModePose.GetProgress(start, now)
-	local handOutAt, openAt, fallAt = read("HandOutAt", 0.18), read("OpenAt", 0.42), read("FallAt", 0.62)
+	local handOutAt, openAt, fallAt = read("HandOutAt", 0.19), read("OpenAt", 0.54), read("FallAt", 0.76)
 	local toGather = smooth(progress / math.max(handOutAt, 0.01))
 	local x = math.clamp((progress - handOutAt) / math.max(openAt - handOutAt, 0.01), 0, 1)
-	local toOpen = 1 - (1 - x) ^ 3 -- the arms fly open, the body follows more softly
+	local toOpen = smooth(x * 1.2) -- the arms are a little ahead of the body
 	local drift = smooth((progress - openAt) / math.max(fallAt - openAt, 0.01))
 	local gather, open = gatherPose(), openPose(drift, read("Float", 1.3) * start.floatShare)
 	local down = if start.downAt then math.clamp((now - start.downAt) / start.downTime, 0, 1) else 0

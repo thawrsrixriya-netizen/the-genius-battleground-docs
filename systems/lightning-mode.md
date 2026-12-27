@@ -7,7 +7,7 @@ While it is on, electricity crawls over the arms and legs, normal punches have a
 
 ## Turning it on
 `R`, or the on-screen `R` button left of the `1` button (shown only while `PreferredInput` is `Touch`). No gamepad binding yet.
-1. The user stands still for `WindUp` (1 second): no moving, turning, jumping, punching, dashing or blocking. In the air they fall straight down meanwhile (`skills.md`).
+1. The user stands still for `WindUp` (1.6 seconds): no moving, turning, jumping, punching, dashing or blocking. In the air they fall straight down meanwhile (`skills.md`).
 2. Losing health, being stunned or being knocked down meanwhile cancels it. The mode does not start and the full cooldown begins.
 3. Otherwise the mode is on for `Duration` (20 seconds).
 
@@ -77,7 +77,7 @@ The other values were proposed to the owner and can still change.
 | Key | Value | Meaning |
 |---|---|---|
 | `Cooldown` | 25 | Seconds, from the end of the mode or from the hit that cancels the wind-up |
-| `WindUp` | 1 | Seconds the user stands still. 0.6 until version 176; the owner allowed more time for the motion, the exact number is our choice. The motion follows it |
+| `WindUp` | 1.6 | Seconds the user stands still. 0.6 until version 176, 1.0 in version 177; the owner found that too fast, the exact number is our choice. The motion follows it |
 | `Duration` | 20 | Seconds, after `WindUp` |
 | `DashCount` | 3 | Lightning dashes |
 | `DashInterval` | 0.4 | Seconds from the start of one to the start of the next |

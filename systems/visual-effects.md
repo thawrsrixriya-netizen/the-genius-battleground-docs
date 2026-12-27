@@ -358,26 +358,26 @@ Client scripts can call `HandLightning.Start` with a table: `Name`, `Arm`, `Root
 
 # Lightning mode: turning it on
 
-At the press of `R` (`lightning-mode.md`) the hands come out of the pockets, the arms open wide while the body floats up a little and the electricity catches, and the body comes down low with the right hand on the ground. It then stands up.
+At the press of `R` (`lightning-mode.md`) the hands come out of the pockets, the arms open to both sides, slanting down with the hands below the shoulders (the shape is from the owner's drawing), while the body floats up a little and the electricity catches, and the body comes down low with the right hand on the ground. It then stands up.
 
 ## Changing the look in Studio (no code)
 Everything is in `ReplicatedStorage.Effects.ModeStart`. Changes apply the next time Play starts; during Play they can be tried on the client, but are lost when Play stops.
 
-The times up to the landing are shares of `CombatConfig.Skills.LightningMode.WindUp` (1 second), so the motion gets slower or faster with it.
+The times up to the landing are shares of `CombatConfig.Skills.LightningMode.WindUp` (1.6 seconds), so the motion gets slower or faster with it.
 
 | Attribute of `ModeStart` | Value | Meaning |
 |---|---|---|
-| `HandOutAt` | 0.18 | Share of the wind-up at which the hands are out of the pockets |
+| `HandOutAt` | 0.19 | Share of the wind-up at which the hands are out of the pockets |
 | `SparkAt` | 0.24 | Share at which the electricity starts |
-| `OpenAt` | 0.42 | Share at which the arms are open and the body is up |
-| `FallAt` | 0.62 | Share at which the body starts to come down. The lightning at the hands ends here |
-| `LandAt` | 0.78 | Share at which the hand is on the ground |
-| `LandHold` | 0.18 | Seconds in the low pose after the wind-up |
-| `ReturnTime` | 0.35 | Seconds to stand up |
+| `OpenAt` | 0.54 | Share at which the arms are open and the body is up |
+| `FallAt` | 0.76 | Share at which the body starts to come down. The lightning at the hands ends here |
+| `LandAt` | 0.87 | Share at which the hand is on the ground |
+| `LandHold` | 0.22 | Seconds in the low pose after the wind-up |
+| `ReturnTime` | 0.45 | Seconds to stand up |
 | `Float` | 1.3 | Studs the body floats up. It drifts 0.12 higher while it hangs |
-| `ArmAngle` | 100 | Degrees between the open arms and straight down. 90: level |
-| `ArmBack` | 18 | Degrees the open arms point backwards |
-| `LeanBack` | 14 | Degrees the body leans back in the air |
+| `ArmAngle` | 53 | Degrees between the open arms and straight down. 90: level. It opens 2 more while it floats |
+| `ArmBack` | 5 | Degrees the open arms point backwards |
+| `LeanBack` | 6 | Degrees the body leans back in the air |
 
 The lightning at the hands uses the parts `Bolt` and `Glow`, the PointLight `Light` and the same attributes as the slam, for each hand: `ClawCount` 3, `ClawSpacing` 0.6, `ClawWidth` 0.13, `GlowWidth` 0.38, `Jitter` 0.4, `Gaps` 0.1, `BranchCount` 8, `ArcCount` 14, `ArcSpread` 2.6, `ArcLength` 1.8, `StrikeCount` 5, `StrikeLength` 3.4, `StrikeLift` 0.2, `HandArcCount` 6, `FadeTime` 0.18, `Size` 1. The electricity on the limbs is `LightningLimbs`, see the next section.
 

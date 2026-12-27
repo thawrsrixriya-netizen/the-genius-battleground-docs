@@ -241,7 +241,7 @@ return {
 		-- Tesla, slot R: a mode that makes the user stronger for a while
 		LightningMode = {
 			Cooldown = 25, -- seconds, from the end of the mode, or from the hit that cancels the wind-up
-			WindUp = 1, -- seconds the user stands still before the mode is on. Being hit during it cancels the mode. ModePose follows it
+			WindUp = 1.6, -- seconds the user stands still before the mode is on. Being hit during it cancels the mode. ModePose follows it
 			Duration = 20, -- seconds, after WindUp
 
 			-- Side and back dashes: invisible, cannot be hit and without the normal dash cooldown. The last one ends the mode
