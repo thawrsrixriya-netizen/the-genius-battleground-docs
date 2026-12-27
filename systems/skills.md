@@ -3,7 +3,7 @@
 ## Purpose
 Runs the skills in slots `1` to `4` and `R`. Built so far, all for the first character (Tesla): slot 1, the **Shock Grab**, slot 2, the **Volt Rush**, slot 3, the **Storm Field**, slot 4, the **Volt Counter** (all on this page),
 and slot `R`, the **lightning mode** (`lightning-mode.md`).
-There is no character selection yet, so **every player has Tesla's skills**. There are no animations yet.
+There is no character selection yet, so **every player has Tesla's skills**. Only the Shock Grab has an animation.
 
 ## Controls
 `1`, or the on-screen `1` button above `DASH` (shown only while `PreferredInput` is `Touch`). There is no gamepad binding yet.
@@ -142,7 +142,8 @@ Details:
 | `ReplicatedStorage.Shared.CharacterKits` | ModuleScript | Which skill each character has in each slot, and its display name. `GetKit(player)` |
 | `ReplicatedStorage.Shared.CombatConfig` | ModuleScript | Numbers, under `Skills` |
 | `ReplicatedStorage.Client.SkillInput` | Script (RunContext Client) | Sends presses, ends the rise of a jump when any skill starts, fills the HUD slot, shows its cooldown and the touch button |
-| `ReplicatedStorage.Client.SkillEffects` | Script (RunContext Client) | Draws the lightning. Looks only |
+| `ReplicatedStorage.Client.SkillEffects` | Script (RunContext Client) | Draws the lightning of skills 2 to 4, and hands the Shock Grab over to `ShockLightning`. Looks only |
+| `ReplicatedStorage.Client.ShockLightning` | ModuleScript | Draws the lightning of the Shock Grab (`visual-effects.md`). Looks only |
 | `ServerScriptService.Combat.SkillServer` | Script | Permission, cooldown, starts the skill, cleans up after it |
 | `ServerScriptService.Combat.Skills.ShockGrab` | ModuleScript | The skill itself |
 | `ServerScriptService.Combat.Skills.VoltRush` | ModuleScript | The skill itself |
@@ -259,6 +260,8 @@ For the Volt Rush the owner chose `Cooldown`, `WindUp`, `Distance`, `Damage`, `H
 The red area follows `HitboxDebug.Visible`. If that is turned off, all three skills need another way to show their area during the wind-up.
 
 ## Adding the animations
+**Shock Grab:** it already has an animation that does not use these ids. `StarterPlayer.StarterPlayerScripts.TGBStandingIdle` plays the keyframes in its StringValues `PairAttacker` (user) and `PairVictim` (held target). How it mixes with uploaded animations was not tested.
+
 Make them for **R6** and put each asset id in the `AnimationId` in `ReplicatedStorage.Animations.Skills.ShockGrab`. No code change is needed.
 | Name | On | Plays |
 |---|---|---|

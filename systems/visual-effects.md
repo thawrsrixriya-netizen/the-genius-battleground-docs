@@ -3,7 +3,7 @@
 ## Purpose
 Effects that only change how the game looks. The first one: when a **slam** drives its target into the ground, a few rocks and some dust scatter from that spot, with small pebbles flying up in a ring around it.
 When the target of an **uppercut** or of a **normal knockback** (punch 4 and the punch of the forward dash) falls to the ground, the same rocks and dust scatter there, without the pebbles.
-(The lightning of the skills is older and works on its own, see `skills.md`.)
+(The lightning of skills 2 to 4 is older and works on its own, see `skills.md`. The Shock Grab has its own section at the end of this page.)
 
 ## Changing the look in Studio (no code)
 Each move has its own folder with the same contents: `Slam`, `Uppercut` and `Knockback` in `ReplicatedStorage.Effects`. Changing one does not change the others. The tables below name `Slam`; the other two work the same and start with the same values, but have no `Pebble...` attributes. Changes apply the next time Play starts.
@@ -388,3 +388,36 @@ All values are provisional.
 - The bolts are placed over `Left Arm`, `Right Arm`, `Left Leg` and `Right Leg` in every frame, after `VanishEffect`. A limb with a `LocalTransparencyModifier` of 0.9 or more has none, so a character hidden in a lightning dash is not given away.
 - They touch nothing, and no hitbox or raycast finds them.
 - At most 8 characters have it on screen at once, none farther than 150 studs from the camera. One character uses 416 parts.
+
+# Shock Grab (skill 1)
+Ragged lightning in the style of the punch swipe, for everyone who sees the skill. Looks only.
+- **Wind-up:** sparks on the right arm of the user, until the skill is over.
+- **Pull:** bolts with forks from the right hand to every target that is hit.
+- **Hold:** bolts crawl over the held target, sparks jump off it and long lightning strikes away from it and to the ground.
+- **Throw:** one burst at the target.
+
+## Changing the look in Studio (no code)
+Everything is in `ReplicatedStorage.Effects.ShockGrab`: the parts `Bolt` (bright core) and `Glow` (coloured edge), the PointLight `Light` and these attributes. Changes apply at the next cast. All values are provisional.
+
+| Attribute | Value | Meaning |
+|---|---|---|
+| `BoltWidth`, `GlowWidth` | 0.17, 0.5 | Studs. Smaller lightning uses a share of it |
+| `Jitter` | 0.9 | Studs the bolts from the hand stray from a straight line at most |
+| `Gaps` | 0.07 | Share of the pieces that are missing |
+| `StrandCount` | 3 | Bolts from the hand to the held target; one less to each of the others |
+| `ForkCount` | 6 | Forks of these bolts |
+| `CrawlCount` | 10 | Bolts on the body of the target |
+| `ArcCount`, `ArcLength` | 12, 1.9 | Sparks in the air around the target, and their length in studs |
+| `StrikeCount`, `StrikeLength` | 6, 4 | Long lightning away from the target, and its length in studs |
+| `HandBoltCount` | 5 | Bolts on the arm of the user |
+| `BurstTime`, `BurstSize` | 0.3, 1.5 | Seconds of the burst at the throw, and its size as a multiple |
+
+The targets that are not held get 40% of the forks, crawling bolts, sparks and long lightning.
+
+## How it works
+1. `ReplicatedStorage.Client.SkillEffects` receives `Remotes.SkillEffect`. If the user's attribute `UsingSkill` is `"ShockGrab"`, it calls `ShockLightning.Start(target, arm, torso, seconds, isHeld)`; otherwise it draws the old lightning.
+2. `ReplicatedStorage.Client.ShockLightning` moves the pieces along with the bodies in every frame and gives them a new shape every 0.04 seconds, in `Workspace.ShockLightning`.
+3. It ends when the time is over, the target loses `Grabbed`, or one of the bodies is gone. The burst only comes when the target is `KnockedDown` at that moment, so only at the throw. The sparks on the arm end with `UsingSkill`.
+4. At most 8 targets are drawn at once, and none farther than 200 studs from the camera.
+
+The rock slabs that rise around the held target are separate: they are drawn at the end of `ReplicatedStorage.Client.GroundImpact`, in `Workspace.ShockCrater`.

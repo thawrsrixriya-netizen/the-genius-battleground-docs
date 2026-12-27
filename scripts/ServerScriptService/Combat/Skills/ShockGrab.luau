@@ -275,6 +275,13 @@ function ShockGrab.Run(character: Model, defer: SkillCast.Defer, context: any)
 	)
 	passThrough(held, { character }, config.ThrowTime + 0.3)
 	release()
+	-- Wait until the throw has cleared the grab before clients track the landing.
+	task.delay(config.ThrowTime, function()
+		if held:IsDescendantOf(workspace) and held:GetAttribute("KnockedDown") and not held:GetAttribute("Grabbed") then
+			local impact = ReplicatedStorage.Remotes.GroundImpact :: RemoteEvent
+			impact:FireAllClients("Slam", held)
+		end
+	end)
 end
 
 return ShockGrab

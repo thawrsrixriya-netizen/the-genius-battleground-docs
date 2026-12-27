@@ -69,7 +69,7 @@ return {
 
 	Dash = {
 		-- Distance: studs. Duration: seconds. TurnRate: degrees per second the camera can bend the path.
-		Forward = { Distance = 35, Duration = 0.67, TurnRate = 1080 },
+		Forward = { Distance = 35, Duration = 0.40, TurnRate = 1080 },
 		Back = { Distance = 25, Duration = 0.4, TurnRate = 1080 },
 		Left = { Distance = 18, Duration = 0.3, TurnRate = 720 },
 		Right = { Distance = 18, Duration = 0.3, TurnRate = 720 },
@@ -95,11 +95,11 @@ return {
 
 		-- A target this close at the start is never locked on to. If its body blocks the way and the punch hits, it is launched
 		CloseDistance = 12, -- studs between the two centres when the dash starts
-		LaunchDelay = 0.4, -- seconds from the start of the dash to the punch that launches
+		LaunchDelay = 0.24, -- seconds from the start of the dash to the punch that launches
 
 		ForwardCounterable = true, -- a counter skill stops the punch of the forward dash
 		ForwardDamage = 3, -- the punch at the end of the forward dash
-		ForwardHitDelay = 0.3, -- seconds from the start of the dash before it can hit
+		ForwardHitDelay = 0.18, -- seconds from the start of the dash before it can hit
 		ForwardHitStun = 0.6, -- seconds the target is stunned
 		ForwardMissStun = 0.5, -- seconds the attacker is stunned when the forward dash hits nobody
 		ForwardHitGrace = 0.1, -- seconds the server keeps checking after Duration, for network delay

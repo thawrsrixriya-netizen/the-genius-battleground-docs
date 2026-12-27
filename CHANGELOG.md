@@ -9,6 +9,26 @@ Entry format:
 
 ---
 
+## 2026-12-27 (place version 175): clear lightning for the Shock Grab (skill 1)
+- Requested by the owner: the friend had started on the effects of skill 1, but the lightning was hard to see.
+- **What was wrong:** the lightning was still the first simple version: one thin bolt and five short sticks around the target. While the target is held right in front of the user there was almost nothing to see, and the strong `PointLight` coloured the target the same as the lightning.
+- **Now:** ragged, broken lightning that keeps changing shape, in the style and colours of the punch swipe. Wind-up: sparks on the right arm. Pull: three bolts with forks from the hand to the target (two, with fewer sparks, to each of the others). Hold: lightning crawls over the held target, jumps off it and strikes the ground around it, far enough out to be seen from behind the user. Throw: one burst of 0.3 seconds, which also covers the moment where the pose of the held target jumps upright. The light is weaker, so the target keeps its colour.
+- **Animation: not changed.** The friend's pair animation (reach, pull, hold with a writhing target, throw over the shoulder) looks good.
+- **Looks only:** damage, range, times, cooldown, blocking and hitboxes are unchanged. The lightning of skills 2 to 4 is unchanged.
+- **Our choices, not approved yet:** all values in `ReplicatedStorage.Effects.ShockGrab`.
+- **Script added:** `ReplicatedStorage.Client.ShockLightning` (ModuleScript). **Script changed:** `ReplicatedStorage.Client.SkillEffects` (hands the Shock Grab over to it). **Instances added:** `ReplicatedStorage.Effects.ShockGrab`. **Config keys, remotes, attributes on characters:** none. The previous `SkillEffects` is in `ServerStorage.Backups.Combat_v147_BeforeShockLightning`.
+- **Found in the game and not documented before.** Changes since version 147 that we did not make; we assume they are the friend's work. We did not change any of them, and exported the current scripts:
+  - **Skill 1 animation:** `TGBStandingIdle` plays keyframes stored in its StringValues `PairAttacker` (user) and `PairVictim` (held target). It does not use `ReplicatedStorage.Animations.Skills.ShockGrab`.
+  - **Skill 1 ground:** `GroundImpact` raises three rings of rock slabs around the held target (`Workspace.ShockCrater`), and `ShockGrab` fires `Remotes.GroundImpact` with `"Slam"` when the thrown target lands.
+  - **Forward dash is faster (gameplay):** in `CombatConfig.Dash`, `Forward.Duration` 0.67 to 0.40, `LaunchDelay` 0.4 to 0.24, `ForwardHitDelay` 0.3 to 0.18. The dash of lightning mode is divided by 1.5 on top of that.
+  - **Dash looks and sounds:** dash poses in `TGBStandingIdle` (`R6__Dash`, `R6__Dashleft`), new LocalScript `StarterPlayer.StarterPlayerScripts.DashImpactAudio` (sounds, dust, ring), sparks on a target hit by the forward dash (`LightningLimbs`), smoke at impacts (`GroundImpact`).
+  - **Recoil** of a target hit by a punch or a forward dash (`TGBStandingIdle`).
+  - **Remotes added:** `ReplicatedStorage.DashPunchImpact` (server to all clients: target), `ReplicatedStorage.TGBPunchRecoil` (server to all clients: target, attacker). **Character attribute added:** `ForwardImpactAt` (server time of a forward dash hit), written by `DashServer`.
+  - **Workspace:** a Christmas tree, a piano and some loose effect parts and decals. Their two scripts (blinking lights, piano music) were read and are harmless.
+- **Tested in Play mode (one player, no simulated delay, real keys):** a hit on one target (10 damage), three targets (10, 5, 5), a miss, a blocked cast, a cast into the Counter Dummy's stance, a cast in lightning mode (15 damage), a cast cancelled by damage in the wind-up, the target dying and the user dying during the hold. Afterwards no lightning was left and there were no errors. The Storm Field still draws its old lightning. 412 instances with one target, 702 with three; longest frame 29 ms in all tests except one of 63 ms in the run with the deaths and the respawn. Pictures from videos, from behind and from the side.
+- **Not tested:** a second player (as a target or watching), simulated delay, a phone, more than three targets, the lightning of skills 2 and 4 after the change. The friend's other changes listed above were not tested on their own.
+- **Impact:** the look of skill 1's lightning is now set in `ReplicatedStorage.Effects.ShockGrab`, not in `SkillEffects`. Please add a changelog entry for each change, especially for gameplay numbers such as the dash times.
+
 ## 2026-12-25 (place version 147): the forward dash in lightning mode is 50% faster
 - Requested by the owner after version 146.
 - **Now, only while the mode is on:** the forward dash covers the same 35 studs at 1.5 times the speed: at most 0.45 seconds instead of 0.67. Everything in it happens that much sooner, also the earliest moment it can hit: 0.2 seconds after the start instead of 0.3, and 0.27 instead of 0.4 for a target that was close at the start (`Dash.LaunchDelay`). Otherwise the attacker would arrive and stand there invisible, waiting for the hit.

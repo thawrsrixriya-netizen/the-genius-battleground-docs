@@ -115,10 +115,11 @@ Written only by `EscapeCooldown`. The combat HUD shows it (`combat-hud.md`), as 
 
 ## Config (`CombatConfig.Dash`)
 The distances, cooldowns, `ForwardDamage`, `ForwardMissStun`, `CatchSide` and the numbers under `Escape` were chosen or approved by the owner. **Every other value is provisional.**
+`Forward.Duration`, `ForwardHitDelay` and `LaunchDelay` were 0.67, 0.3 and 0.4 until version 147 and were lowered between then and version 175, not by us. Times elsewhere on this page that depend on them were measured before that.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `Forward` | Distance 35, Duration 0.67, TurnRate 1080 | Studs, seconds, degrees per second |
+| `Forward` | Distance 35, Duration 0.4, TurnRate 1080 | Studs, seconds, degrees per second |
 | `Back` | Distance 25, Duration 0.4, TurnRate 1080 | |
 | `Left`, `Right` | Distance 18, Duration 0.3, TurnRate 720 | |
 | `MainCooldown` | 5 | Seconds, shared by forward and back, from the start of the dash |
@@ -129,7 +130,7 @@ The distances, cooldowns, `ForwardDamage`, `ForwardMissStun`, `CatchSide` and th
 | `PoseMaxAge` | 0.15 | Seconds before a report is too old to use |
 | `PoseMaxError` | 20 | Studs a report may differ from what the server sees |
 | `ForwardDamage` | 3 | Damage of the forward punch |
-| `ForwardHitDelay` | 0.3 | Seconds from the start of the dash before it can hit |
+| `ForwardHitDelay` | 0.18 | Seconds from the start of the dash before it can hit |
 | `ForwardHitStun` | 0.6 | Seconds the target is stunned |
 | `ForwardMissStun` | 0.5 | Seconds the attacker is stunned when the forward dash hits nobody |
 | `ForwardHitGrace` | 0.1 | Seconds the server keeps checking after `Duration` |
@@ -140,7 +141,7 @@ The distances, cooldowns, `ForwardDamage`, `ForwardMissStun`, `CatchSide` and th
 | `StopDistance` | 3 | Studs from the target's centre at which the attacker stops |
 | `FaceHoldTime` | 0.1 | Seconds the attacker keeps facing the target after stopping |
 | `CloseDistance` | 12 | Studs between the two centres at the start. Up to this distance the dash does not lock on |
-| `LaunchDelay` | 0.4 | Seconds from the start of the dash to the punch that launches |
+| `LaunchDelay` | 0.24 | Seconds from the start of the dash to the punch that launches |
 | `HitboxSize` | 2, 5, 4 | Width, height and depth in studs |
 | `HitboxDistance` | 2 | Studs from the attacker's centre to the box centre |
 | `Escape.Cooldown` | 30 | Seconds, from the start of the escape dash |

@@ -89,6 +89,7 @@ end
 -- Checks the box in front of the attacker from ForwardHitDelay until it touches someone or the dash is over.
 -- An attacker who touched nobody, or hit a block, is stunned, so the opponent can punish the miss.
 -- speed: how many times faster than normal this dash is.
+local dashImpact=game:GetService("ReplicatedStorage"):WaitForChild("DashPunchImpact") :: RemoteEvent
 local function runForwardPunch(character: Model, state: DashState, dashId: number, startedAt: number, speed: number)
 	local close = getCloseTargets(character)
 
@@ -134,6 +135,9 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 		local dealt = HealthService.ApplyDamage(target, damage)
 		if dealt > 0 then
 			hasHit = true
+			local recoil = game:GetService("ReplicatedStorage"):WaitForChild("TGBPunchRecoil") :: RemoteEvent
+			recoil:FireAllClients(target, character)
+			dashImpact:FireAllClients(target)
 			EscapeCooldown.CountHit(target, character)
 		end
 		if dealt > 0 and origin and not Ragdoll.IsGettingUp(target) then
@@ -145,6 +149,7 @@ local function runForwardPunch(character: Model, state: DashState, dashId: numbe
 		end
 	end
 	if hasHit then
+		character:SetAttribute("ForwardImpactAt", workspace:GetServerTimeNow())
 		LightningMode.CountPunch(character)
 	end
 	-- An attacker who was hit or killed during the dash did not miss: the dash was interrupted

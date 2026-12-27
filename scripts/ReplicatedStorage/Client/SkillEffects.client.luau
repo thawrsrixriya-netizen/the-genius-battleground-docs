@@ -4,6 +4,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local CombatConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatConfig"))
+local ShockLightning = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("ShockLightning"))
+
 local effectRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SkillEffect") :: RemoteEvent
 local trailRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SkillTrail") :: RemoteEvent
 
@@ -76,6 +79,12 @@ effectRemote.OnClientEvent:Connect(function(user: Model?, target: Model?, durati
 	local from = user and user:FindFirstChild("Right Arm") :: BasePart?
 	local to = target and target:FindFirstChild("Torso") :: BasePart?
 	if not target or not from or not to then
+		return
+	end
+	-- The Shock Grab has its own lightning. Only the held target gets more than the time the others fly
+	if ShockLightning.IsFor(user) then
+		local isHeld = duration > CombatConfig.Skills.ShockGrab.OthersFlyTime + 0.01
+		ShockLightning.Start(target, from, to, duration, isHeld)
 		return
 	end
 

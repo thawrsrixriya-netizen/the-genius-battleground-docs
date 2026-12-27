@@ -289,8 +289,16 @@ local function play(effect: Instance?, hit: RaycastResult?)
 	folder.Parent = Workspace
 	local startedAt = os.clock()
 	local particleTime = emitParticles(effect, folder, hit)
-	throwRocks(effect, folder, hit)
-	task.wait(math.max(particleTime - (os.clock() - startedAt), 0))
+	local smoke = (script:WaitForChild("CrackSmoke") :: ParticleEmitter):Clone()
+ local point = Instance.new("Attachment")
+ point.Name = "CrackSmokePoint"
+ point.CFrame = CFrame.new(hit.Position + hit.Normal * 0.65)
+ point.Parent = Workspace.Terrain
+ smoke.Parent = point
+ smoke:Emit(3)
+ game:GetService("Debris"):AddItem(point, smoke.Lifetime.Max + 0.1)
+ throwRocks(effect, folder, hit)
+ task.wait(math.max(particleTime - (os.clock() - startedAt), 0))
 	folder:Destroy()
 end
 
@@ -302,4 +310,68 @@ end)
 local playAt = script:WaitForChild("PlayAt") :: BindableEvent
 playAt.Event:Connect(function(effectName: string, position: Vector3)
 	play(effects:FindFirstChild(effectName), findGround(position + Vector3.yAxis, 4))
+end)
+
+-- Shock Grab: a shallow fractured basin, local visual geometry only.
+local tweenService=game:GetService("TweenService")
+local cfg=require(ReplicatedStorage.Shared.CombatConfig).Skills.ShockGrab
+local skillEvent=ReplicatedStorage.Remotes.SkillEffect :: RemoteEvent
+skillEvent.OnClientEvent:Connect(function(user:Model,target:Model,duration:number)
+ if not user or not target or type(duration)~="number" or math.abs(duration-cfg.PullTime-cfg.HoldTime)>.01 then return end
+ task.wait(cfg.PullTime)
+ local a=user:FindFirstChild("HumanoidRootPart")
+ local b=target:FindFirstChild("HumanoidRootPart")
+ if not a or not a:IsA("BasePart") or not b or not b:IsA("BasePart") or not target:GetAttribute("Grabbed") then return end
+ local mid=a.Position+a.CFrame.LookVector*math.min((b.Position-a.Position).Magnitude,cfg.HoldDistance)*.5
+ local cam=Workspace.CurrentCamera
+ if not cam or (cam.CFrame.Position-mid).Magnitude>MAX_DISTANCE then return end
+ local ground=findGround(mid+Vector3.yAxis*2,12)
+ if not ground then return end
+ local folder=Instance.new("Folder")
+ folder.Name="ShockCrater"
+ folder.Parent=Workspace
+ game:GetService("Debris"):AddItem(folder,cfg.HoldTime+3)
+ local rng=Random.new()
+ local function slab(hit:RaycastResult,size:Vector3,cf:CFrame,delayTime:number)
+  local v=(effects.Slam.Rocks.Block :: BasePart):Clone()
+  v.Anchored=true
+  v.CanCollide=false
+  v.CanQuery=false
+  v.CanTouch=false
+  matchGround(v,hit)
+  v.Size=size
+  v.CFrame=cf-Vector3.yAxis*(size.Y+1.3)
+  v.Parent=folder
+  tweenService:Create(v,TweenInfo.new(.19,Enum.EasingStyle.Back,Enum.EasingDirection.Out,0,false,delayTime),{CFrame=cf}):Play()
+ end
+ local deadline=os.clock()+cfg.HoldTime
+ for band,rad in {7,15,23} do
+  if band>1 then task.wait(.18) end
+  if not target:GetAttribute("Grabbed") then break end
+  local count=rng:NextInteger(3*band+2,3*band+5)
+  local phase=rng:NextNumber(0,math.pi*2)
+  for i=1,count do
+   local angle=phase+(i+rng:NextNumber(-.28,.28))*2*math.pi/count
+   local radial=Vector3.new(math.cos(angle),0,math.sin(angle))
+   local radius=rad+rng:NextNumber(-.75,.75)
+   local hit=findGround(ground.Position+radial*radius+Vector3.yAxis*2,4)
+   if not hit or hit.Normal.Y<.7 then continue end
+   local base=CFrame.fromMatrix(hit.Position,hit.Normal:Cross(radial).Unit,hit.Normal)
+   local size=Vector3.new(rng:NextNumber(1.3,3.8),rng:NextNumber(.55,1.55),rng:NextNumber(1.1,2.75))*(.78+.18*band)
+   slab(hit,size,base*CFrame.new(0,-.08,0)*CFrame.Angles(rng:NextNumber(-.62,-.21),rng:NextNumber(-.36,.36),rng:NextNumber(-.17,.17)),rng:NextNumber(0,.06))
+  end
+ end
+
+ repeat task.wait(.08) until os.clock()>=deadline or not target.Parent or not target:GetAttribute("Grabbed")
+ task.wait(.55)
+ for _,v in folder:GetChildren() do
+  if v:IsA("BasePart") then
+   for _,layer in v:GetChildren() do
+    if layer:IsA("Decal") then tweenService:Create(layer,TweenInfo.new(.45),{Transparency=1}):Play() end
+   end
+   tweenService:Create(v,TweenInfo.new(.55,Enum.EasingStyle.Quad,Enum.EasingDirection.In,0,false,rng:NextNumber(0,.22)),{CFrame=v.CFrame-Vector3.yAxis*3,Transparency=1}):Play()
+  end
+ end
+ task.wait(.85)
+ folder:Destroy()
 end)

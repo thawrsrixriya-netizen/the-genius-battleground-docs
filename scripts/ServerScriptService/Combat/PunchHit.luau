@@ -75,6 +75,7 @@ function PunchHit.Apply(attacker: Model, targets: { Model }, origin: CFrame, ste
 		end
 		local dealt = HealthService.ApplyDamage(target, damage)
 		if dealt > 0 then
+			(game:GetService("ReplicatedStorage"):WaitForChild("TGBPunchRecoil") :: RemoteEvent):FireAllClients(target, attacker)
 			hasHit = true
 			EscapeCooldown.CountHit(target, attacker)
 		end

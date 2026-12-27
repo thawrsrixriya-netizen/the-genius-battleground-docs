@@ -229,14 +229,27 @@ local function draw(aura: Aura, root: BasePart, now: number, parts: { BasePart }
 end
 
 -- After VanishEffect (Last), so that nothing shows for a frame where a hidden character is
+local impacts: {[Model]:number} = {}
+ReplicatedStorage:WaitForChild("DashPunchImpact").OnClientEvent:Connect(function(target: Model)
+ if target and target:IsA("Model") then impacts[target]=os.clock()+0.35 end
+end)
 RunService:BindToRenderStep("LightningLimbs", Enum.RenderPriority.Last.Value + 1, function()
 	local now = os.clock()
 	local camera = Workspace.CurrentCamera
 	local parts: { BasePart } = {}
 	local frames: { CFrame } = {}
 	local seen: { [Model]: boolean } = {}
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
+	local candidates: {[Model]:boolean} = {}
+ for target,deadline in impacts do
+  if not target.Parent or now>deadline+read("FadeTime",0.2) then impacts[target]=nil
+  else candidates[target]=true end
+ end
+ for active in auras do candidates[active]=true end
+ for _, player in Players:GetPlayers() do
+  local model=player.Character
+  if model then candidates[model]=true end
+ end
+ for character in candidates do
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if not character or not root or not root:IsA("BasePart") or not camera then
 			continue
@@ -245,7 +258,7 @@ RunService:BindToRenderStep("LightningLimbs", Enum.RenderPriority.Last.Value + 1
 			continue
 		end
 		local aura = auras[character]
-		if character:GetAttribute("Mode") == "Lightning" then
+		if character:GetAttribute("Mode") == "Lightning" or (impacts[character] or 0)>now then
 			if not aura and auraCount < MAX_CHARACTERS then
 				aura = newAura(character)
 				auras[character] = aura
@@ -254,7 +267,7 @@ RunService:BindToRenderStep("LightningLimbs", Enum.RenderPriority.Last.Value + 1
 				aura.endedAt = nil
 			end
 		elseif aura then
-			aura.endedAt = aura.endedAt or now
+			aura.endedAt = aura.endedAt or impacts[character] or now
 			if now - (aura.endedAt :: number) > read("FadeTime", 0.2) then
 				continue
 			end
