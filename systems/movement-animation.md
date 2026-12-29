@@ -57,7 +57,7 @@ Put its id in the slot in `ReplicatedStorage.Animations.Movement` (R6). No code 
 ## When it gives way
 It fades out in about 0.07 seconds, and the default animation or the attack's own shows:
 - while the character has `Grabbed`, `Stunned`, `Blocking`, `Punching`, `KnockedDown`, `UsingSkill`, `Vanished` or `SkillPose`;
-- during a forward, left or right dash, which has a pose in `TGBStandingIdle`. During a back dash or an escape dash the run pose goes on, with at most 2 step cycles per second (`DASH_RATE` in the script), and no braking steps follow. `DashBlend` makes the changes soft (`dash.md`);
+- during a forward dash. In every other dash the run pose goes on, hidden below the pose of the dash (`dash.md`), with at most 2 step cycles per second (`DASH_RATE` in the script), and no braking steps follow. `DashBlend` makes the changes soft (`dash.md`);
 - while any animation with a priority above `Movement` plays;
 - `Punching` does not count during the swipe of a normal punch: the walk goes on, and the swipe lies on top of it (`visual-effects.md`);
 - when dead, limp, sitting, climbing or swimming, and more than 250 studs from the camera.

@@ -5,12 +5,13 @@
 -- legs and left arm go on walking or standing, only the right arm, the torso and the head change.
 -- The values to change are the attributes in ReplicatedStorage.Effects.Swipe.
 -- The movements of the slam (SlamPose), the uppercut (UppercutPose) and the start of lightning mode (ModePose) lie on top of this one:
--- Restore and Update include them, and the soft start and end of a dash (DashBlend) on top of all.
+-- Restore and Update include them, the pose of a dash (DashPose) below this one, and the soft start and end of a dash (DashBlend) on top of all.
 -- A punch with an AnimationId in ReplicatedStorage.Animations.Punch plays that animation instead.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DashBlend = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("DashBlend"))
+local DashPose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("DashPose"))
 local ModePose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("ModePose"))
 local SlamPose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("SlamPose"))
 local UppercutPose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("UppercutPose"))
@@ -281,10 +282,12 @@ function SwipePose.Restore()
 	for _, swing in swings do
 		restore(swing)
 	end
+	DashPose.Restore()
 end
 
 -- Puts the swipe on the joints as they are now. Call it after writing them, in PreSimulation. Several calls per frame are fine
 function SwipePose.Update()
+	DashPose.Update()
 	local now = os.clock()
 	for character, swing in swings do
 		-- SkillPose writes the same joints, and a limp body has none

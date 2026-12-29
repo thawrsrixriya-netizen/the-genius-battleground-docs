@@ -9,6 +9,21 @@ Entry format:
 
 ---
 
+## 2026-12-29 (place version 186): new dash poses after the owner's clip
+- Requested by the owner after version 183: the dash did not look good; it should look like the dash in their clip instead.
+- **Left and right (from the clip):** the body tips about 45 degrees into the direction of the dash and goes down, the outer leg kicks out almost level, the outer arm swings up and out, the other leg is tucked back, the head stays almost upright. The pose is there after about 0.1 seconds, holds briefly, eases into a slide by the end of the dash, and then rises over 0.5 seconds into standing or 0.3 into walking and running, quick at first and then slower. Left mirrors right.
+- **Forward and back (our interpretation, the clip shows neither):** the same style. Forward: a deep lean ahead with one leg trailing and the right arm drawn back, which punches at the end. Back: a lean backwards with the left leg and arm trailing in front. The pose of the hit is still the one in `TGBStandingIdle`.
+- **Escape dash:** the same poses by direction, without the punch. In lightning mode the forward dash has no punch pose either, because the backhand comes there.
+- **Looks only:** speed, distance, duration, damage, hit timing, stun, cooldowns and remotes are unchanged. Punch, slam and uppercut lie on top of the new pose and do not wait for it.
+- **Our choices, not approved yet:** all angles and times.
+- **Script added:** `ReplicatedStorage.Client.DashPose` (ModuleScript). **Folder added:** `ReplicatedStorage.Effects.DashPose` with `SideLean`, `ForwardLean`, `BackLean`, `RecoverTime`, `MoveRecoverTime`. **Attribute changed:** `InTime` of `ReplicatedStorage.Effects.DashBlend` 0.13 to 0.1. **Config keys and remotes:** none.
+- **Scripts changed:** `ReplicatedStorage.Client.SwipePose` (passes `Restore` and `Update` on to `DashPose`), `ReplicatedStorage.Client.MovementAnimation` (goes on below side dashes too), `StarterPlayer.StarterPlayerScripts.TGBStandingIdle` (see Impact), `ReplicatedStorage.Client.DashBlend` (a comment). The versions before are in `ServerStorage.Backups.Combat_v183`.
+- **Tested in Play mode (one player, no simulated delay, real keys, joint angles logged in every frame, stills of the logged poses compared with the clip):** all four directions from standing or a step, right and back while going on walking, right in a jump, forward missing and hitting the Dummy, a punch during a right dash, the uppercut with a right dash during it (still turns; jump was held by a test script), escape dash back and left, lightning mode left and forward. No errors. After version 185 only the comment in `DashBlend` changed.
+- **Not tested:** the slam during a dash with the new poses, a hit that knocks the player down during a dash, a second player watching, simulated delay, a phone, shift lock, first person, slopes. Nobody has judged the feel in motion yet.
+- **Known, not changed:** when a standing character starts to walk, the body snaps into the walk within one frame (up to about 58 degrees). It is visible just before a dash when the direction key and `Q` are pressed almost together.
+- **Note:** version 184 was not saved by us. No script except the ones above differs from version 183.
+- **Impact:** in `TGBStandingIdle`, which was not made by us, one line changed: `dashClips` has only `Forward` now, so the keyframes `R6__Dashleft` are no longer shown. The forward clip is covered by `DashPose` until the dash hits. To change how a dash looks, edit `DashPose`, not those keyframes.
+
 ## 2026-12-29 (place version 183): smoother dash motion
 - Requested by the owner: keep the dash animation about the same, but make it smoother.
 - **What was wrong:** the pose changed at once at the start and the end of a dash (a joint turned 35 to 60 degrees within one frame), it began about 0.07 seconds after the key, and in a back dash the default run animation played at up to 4 times its speed, so the legs flickered.

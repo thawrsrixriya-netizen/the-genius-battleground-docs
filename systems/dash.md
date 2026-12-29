@@ -85,8 +85,19 @@ The poses are moved by client scripts, on every client and for every player. Onl
 
 | Dash | Pose comes from |
 |---|---|
-| Forward, left, right | Keyframes in `StarterPlayer.StarterPlayerScripts.TGBStandingIdle` |
-| Back, escape dash | The run pose of `MovementAnimation` (`movement-animation.md`) |
+| Left, right, back, forward | `ReplicatedStorage.Client.DashPose` |
+| Escape dash | The same by direction of movement, forward without the punch |
+| Forward dash that hits | `StarterPlayer.StarterPlayerScripts.TGBStandingIdle`, from the hit on |
+
+**DashPose:** the body tips into the direction of the dash, the leg and arm on the other side trail behind, and it rises slowly out of that. Each direction has a first and a last pose, tables of angles at the top of the script; left mirrors right. The lower foot is kept on the ground. The pose lies on top of standing, walking and jumping and below punches, slam and uppercut. It ends early with `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill` or `SkillPose`. The left and right poses follow a clip of the owner; forward and back are our interpretation of its style.
+
+Attributes of `ReplicatedStorage.Effects.DashPose`, all provisional:
+
+| Attribute | Value | Meaning |
+|---|---|---|
+| `SideLean`, `ForwardLean`, `BackLean` | 45, 45, 36 | Degrees the body leans in the first pose |
+| `RecoverTime` | 0.5 | Seconds from the end of the dash until the pose is gone, standing |
+| `MoveRecoverTime` | 0.3 | The same while the character moves on |
 
 `ReplicatedStorage.Client.DashBlend` makes the changes between poses soft: when a dash starts, ends or hits, the body goes on from the pose on screen and the difference dies away. It lies on top of all other scripted poses; `SwipePose.Restore` and `SwipePose.Update` call it.
 
@@ -94,10 +105,10 @@ Attributes of `ReplicatedStorage.Effects.DashBlend`, in seconds, all provisional
 
 | Attribute | Value | Meaning |
 |---|---|---|
-| `InTime` | 0.13 | Time into the pose of a dash. Larger: softer, but the pose shows later |
+| `InTime` | 0.1 | Time into the pose of a dash. Larger: softer, but the pose shows later |
 | `OutTime` | 0.26 | Time out of it, into standing, walking or running |
 | `ImpactTime` | 0.08 | Time into the pose of the forward punch when it hits |
-| `KeySmoothing` | 0.025 | How far the corners between keyframes are rounded off. Read when Play starts |
+| `KeySmoothing` | 0.025 | How far the corners between the keyframes in `TGBStandingIdle` are rounded off. Read when Play starts |
 
 Rocks pop up along the path and wind trails behind the character, in normal and escape dashes. See `visual-effects.md`.
 
@@ -110,6 +121,7 @@ Rocks pop up along the path and wind trails behind the character, in normal and 
 | Path | Type | Role |
 |---|---|---|
 | `ReplicatedStorage.Client.DashInput` | Script (RunContext Client) | Input, movement, animations, touch button |
+| `ReplicatedStorage.Client.DashPose` | ModuleScript | The poses, looks only |
 | `ReplicatedStorage.Client.DashBlend` | ModuleScript | Soft start and end of the poses, looks only: `DashBlend.GetDirection`, `DashBlend.Start`, `Restore`, `Update` |
 | `ReplicatedStorage.Client.DashEffect` | Script (RunContext Client) | Rocks and wind, looks only. See `visual-effects.md` |
 | `ServerScriptService.Combat.DashServer` | Script | Cooldowns, `Dashing`, forward punch |

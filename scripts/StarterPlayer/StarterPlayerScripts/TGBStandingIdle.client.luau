@@ -53,7 +53,8 @@ end
 local forwardDash=decode("R6__Dash")
 local forwardTime=(#forwardDash-1)/24
 forwardDash=round(forwardDash,forwardTime)
-local dashClips={Forward=forwardDash,Left=leftDash,Right=rightDash}
+-- Left and right: Client.DashPose. It also covers the forward clip here until the dash hits
+local dashClips={Forward=forwardDash}
 local durations={[forwardDash]=forwardTime,[leftDash]=dashConfig.Left.Duration,[rightDash]=dashConfig.Right.Duration}
 local volt=decode("R6_skill2_Rig")
 local windUp=require(game.ReplicatedStorage.Shared.CombatConfig).Skills.VoltRush.WindUp

@@ -1,7 +1,7 @@
 --!strict
 -- Takes the jerks out of the dash motion. When a dash starts, ends or hits, the pose below changes at once; this keeps the body
 -- where it was on screen and lets the difference die away softly, going on with the speed each joint had. Looks only, on every client.
--- It does not make poses: those come from TGBStandingIdle (forward, left, right) and MovementAnimation (back, escape dash).
+-- It does not make poses: those come from DashPose, and from TGBStandingIdle when a forward dash hits.
 -- SwipePose passes Restore and Update on, so this lies on top of everything else that writes the joints of a player.
 -- Only Motor6D.Transform changes: the root part, and with it movement, hitboxes and damage, does not notice any of this.
 -- The values to change are the attributes in ReplicatedStorage.Effects.DashBlend.

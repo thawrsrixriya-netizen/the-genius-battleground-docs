@@ -2,7 +2,7 @@
 -- Walking, running, stopping, jumping and landing of every player, moved joint by joint on each client. Looks only.
 -- The shapes are in MovementPose; the values to change are the attributes in ReplicatedStorage.Effects.Movement.
 -- It gives way to attacks, skills, dashes, stuns and every animation above the priority Movement.
--- Only the back dash and the escape dash, which have no pose of their own, go on running here.
+-- In every dash but the forward dash it goes on running, hidden below DashPose, so that it is there when that pose fades out.
 -- A move with an AnimationId in ReplicatedStorage.Animations.Movement plays that animation instead.
 
 local Players = game:GetService("Players")
@@ -20,7 +20,7 @@ local localPlayer = Players.LocalPlayer :: Player
 local MIN_SPEED = 0.6 -- studs per second; slower counts as standing
 local RUN_FROM = 20 -- studs per second from which the slot Run counts instead of Walk
 local MAX_RATE = 3 -- cycles per second, for speeds far above running
-local DASH_RATE = 2 -- the same during a back or escape dash, which is so fast that the legs would only flicker
+local DASH_RATE = 2 -- the same during a dash, which is so fast that the legs would only flicker
 local VIEW_DISTANCE = 250 -- studs from the camera; farther characters keep the default animation
 local GROUND_REACH = 3.9 -- studs below the root in which there is ground. It is 3 on flat ground
 local JUMP_SPEED = 20 -- studs per second upwards that counts as a jump at once
@@ -209,9 +209,9 @@ local function bind(character: Model): State?
 	}
 end
 
--- TGBStandingIdle has poses for these dashes
+-- TGBStandingIdle has the pose of the impact and of the way back to standing
 local function hasDashPose(dash: string?): boolean
-	return dash == "Forward" or dash == "Left" or dash == "Right"
+	return dash == "Forward"
 end
 
 local function isBusy(state: State): boolean
