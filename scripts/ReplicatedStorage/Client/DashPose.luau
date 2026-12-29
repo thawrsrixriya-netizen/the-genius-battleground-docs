@@ -36,17 +36,18 @@ type Clip = {
 	leanIndex: number,
 }
 
+-- The legs stay close together: both trail behind the body, which does most of the tipping
 local RIGHT: Clip = {
-	first = { -8, -16, -45, 0, -4, -14, 22, 0, -106, 0, 28, 8, 18, 0, -84, 0, -54, -22 },
-	last = { -4, -10, -17, 0, 0, -5, 12, 0, -52, 0, 12, 16, 10, 0, -40, 0, -32, -10 },
+	first = { -8, -16, -45, 0, -4, -14, 22, 0, -106, 0, 28, 8, 8, 0, -60, 0, -18, -50 },
+	last = { -4, -10, -17, 0, 0, -5, 12, 0, -52, 0, 12, 16, 4, 0, -26, 0, -14, -21 },
 	from = 0.5,
 	to = 1.05,
 	lean = "SideLean",
 	leanIndex = 3,
 }
 local BACK: Clip = {
-	first = { 12, 36, 0, 0, 6, 0, 0, 78, -28, 0, -12, 14, 0, 74, -6, 0, -8, 4 },
-	last = { 6, 14, 0, 0, 2, 0, 0, 38, -18, 0, -8, 12, 0, 38, -4, 0, -14, 4 },
+	first = { 12, 36, 0, 0, 6, 0, 0, 78, -28, 0, -12, 14, 0, 56, -4, 0, 36, 2 },
+	last = { 6, 14, 0, 0, 2, 0, 0, 38, -18, 0, -8, 12, 0, 28, -3, 0, 8, 2 },
 	from = 0.5,
 	to = 1.05,
 	lean = "BackLean",
@@ -54,8 +55,8 @@ local BACK: Clip = {
 }
 -- The right arm is drawn back at first and punches at the end
 local FORWARD: Clip = {
-	first = { -20, -45, 0, 0, -8, 0, 0, 42, -14, 0, -78, 24, 0, -80, -5, 0, 34, 4 },
-	last = { 24, -30, 0, 0, -4, 0, 0, -46, -20, 0, 90, 0, 0, -56, -5, 0, 42, 4 },
+	first = { -20, -45, 0, 0, -8, 0, 0, 42, -14, 0, -78, 24, 0, -62, -3, 0, -40, 2 },
+	last = { 24, -30, 0, 0, -4, 0, 0, -46, -20, 0, 90, 0, 0, -32, -3, 0, 4, 2 },
 	from = 0.5,
 	to = 0.8,
 	lean = "ForwardLean",
@@ -64,7 +65,7 @@ local FORWARD: Clip = {
 -- Without the punch: for the escape dash, and in lightning mode, where the backhand comes instead
 local FORWARD_PLAIN: Clip = {
 	first = FORWARD.first,
-	last = { -6, -18, 0, 0, -2, 0, 0, 20, -14, 0, -36, 18, 0, -42, -4, 0, 24, 4 },
+	last = { -6, -18, 0, 0, -2, 0, 0, 20, -14, 0, -36, 18, 0, -30, -3, 0, -6, 2 },
 	from = 0.5,
 	to = 1.05,
 	lean = "ForwardLean",

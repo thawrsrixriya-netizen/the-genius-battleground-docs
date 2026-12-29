@@ -9,6 +9,18 @@ Entry format:
 
 ---
 
+## 2026-12-29 (place version 189): legs together in the dash, soft start of walking
+- Requested by the owner after version 186: the legs were spread too far apart in the dash and should be close together as in the clip, and the start of walking from standing should be soft.
+- **Dash:** both legs now trail behind the body, close together, through the whole dash. The gap between the legs in the first pose is about 10 degrees to the side for left and right (62 before) and about 20 for forward and back (114 and 82 before). The lean of the body, the arms and all times are the same. The pose of a forward dash that hits comes from `TGBStandingIdle` and still has its legs apart.
+- **Start of walking:** the body went from standing into the walk within one frame (up to about 58 degrees). It now glides over; the largest step in the tests was 26 degrees per frame, the same size as the steps of the run itself.
+- **Looks only:** speed, distance, damage, hit timing, stun, cooldowns and remotes are unchanged.
+- **Our choices, not approved yet:** the exact leg angles and `WalkTime`.
+- **Scripts changed:** `ReplicatedStorage.Client.DashPose` (leg angles), `StarterPlayer.StarterPlayerScripts.TGBStandingIdle` (see Impact). The versions before are in `ServerStorage.Backups.Combat_v186`. **Attribute added:** `WalkTime` 0.16 on `ReplicatedStorage.Effects.DashBlend`. **Config keys and remotes:** none.
+- **Tested in Play mode (one player, no simulated delay, real keys, joint angles logged in every frame, stills of the poses next to the clip):** starting to walk and to run, all four dashes from the first step, a left dash while running and running on. No errors.
+- **Not tested:** the slam during a dash, the escape dash and lightning mode with the new leg angles, a second player watching, simulated delay, a phone, shift lock, first person. Judged from numbers and stills, not in motion.
+- **Note:** versions 187 and 188 were not saved by us. No script except the two above differs from version 186.
+- **Impact:** `TGBStandingIdle`, which was not made by us, got three small changes: it notes when the standing pose ends because the character starts to walk (`s.walks`) and then calls `DashBlend.Start(c,"WalkTime")`. Reload it before editing it further.
+
 ## 2026-12-29 (place version 186): new dash poses after the owner's clip
 - Requested by the owner after version 183: the dash did not look good; it should look like the dash in their clip instead.
 - **Left and right (from the clip):** the body tips about 45 degrees into the direction of the dash and goes down, the outer leg kicks out almost level, the outer arm swings up and out, the other leg is tucked back, the head stays almost upright. The pose is there after about 0.1 seconds, holds briefly, eases into a slide by the end of the dash, and then rises over 0.5 seconds into standing or 0.3 into walking and running, quick at first and then slower. Left mirrors right.

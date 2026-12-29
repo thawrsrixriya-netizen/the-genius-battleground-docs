@@ -89,7 +89,7 @@ The poses are moved by client scripts, on every client and for every player. Onl
 | Escape dash | The same by direction of movement, forward without the punch |
 | Forward dash that hits | `StarterPlayer.StarterPlayerScripts.TGBStandingIdle`, from the hit on |
 
-**DashPose:** the body tips into the direction of the dash, the leg and arm on the other side trail behind, and it rises slowly out of that. Each direction has a first and a last pose, tables of angles at the top of the script; left mirrors right. The lower foot is kept on the ground. The pose lies on top of standing, walking and jumping and below punches, slam and uppercut. It ends early with `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill` or `SkillPose`. The left and right poses follow a clip of the owner; forward and back are our interpretation of its style.
+**DashPose:** the body tips into the direction of the dash, both legs trail behind close together, the arm on the other side swings out, and it rises slowly out of that. Each direction has a first and a last pose, tables of angles at the top of the script; left mirrors right. The lower foot is kept on the ground. The pose lies on top of standing, walking and jumping and below punches, slam and uppercut. It ends early with `KnockedDown`, `Grabbed`, `Blocking`, `UsingSkill` or `SkillPose`. The left and right poses follow a clip of the owner; forward and back are our interpretation of its style.
 
 Attributes of `ReplicatedStorage.Effects.DashPose`, all provisional:
 
@@ -108,6 +108,7 @@ Attributes of `ReplicatedStorage.Effects.DashBlend`, in seconds, all provisional
 | `InTime` | 0.1 | Time into the pose of a dash. Larger: softer, but the pose shows later |
 | `OutTime` | 0.26 | Time out of it, into standing, walking or running |
 | `ImpactTime` | 0.08 | Time into the pose of the forward punch when it hits |
+| `WalkTime` | 0.16 | Not a dash: time from standing into the first step of walking or running |
 | `KeySmoothing` | 0.025 | How far the corners between the keyframes in `TGBStandingIdle` are rounded off. Read when Play starts |
 
 Rocks pop up along the path and wind trails behind the character, in normal and escape dashes. See `visual-effects.md`.

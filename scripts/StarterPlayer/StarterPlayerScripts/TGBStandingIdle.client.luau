@@ -126,7 +126,7 @@ local function locomotion(s)
  end
  if speed>(s.clip==running and .25 or .6) then
   -- Client.MovementAnimation moves the character. Attribute OldRun on this script: use the old run here instead
-  if not script:GetAttribute("OldRun") then return false end
+  if not script:GetAttribute("OldRun") then s.walks=true return false end
   return running,math.clamp(speed/16,.55,1.55) * 0.75
  end
  return standing,1
@@ -198,6 +198,7 @@ Run.PreSimulation:Connect(function(dt)
   if not c or not c.Parent then cache[p]=nil continue end
   if not s or s.c~=c or not s.root.Parent or not s.h.Parent then s=bind(c) cache[p]=s end
   if not s then continue end
+  s.walks=nil
   local frames,rate=locomotion(s)
   local direction=DashBlend.GetDirection(c)
   if dashClips[direction] and s.h.Health>0 and not c:GetAttribute("Stunned") and not c:GetAttribute("KnockedDown") then
@@ -249,7 +250,8 @@ Run.PreSimulation:Connect(function(dt)
   s.sinceDash=if direction then 0 else (s.sinceDash or 1)+dt
   if not frames then
    -- Walking or jumping off out of a dash, out of the way back to standing or after the stun of a miss
-   if s.last and s.sinceDash<1.5 then DashBlend.Start(c,"OutTime") end
+   if s.last and s.sinceDash<1.5 then DashBlend.Start(c,"OutTime")
+   elseif s.last and s.walks then DashBlend.Start(c,"WalkTime") end -- the first step out of standing
    s.clip=nil s.last=nil continue
   end
   if s.clip~=frames then

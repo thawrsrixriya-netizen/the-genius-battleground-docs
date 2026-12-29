@@ -12,7 +12,7 @@ Nothing is uploaded: a client script moves the joints, so there is no animation 
 | Stopping | Front foot planted, body tipped back, then upright. 0.6 seconds from a run, shorter from a walk. The character itself still stops at once, so there are no slowing steps as in the clip |
 | Sideways and backwards (shift lock) | Legs swing along the movement, hips turn towards it, head mostly keeps looking ahead |
 | Jump | Split legs with one arm up, legs swap on the way down, crouch on landing. Smaller from standing still |
-| Standing | Not from here: `StarterPlayer.StarterPlayerScripts.TGBStandingIdle`, as before |
+| Standing | Not from here: `StarterPlayer.StarterPlayerScripts.TGBStandingIdle`, as before. The way from standing into the first step is made soft by `DashBlend` (`WalkTime`, see `dash.md`) |
 
 ## Changing the look in Studio (no code)
 Attributes in `ReplicatedStorage.Effects.Movement`. During Play they can be changed on the client and show at once, but such changes are lost when Play stops. All values are provisional.
