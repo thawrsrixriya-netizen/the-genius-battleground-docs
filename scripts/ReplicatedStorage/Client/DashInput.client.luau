@@ -229,6 +229,7 @@ local function move(
 
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "DashAttachment"
+	attachment:SetAttribute("Direction", if isEscape then "Escape" else direction) -- for DashBlend
 	attachment.Parent = root
 
 	-- Horizontal plane only, so gravity and slopes still work

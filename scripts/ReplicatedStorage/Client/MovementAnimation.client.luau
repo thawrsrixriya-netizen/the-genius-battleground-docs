@@ -2,6 +2,7 @@
 -- Walking, running, stopping, jumping and landing of every player, moved joint by joint on each client. Looks only.
 -- The shapes are in MovementPose; the values to change are the attributes in ReplicatedStorage.Effects.Movement.
 -- It gives way to attacks, skills, dashes, stuns and every animation above the priority Movement.
+-- Only the back dash and the escape dash, which have no pose of their own, go on running here.
 -- A move with an AnimationId in ReplicatedStorage.Animations.Movement plays that animation instead.
 
 local Players = game:GetService("Players")
@@ -9,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local DashBlend = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("DashBlend"))
 local MovementPose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("MovementPose"))
 local SwipePose = require(ReplicatedStorage:WaitForChild("Client"):WaitForChild("SwipePose"))
 local settings = ReplicatedStorage:WaitForChild("Effects"):WaitForChild("Movement")
@@ -18,12 +20,13 @@ local localPlayer = Players.LocalPlayer :: Player
 local MIN_SPEED = 0.6 -- studs per second; slower counts as standing
 local RUN_FROM = 20 -- studs per second from which the slot Run counts instead of Walk
 local MAX_RATE = 3 -- cycles per second, for speeds far above running
+local DASH_RATE = 2 -- the same during a back or escape dash, which is so fast that the legs would only flicker
 local VIEW_DISTANCE = 250 -- studs from the camera; farther characters keep the default animation
 local GROUND_REACH = 3.9 -- studs below the root in which there is ground. It is 3 on flat ground
 local JUMP_SPEED = 20 -- studs per second upwards that counts as a jump at once
 
 -- The character is busy with something that has, or will get, its own animation
-local BUSY = { "Grabbed", "Stunned", "Blocking", "Punching", "Dashing", "KnockedDown", "UsingSkill", "Vanished", "SkillPose" }
+local BUSY = { "Grabbed", "Stunned", "Blocking", "Punching", "KnockedDown", "UsingSkill", "Vanished", "SkillPose" }
 local JOINTS = { "RootJoint", "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" }
 local STANDING: MovementPose.Pose = { 0, 0, 0, 2, 0, 0, 0, 0, 4, 4, 0 }
 local FLOATING: MovementPose.Pose = { 4, 0, 0, 2, 8, -12, -12, 14, 18, 18, 0 }
@@ -67,6 +70,7 @@ type State = {
 	landStrength: number,
 	slotTrack: AnimationTrack?,
 	slotMove: Move?,
+	dash: string?, -- the dash in the last frame, see DashBlend.GetDirection
 }
 
 local states: { [Player]: State } = {}
@@ -201,7 +205,13 @@ local function bind(character: Model): State?
 		landStrength = 0,
 		slotTrack = nil,
 		slotMove = nil,
+		dash = nil,
 	}
+end
+
+-- TGBStandingIdle has poses for these dashes
+local function hasDashPose(dash: string?): boolean
+	return dash == "Forward" or dash == "Left" or dash == "Right"
 end
 
 local function isBusy(state: State): boolean
@@ -216,8 +226,7 @@ local function isBusy(state: State): boolean
 			return true
 		end
 	end
-	-- Exists on the own client from the first moment of a dash, before the server's answer
-	if state.root:FindFirstChild("DashAttachment") then
+	if hasDashPose(DashBlend.GetDirection(character)) then
 		return true
 	end
 	local humanoidState = humanoid:GetState()
@@ -295,7 +304,7 @@ local function cycle(state: State, speed: number, dt: number)
 	local from, to = gaits[index], gaits[index + 1]
 	local alpha = math.clamp((state.speed - from.speed) / math.max(to.speed - from.speed, 0.01), 0, 1)
 	local stride = from.stride + (to.stride - from.stride) * alpha
-	state.phase = (state.phase + math.min(speed / stride, MAX_RATE) * dt) % 1
+	state.phase = (state.phase + math.min(speed / stride, if state.dash then DASH_RATE else MAX_RATE) * dt) % 1
 
 	MovementPose.Sample(from, state.phase, state.pose)
 	if alpha > 0 then
@@ -448,6 +457,7 @@ local function update(player: Player, state: State, cameraPosition: Vector3, dt:
 		state.stopTime, state.landTime = nil, nil
 		state.air, state.fallSpeed, state.offGround = 0, 0, 0
 		state.backwards = 0
+		state.dash = DashBlend.GetDirection(state.character)
 		if player == localPlayer then
 			playSlot(state, nil, true)
 		end
@@ -463,6 +473,20 @@ local function update(player: Player, state: State, cameraPosition: Vector3, dt:
 	local isAirborne = not hasGround and (state.offGround > 0.06 or velocity.Y > JUMP_SPEED)
 
 	trackMovement(state, speed, velocity, dt)
+	local dash = DashBlend.GetDirection(state.character)
+	local isEnd = state.dash ~= nil and dash == nil
+	if dash then
+		state.recent = 0 -- no braking steps after a dash
+		state.speed = shapes.gaits[#shapes.gaits].speed -- the fastest run at once, for the same reason as below
+	end
+	if dash == "Back" then
+		-- In the pose at once instead of turning over slowly. DashBlend makes the way in and out soft
+		state.angle, state.backwards, state.isBackwards = math.pi, 1, true
+		if state.dash ~= dash then
+			state.weight, state.isFadingIn = 1, false
+		end
+	end
+	state.dash = dash
 
 	if state.stopTime then
 		if speed > 5 or isAirborne then
@@ -518,8 +542,11 @@ local function update(player: Player, state: State, cameraPosition: Vector3, dt:
 	if state.weight >= 1 then
 		state.isFadingIn = false
 	end
-	-- SkillPose writes the same joints, and a limp body has none
-	if state.character:GetAttribute("SkillPose") or not state.joints[3].motor.Enabled then
+	if isEnd and shown == 0 then
+		state.weight = 0 -- DashBlend does the way over to the standing pose
+	end
+	-- SkillPose writes the same joints, a limp body has none, and DashBlend does the way over to the pose of a dash
+	if state.character:GetAttribute("SkillPose") or hasDashPose(dash) or not state.joints[3].motor.Enabled then
 		state.weight = 0
 	end
 	if state.weight > 0 then

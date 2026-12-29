@@ -4,7 +4,7 @@
 A quick burst of movement in four directions. The forward dash goes the farthest and punches the first target in front of it.
 Side dashes and normal punches together are used to get around an opponent.
 Pressed while lying knocked down, it is an **escape dash** instead: see below.
-There are no animations yet.
+There are no uploaded animations yet; client scripts move the joints (see "Looks").
 
 ## Controls
 | Input | Dash |
@@ -81,6 +81,24 @@ It works the same after a slam or an uppercut (`punch-chain.md`), which have a l
 - **Known limit:** nothing stops a forward escape dash at a character in the way. In a test it went through the Counter Dummy.
 
 ## Looks
+The poses are moved by client scripts, on every client and for every player. Only `Motor6D.Transform` changes, so movement, hitboxes and damage do not notice it.
+
+| Dash | Pose comes from |
+|---|---|
+| Forward, left, right | Keyframes in `StarterPlayer.StarterPlayerScripts.TGBStandingIdle` |
+| Back, escape dash | The run pose of `MovementAnimation` (`movement-animation.md`) |
+
+`ReplicatedStorage.Client.DashBlend` makes the changes between poses soft: when a dash starts, ends or hits, the body goes on from the pose on screen and the difference dies away. It lies on top of all other scripted poses; `SwipePose.Restore` and `SwipePose.Update` call it.
+
+Attributes of `ReplicatedStorage.Effects.DashBlend`, in seconds, all provisional:
+
+| Attribute | Value | Meaning |
+|---|---|---|
+| `InTime` | 0.13 | Time into the pose of a dash. Larger: softer, but the pose shows later |
+| `OutTime` | 0.26 | Time out of it, into standing, walking or running |
+| `ImpactTime` | 0.08 | Time into the pose of the forward punch when it hits |
+| `KeySmoothing` | 0.025 | How far the corners between keyframes are rounded off. Read when Play starts |
+
 Rocks pop up along the path and wind trails behind the character, in normal and escape dashes. See `visual-effects.md`.
 
 ## Two techniques the dash is built for
@@ -92,6 +110,7 @@ Rocks pop up along the path and wind trails behind the character, in normal and 
 | Path | Type | Role |
 |---|---|---|
 | `ReplicatedStorage.Client.DashInput` | Script (RunContext Client) | Input, movement, animations, touch button |
+| `ReplicatedStorage.Client.DashBlend` | ModuleScript | Soft start and end of the poses, looks only: `DashBlend.GetDirection`, `DashBlend.Start`, `Restore`, `Update` |
 | `ReplicatedStorage.Client.DashEffect` | Script (RunContext Client) | Rocks and wind, looks only. See `visual-effects.md` |
 | `ServerScriptService.Combat.DashServer` | Script | Cooldowns, `Dashing`, forward punch |
 | `ServerScriptService.Combat.EscapeCooldown` | ModuleScript | Cooldown of the escape dash: `EscapeCooldown.TryStart`, `EscapeCooldown.CountHit` |
@@ -107,6 +126,8 @@ Rocks pop up along the path and wind trails behind the character, in normal and 
 | `StarterGui.CombatGui.DashButton` | TextButton | Touch button |
 
 **Attribute** `Dashing` on a character Model: the direction string while dashing, `"Escape"` during an escape dash, otherwise not set. Written only by `DashServer`.
+
+**Attribute** `Direction` on `HumanoidRootPart.DashAttachment`, own client only: the direction, or `"Escape"`, while `DashInput` moves the character. Read by `DashBlend`.
 
 **Attribute** `DashVisible` on the Player, own client only: true while a normal or escape dash moves the character, but not in a forward dash of lightning mode. Written by `DashInput`, read by `DashEffect`.
 
@@ -161,7 +182,8 @@ The distances, cooldowns, `ForwardDamage`, `ForwardMissStun`, `CatchSide` and th
 ## Using it from other scripts
 - **Every new attack and skill** must call `EscapeCooldown.CountHit(target, attacker)` once for each target that lost health
   (`HealthService.ApplyDamage` returned more than 0). Both are character Models; dummies are ignored. Punches and the forward dash already do.
-- Read `character:GetAttribute("Dashing")` to know if and where a character is dashing.
+- Read `character:GetAttribute("Dashing")` to know if and where a character is dashing. For looks, use `DashBlend.GetDirection(character)` on the client: for the own character it does not wait for the server.
+- When a script switches the pose of a character abruptly, for example just after a dash, calling `DashBlend.Start(character, "OutTime")` in the same frame makes the switch soft. The second argument is the name of one of the time attributes.
 - For an attack whose box should move with the attacker, use `Hitbox.Follow(attacker, offset, size, endsAt, getRoot, accept?)`. It returns
   the targets at the first contact and the attacker's CFrame at that moment. It waits until contact or `endsAt` (an `os.clock()` time).
   `getRoot(attacker)` returns the root, or `nil` to cancel the attack. The box is drawn automatically.

@@ -1,6 +1,7 @@
 local Players=game:GetService("Players")
 local Run=game:GetService("RunService")
 local SwipePose=require(game:GetService("ReplicatedStorage"):WaitForChild("Client"):WaitForChild("SwipePose"))
+local DashBlend=require(game:GetService("ReplicatedStorage"):WaitForChild("Client"):WaitForChild("DashBlend"))
 local function decode(name)
 local frames=game:GetService("HttpService"):JSONDecode(script:WaitForChild(name).Value)
 for _,row in frames do
@@ -11,7 +12,34 @@ for _,row in frames do
 end
 return frames
 end
-local leftDash=decode("R6__Dashleft")
+-- Rounds off the corners at the keyframes. The first and the last pose stay as they are. duration: seconds of the clip
+local STEPS=4 -- frames made out of each keyframe
+local function round(frames,duration)
+ local fine={}
+ for i=1,#frames-1 do
+  for k=0,STEPS-1 do
+   local row={}
+   for j=1,6 do row[j]=frames[i][j]:Lerp(frames[i+1][j],k/STEPS) end
+   table.insert(fine,row)
+  end
+ end
+ table.insert(fine,frames[#frames])
+ local spread=(game.ReplicatedStorage:WaitForChild("Effects"):WaitForChild("DashBlend"):GetAttribute("KeySmoothing") or .025)*(#fine-1)/duration
+ -- Each pass mixes a frame with its neighbours; n passes spread it over the root of n/2 frames
+ for _=1,math.min(math.round(2*spread*spread),60) do
+  local new={fine[1]}
+  for i=2,#fine-1 do
+   local row={}
+   for j=1,6 do row[j]=fine[i][j]:Lerp(fine[i-1][j]:Lerp(fine[i+1][j],.5),.5) end
+   new[i]=row
+  end
+  new[#fine]=fine[#fine]
+  fine=new
+ end
+ return fine
+end
+local dashConfig=require(game.ReplicatedStorage.Shared.CombatConfig).Dash
+local leftDash=round(decode("R6__Dashleft"),dashConfig.Left.Duration)
 -- Reflect in torso-local X before converting to Motor6D axes.
 local rightDash={}
 for i,row in leftDash do
@@ -23,16 +51,19 @@ for i,row in leftDash do
  rightDash[i]=mirrored
 end
 local forwardDash=decode("R6__Dash")
+local forwardTime=(#forwardDash-1)/24
+forwardDash=round(forwardDash,forwardTime)
 local dashClips={Forward=forwardDash,Left=leftDash,Right=rightDash}
-local dashConfig=require(game.ReplicatedStorage.Shared.CombatConfig).Dash
-local durations={[forwardDash]=(#forwardDash-1)/24,[leftDash]=dashConfig.Left.Duration,[rightDash]=dashConfig.Right.Duration}
+local durations={[forwardDash]=forwardTime,[leftDash]=dashConfig.Left.Duration,[rightDash]=dashConfig.Right.Duration}
+local volt=decode("R6_skill2_Rig")
+local windUp=require(game.ReplicatedStorage.Shared.CombatConfig).Skills.VoltRush.WindUp
 local shock=decode("PairAttacker")
 local victim=decode("PairVictim")
 local standing=decode("R6_Dummy_Rig")
 local running=decode("Run3") -- the name in the game is longer; shortened here
 local names={"Torso","Head","Left Arm","Right Arm","Left Leg","Right Leg"}
 local cache={}
-local flags={"Grabbed","Stunned","Blocking","Punching","Dashing","KnockedDown","GettingUp","UsingSkill","Vanished","Uppercut"}
+local flags={"Grabbed","Stunned","Blocking","Punching","KnockedDown","GettingUp","UsingSkill","Vanished","Uppercut"}
 local function bind(c)
  local h=c:FindFirstChildOfClass("Humanoid")
  local root=c:FindFirstChild("HumanoidRootPart")
@@ -81,8 +112,9 @@ local function locomotion(s)
  local speed=math.sqrt(v.X*v.X+v.Z*v.Z)
  -- The swipe of a punch lies on top of this pose, so it stays
  local swiping=SwipePose.IsActive(s.c)
+ if DashBlend.GetDirection(s.c) then return false end
  for _,key in flags do
-  if (s.c:GetAttribute(key) or h:GetAttribute(key)) and not (swiping and key=="Punching") then return false end
+  if (s.c:GetAttribute(key) or h:GetAttribute(key)) and not (swiping and key=="Punching") and not (key=="GettingUp" and (s.sinceDash or 9)<1.5) then return false end
  end
  local animator=h:FindFirstChildOfClass("Animator")
  if animator then
@@ -166,7 +198,7 @@ Run.PreSimulation:Connect(function(dt)
   if not s or s.c~=c or not s.root.Parent or not s.h.Parent then s=bind(c) cache[p]=s end
   if not s then continue end
   local frames,rate=locomotion(s)
-  local direction=c:GetAttribute("Dashing")
+  local direction=DashBlend.GetDirection(c)
   if dashClips[direction] and s.h.Health>0 and not c:GetAttribute("Stunned") and not c:GetAttribute("KnockedDown") then
    frames,rate=dashClips[direction],1
   end
@@ -189,7 +221,7 @@ Run.PreSimulation:Connect(function(dt)
    s.finishedForward=true
   end
   if not impact and ((s.finishedForward and direction=="Forward") or
-     (not frames and not direction and (s.clip==forwardDash or (s.fade==.55 and s.from)))) and
+     (not frames and not direction and (s.clip==forwardDash or (s.fade==.55 and (s.from or (s.age<1.2 and c:GetAttribute("Stunned"))))))) and
      s.h.Health>0 and not c:GetAttribute("KnockedDown") and not c:GetAttribute("Grabbed") and
      not c:GetAttribute("Punching") and not c:GetAttribute("UsingSkill") and not c:GetAttribute("Blocking") and
      s.h.FloorMaterial~=Enum.Material.Air then
@@ -208,10 +240,22 @@ Run.PreSimulation:Connect(function(dt)
    if grabbing then s.grabTime=math.min(s.grabTime,2.6) end
    if s.grabTime<=(#shock-1)/24 then frames,rate=shock,1 else s.grabTime=nil end
   end
+  if impact~=(s.lockImpact or false) then DashBlend.Start(c,if impact then "ImpactTime" else "OutTime") end
+  if skill=="VoltRush" and not direction and not impact and s.h.Health>0 and not c:GetAttribute("Stunned") and not c:GetAttribute("KnockedDown") and not c:GetAttribute("Grabbed") then
+   frames,rate=volt,1
+  end
   s.lockImpact=impact
-  if not frames then s.clip=nil s.last=nil continue end
+  s.sinceDash=if direction then 0 else (s.sinceDash or 1)+dt
+  if not frames then
+   -- Walking or jumping off out of a dash, out of the way back to standing or after the stun of a miss
+   if s.last and s.sinceDash<1.5 then DashBlend.Start(c,"OutTime") end
+   s.clip=nil s.last=nil continue
+  end
   if s.clip~=frames then
-   s.fade=if s.clip==forwardDash and not durations[frames] then .55 elseif durations[s.clip] then .32 elseif durations[frames] then .045 else .1
+   -- DashBlend does the way into a dash
+   s.fade=if frames==volt then .04 elseif s.clip==volt then .19 elseif durations[frames] then .001 elseif s.clip==forwardDash then .55 elseif not s.clip and s.sinceDash<.15 then .001 elseif durations[s.clip] then .32 else .1
+   -- Out of a back or escape dash, which this script has no pose for
+   if s.fade==.001 and not durations[frames] then DashBlend.Start(c,"OutTime") end
    s.from=s.last
    s.clip=frames
    s.age=0
@@ -224,6 +268,7 @@ Run.PreSimulation:Connect(function(dt)
   if alpha==1 then s.from=nil end
   local pos=s.t*(if frames==running then 60 else 24)%(#frames-1)
   if durations[frames] then pos=math.min(s.age/durations[frames],1)*(#frames-1) end
+  if frames==volt then pos=math.min(s.age/windUp,1)*(#volt-1) end
   if frames==shock then pos=s.grabTime*24 end
   local i=math.min(math.floor(pos)+1,#frames-1)
   s.t+=dt*rate
@@ -247,6 +292,7 @@ Run.PreSimulation:Connect(function(dt)
    end
   end
  end
+ DashBlend.Update() -- again, for the pose of the impact
  applyReaction()
  victimPose()
 end)
